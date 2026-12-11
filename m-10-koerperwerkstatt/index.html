@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Körperwerkstatt</title>
+<style>
+/* Körperwerkstatt · Gestaltung wie die Funktionswerkstatt (Stil der Schiller-App): warme Töne, runde Systemschrift, Beamer auf einen Blick.
+   1 Körper: Quader, Prisma, Zylinder, Pyramide, Kegel, Kugel – Maße, Netz aufklappen, Volumen und Oberfläche.
+   2 Kegel aus Zylindern gleicher Höhe (innen/außen), Anteil am Zylinder -> 1/3.
+   3 Prisma in drei volumengleiche Pyramiden (Paarvergleich mit Grundflächen und Höhen), Variante Würfel.
+   4 Cavalieri: gerader und schiefer Körper, Schnittebene, Scheiben.
+   Eigenständige Datei ohne externe Bibliotheken (WebGL), läuft offline. */
+:root{
+  --app:#FBF7F1; --karte:#FFFDF9; --soft:#F1E9DE; --linie:#E7DDD0; --ink:#3E3631; --muted:#8E7F72; --leise:#6E6158;
+  --rot:#D9594F; --gold:#F2B04A; --gold-d:#A86B0C;
+  --f:#3D6A99; --g:#8A5BB8; --h:#3F8A57;
+  --noch-s:#FBEFD9; --noch-d:#8A5A12;
+  --font:ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --r:18px; --schatten:0 10px 24px -18px rgba(62,54,49,.55);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--app);color:var(--ink);font:16px/1.4 var(--font)}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+i,.m i{font-style:italic}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh}
+.kopf{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--linie)}
+.marke{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;white-space:nowrap}
+.marke svg{width:36px;height:34px}
+.modi{min-width:0;display:flex;gap:3px;background:var(--soft);border-radius:999px;padding:4px;margin:0 auto;overflow-x:auto;max-width:100%}
+.modi button{border:0;background:transparent;border-radius:999px;padding:7px 13px;font-weight:700;color:var(--leise);display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.modi button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modi button:hover{background:rgba(255,255,255,.6)}
+.modi button.on{background:var(--ink);color:#FFF4E6}
+.kopf-platz{width:120px}
+.inhalt{min-height:0;padding:12px 14px 14px;display:grid;grid-template-columns:minmax(340px,.78fr) minmax(0,1.6fr);gap:12px}
+.links{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:2px}
+.links>div{display:flex;flex-direction:column;gap:12px}
+.karte{background:var(--karte);border-radius:var(--r);box-shadow:var(--schatten);padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:9px}
+.k-kopf{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.k-kopf h2{font-size:16px;margin:0}
+.k-aktionen{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.k-tipp{color:var(--muted);font-size:13px;margin:0;line-height:1.4}
+.titel{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.knopf{border:0;border-radius:999px;padding:7px 14px;font-weight:700;background:var(--soft);color:#5E5249;cursor:pointer;white-space:nowrap}
+.knopf:hover{background:#E9DFD2}
+.knopf.haupt{background:var(--rot);color:#fff;box-shadow:0 8px 16px -12px rgba(217,89,79,.9)}
+.knopf.haupt:hover{background:#C94E45}
+.knopf.klein{padding:4px 11px;font-size:14px}
+.knopf.on{background:var(--ink);color:#FFF4E6}
+.knopf.rund{width:32px;height:32px;padding:0;display:inline-grid;place-items:center;font-size:18px;line-height:1;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:0;border-radius:999px;padding:6px 12px;background:var(--soft);font-weight:700;font-size:14px;color:var(--leise);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:#FFF4E6}
+.chip .sw{width:12px;height:12px;border-radius:50%}
+.chip.off{opacity:.45}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.pick .chip{justify-content:center}
+.seg{display:inline-flex;align-self:flex-start;background:var(--soft);border-radius:999px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:999px;padding:5px 14px;font-weight:700;color:var(--leise);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.zeile{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.schalter{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--leise);cursor:pointer;padding:4px 11px 4px 8px;background:var(--soft);border-radius:999px;white-space:nowrap}
+.schalter input{accent-color:var(--rot);width:16px;height:16px;margin:0}
+.sl{display:grid;grid-template-columns:8.8em minmax(0,1fr) 4.6em;align-items:center;gap:8px}
+.sl label{font-size:15px;font-weight:700;color:var(--leise)}
+.sl.n{grid-template-columns:8.8em 30px minmax(0,1fr) 30px 4.6em}
+.sl.n button{width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--soft);font-weight:800;font-size:17px;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--f);height:30px;margin:0}
+.val{font-weight:800;font-size:17px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.formel{font-size:17px;line-height:1.7}
+.formel b{color:var(--rot)}
+.formel .lab{color:var(--muted);font-size:13px;font-weight:700;line-height:1.4}
+.formel .box{background:var(--app);border-radius:12px;padding:6px 10px}
+.formel .box+.box{margin-top:8px}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;line-height:1.15;font-size:.9em}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 .25em .06em}
+.frac>span:last-child{padding:.06em .25em 0}
+.anteil{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline}
+.anteil .k{color:var(--muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.anteil .v{font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
+.anteil .v small{font-weight:600;font-size:14px;color:var(--leise)}
+.anteil .v.in{color:var(--f)} .anteil .v.out{color:var(--gold-d)} .anteil .v.ke{color:var(--h)}
+#graph{width:100%;height:125px;display:block}
+#pane-kegel .formel{font-size:15px;line-height:1.55}
+#pane-kegel .anteil .v{font-size:18px}
+#pane-kegel .karte{gap:7px}
+table.vol{border-collapse:collapse;font-size:16px;width:100%;font-variant-numeric:tabular-nums}
+table.vol td{padding:4px 6px;border-bottom:1px solid var(--linie);font-weight:700}
+table.vol td.m{text-align:right}
+table.vol tr.sum td{border-bottom:0;border-top:2px solid var(--ink)}
+.stage{padding:12px 14px;min-height:0}
+.buehne{position:relative;flex:1;min-height:300px;border-radius:12px;overflow:hidden;background:var(--karte)}
+#gl,#ov{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl{cursor:grab;touch-action:none}
+#gl:active{cursor:grabbing}
+#ov{pointer-events:none}
+.g-zoom{position:absolute;top:8px;right:8px;z-index:2;display:flex;gap:4px;opacity:.6;transition:opacity .15s}
+.buehne:hover .g-zoom{opacity:1}
+#narration{margin:0;background:var(--noch-s);color:var(--noch-d);border-radius:12px;padding:8px 12px;font-weight:700;font-size:15px;line-height:1.45;min-height:2.6em}
+#narration b{color:var(--ink)}
+@media (max-width:980px){.app{height:auto}.inhalt{grid-template-columns:1fr}.stage{height:75vh}.links{overflow:visible}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="kopf">
+  <div class="marke">
+    <svg viewBox="0 0 36 34" aria-hidden="true">
+      <path d="M18 3 32 10 18 17 4 10Z" fill="#D9594F" stroke="#3E3631" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M4 10v14l14 7V17Z" fill="#E9DED0" stroke="#3E3631" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M32 10v14l-14 7V17Z" fill="#F1E9DE" stroke="#3E3631" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M18 17v14" stroke="#3E3631" stroke-width="2"/>
+    </svg>
+    <span>Körperwerkstatt</span>
+  </div>
+  <nav class="modi tabs" role="tablist" aria-label="Bereiche der Werkstatt">
+    <button data-tab="koerper"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Körper</button>
+    <button data-tab="kegel"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 19h15z"/><path d="M8.6 11h6.8M6.7 15h10.6"/></svg>Kegel aus Zylindern</button>
+    <button data-tab="prisma"><svg viewBox="0 0 24 24"><path d="M4 18l4-12h8l4 12z"/><path d="M8 6l-4 12M16 6l-8 0M16 6 9 18"/></svg>Prisma in Pyramiden</button>
+    <button data-tab="cav"><svg viewBox="0 0 24 24"><path d="M3 19h8M4 15h7M5 11h6M6 7h5"/><path d="M13 19h8M14.5 15h7M16 11h6M17.5 7h5"/></svg>Cavalieri</button>
+  </nav>
+  <div class="kopf-platz"></div>
+</header>
+
+<main class="inhalt">
+  <div class="links">
+    <!-- ============ KÖRPER ============ -->
+    <div id="pane-koerper">
+      <section class="karte">
+        <div class="k-kopf"><h2>Körper wählen</h2></div>
+        <div class="pick" id="bPick">
+          <button class="chip" data-b="quader">Quader</button><button class="chip" data-b="prisma">Prisma</button><button class="chip" data-b="zylinder">Zylinder</button>
+          <button class="chip" data-b="pyramide">Pyramide</button><button class="chip" data-b="kegel">Kegel</button><button class="chip" data-b="kugel">Kugel</button>
+        </div>
+        <div class="sl" data-for="quader"><label for="bA">Länge <i>a</i></label><input id="bA" type="range" min="1" max="8" step="0.5"><span class="val" id="bAv"></span></div>
+        <div class="sl" data-for="quader"><label for="bB">Breite <i>b</i></label><input id="bB" type="range" min="1" max="8" step="0.5"><span class="val" id="bBv"></span></div>
+        <div class="sl" data-for="quader"><label for="bC">Höhe <i>c</i></label><input id="bC" type="range" min="1" max="8" step="0.5"><span class="val" id="bCv"></span></div>
+        <div class="sl" data-for="prisma pyramide"><label for="bN">Ecken unten</label><input id="bN" type="range" min="3" max="8" step="1"><span class="val" id="bNv"></span></div>
+        <div class="sl" data-for="prisma pyramide"><label for="bS">Seite <i>a</i></label><input id="bS" type="range" min="1" max="6" step="0.5"><span class="val" id="bSv"></span></div>
+        <div class="sl" data-for="zylinder kegel kugel"><label for="bR">Radius <i>r</i></label><input id="bR" type="range" min="1" max="5" step="0.5"><span class="val" id="bRv"></span></div>
+        <div class="sl" data-for="prisma pyramide zylinder kegel"><label for="bH">Höhe <i>h</i></label><input id="bH" type="range" min="1" max="9" step="0.5"><span class="val" id="bHv"></span></div>
+        <div class="zeile"><label class="schalter"><input type="checkbox" id="bMass"> Maße einzeichnen</label></div>
+      </section>
+      <section class="karte" id="bNetBlk">
+        <div class="k-kopf"><h2>Netz</h2><div class="k-aktionen"><button class="knopf haupt" id="bNetGo">Aufklappen</button><button class="knopf" id="bNetBack">Zusammenfalten</button></div></div>
+        <div class="sl"><label for="bNet">aufgeklappt</label><input id="bNet" type="range" min="0" max="1" step="0.01"><span class="val" id="bNetv"></span></div>
+        <div class="zeile"><label class="schalter"><input type="checkbox" id="bFl"> Flächeninhalte eintragen</label></div>
+        <p class="k-tipp">Mit „von oben“ siehst du das Netz unverzerrt.</p>
+      </section>
+      <section class="karte" id="bKugelBlk" hidden>
+        <div class="k-kopf"><h2>Netz?</h2></div>
+        <p class="k-tipp" style="font-size:15px">Eine Kugel lässt sich nicht in die Ebene abwickeln – egal wie man schneidet, es entstehen Falten oder Risse. Ihre Oberfläche muss man anders bestimmen.</p>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Berechnen</h2></div>
+        <div class="zeile"><label class="schalter"><input type="checkbox" id="bV"> Volumen</label><label class="schalter"><input type="checkbox" id="bO"> Oberflächeninhalt</label></div>
+        <div class="formel" id="bInfo"></div>
+      </section>
+    </div>
+
+    <!-- ============ KEGEL ============ -->
+    <div id="pane-kegel" hidden>
+      <section class="karte">
+        <div class="k-kopf"><h2>Kegel</h2></div>
+        <div class="sl"><label for="kR">Radius <i>r</i></label><input id="kR" type="range" min="1" max="6" step="0.5"><span class="val" id="kRv"></span></div>
+        <div class="sl"><label for="kH">Höhe <i>h</i></label><input id="kH" type="range" min="2" max="10" step="0.5"><span class="val" id="kHv"></span></div>
+        <div class="zeile"><label class="schalter"><input type="checkbox" id="kCone"> Kegel zeigen</label><label class="schalter"><input type="checkbox" id="kMass"> <i>r</i> und <i>h</i></label></div>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>In Zylinder gleicher Höhe zerlegen</h2></div>
+        <div class="sl n"><label for="kN">Anzahl <i>n</i></label><button id="kNm" title="Taste −">−</button><input id="kN" type="range" min="1" max="80" step="1"><button id="kNp" title="Taste +">+</button><span class="val" id="kNv"></span></div>
+        <div class="zeile"><span class="titel">Zylinder</span><span class="seg" id="kMode"><button data-m="innen">innen</button><button data-m="aussen">außen</button><button data-m="beide">beide</button></span></div>
+        <div class="sl"><label for="kEx">auseinander</label><input id="kEx" type="range" min="0" max="1" step="0.01"><span class="val" id="kExv"></span></div>
+        <p class="k-tipp">Jede Scheibe hat die Höhe <i>h</i>/<i>n</i>. Innen: passt in den Kegel. Außen: umschließt ihn.</p>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Volumen der Zylinder-Treppe</h2></div>
+        <div class="formel" id="kFormel"></div>
+        <div class="anteil" id="kAnteil"></div>
+        <canvas id="graph"></canvas>
+        <div class="zeile"><label class="schalter"><input type="checkbox" id="kV"> Kegelvolumen zeigen</label></div>
+        <p class="k-tipp">Anteil am Zylinder mit gleicher Grundfläche und gleicher Höhe (<i>V</i> = π<i>r</i>²<i>h</i>).</p>
+      </section>
+    </div>
+
+    <!-- ============ PRISMA ============ -->
+    <div id="pane-prisma" hidden>
+      <section class="karte">
+        <div class="k-kopf"><h2>Körper</h2><div class="k-aktionen"><span class="seg" id="pKind"><button data-k="prisma">Prisma</button><button data-k="wuerfel">Würfel</button></span></div></div>
+        <div id="pPrSl">
+          <div class="sl"><label for="pH">Höhe <i>h</i></label><input id="pH" type="range" min="2" max="9" step="0.5"><span class="val" id="pHv"></span></div>
+          <div class="sl"><label for="pC">Lage von <i>C</i></label><input id="pC" type="range" min="0" max="5" step="0.1"><span class="val" id="pCv"></span></div>
+        </div>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Zerlegen</h2><div class="k-aktionen"><button class="knopf haupt" id="pGo">Zerlegen</button><button class="knopf" id="pBack">Zusammensetzen</button></div></div>
+        <div class="sl"><label for="pEx">auseinander</label><input id="pEx" type="range" min="0" max="1" step="0.01"><span class="val" id="pExv"></span></div>
+        <div class="chips" id="pChips"></div>
+        <div class="zeile"><label class="schalter"><input type="checkbox" id="pGlass"> durchsichtig</label><label class="schalter"><input type="checkbox" id="pLab"> Ecken beschriften</label></div>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Vergleichen</h2></div>
+        <div class="btns" id="pCmp"></div>
+        <div class="zeile"><label class="schalter"><input type="checkbox" id="pV"> Volumen ausrechnen</label></div>
+        <div id="pVol"></div>
+      </section>
+    </div>
+
+    <!-- ============ CAVALIERI ============ -->
+    <div id="pane-cav" hidden>
+      <section class="karte">
+        <div class="k-kopf"><h2>Zwei Körper</h2><div class="k-aktionen"><span class="seg" id="cProf"><button data-v="spitz">mit Spitze</button><button data-v="gerade">ohne Spitze</button></span></div></div>
+        <div class="titel">Grundfläche links</div>
+        <span class="seg" id="cL"><button data-v="quadrat">Quadrat</button><button data-v="kreis">Kreis</button><button data-v="dreieck">Dreieck</button></span>
+        <div class="titel">Grundfläche rechts</div>
+        <span class="seg" id="cR"><button data-v="quadrat">Quadrat</button><button data-v="kreis">Kreis</button><button data-v="dreieck">Dreieck</button></span>
+        <div class="sl"><label for="cS" id="cSlab">Spitze schieben</label><input id="cS" type="range" min="-5" max="5" step="0.1"><span class="val" id="cSv"></span></div>
+        <div class="sl"><label for="cH">Höhe <i>h</i></label><input id="cH" type="range" min="3" max="9" step="0.5"><span class="val" id="cHv"></span></div>
+        <p class="k-tipp">Beide Grundflächen sind gleich groß: <i>G</i> = 16 cm².</p>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Schneiden</h2></div>
+        <div class="sl"><label for="cY">Schnitthöhe</label><input id="cY" type="range" min="0" max="1" step="0.01"><span class="val" id="cYv"></span></div>
+        <div class="sl n"><label for="cN">Scheiben</label><button id="cNm">−</button><input id="cN" type="range" min="0" max="40" step="1"><button id="cNp">+</button><span class="val" id="cNv"></span></div>
+        <div class="zeile"><label class="schalter"><input type="checkbox" id="cCut"> Schnittebene zeigen</label></div>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Vergleichen</h2></div>
+        <div class="zeile"><label class="schalter"><input type="checkbox" id="cA"> Schnittflächen</label><label class="schalter"><input type="checkbox" id="cV"> Volumen</label></div>
+        <div class="formel" id="cInfo"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="karte stage">
+    <div class="k-kopf"><h2 id="stageTitel"></h2>
+      <div class="k-aktionen"><button class="knopf klein" id="vFront">von vorn</button><button class="knopf klein" id="vTop">von oben</button><button class="knopf klein" id="vSpin">Drehen</button></div></div>
+    <div class="buehne">
+      <canvas id="gl"></canvas><canvas id="ov"></canvas>
+      <div class="g-zoom"><button class="knopf rund" id="zOut" title="verkleinern">−</button><button class="knopf rund" id="vReset" title="Ansicht zurücksetzen">⌂</button><button class="knopf rund" id="zIn" title="vergrößern">+</button></div>
+    </div>
+    <p id="narration"></p>
+    <p class="k-tipp">Ziehen: um den Körper herumfahren · Mausrad oder zwei Finger: zoomen · Doppelklick: zurücksetzen</p>
+  </section>
+</main>
+</div>
+
+<script>
+'use strict';
+window.addEventListener('error',e=>{const n=document.getElementById('narration');if(n)n.textContent='Fehler: '+e.message+' (Zeile '+e.lineno+')';});
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmt=(x,d=2)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtp=x=>fmt(100*x,1)+' %';
+const clamp=x=>Math.max(0,Math.min(1,x));
+/* ---------- Vektoren / Matrizen ---------- */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const mulv=(a,s)=>[a[0]*s,a[1]*s,a[2]*s], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const len=a=>Math.hypot(a[0],a[1],a[2]), norm=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l]};
+const centroid=P=>mulv(P.reduce((s,p)=>add(s,p),[0,0,0]),1/P.length);
+const mid=(a,b)=>mulv(add(a,b),.5);
+function rotP(p,o,axis,ang){const k=norm(axis),v=sub(p,o),c=Math.cos(ang),s=Math.sin(ang);
+  return add(o,add(add(mulv(v,c),mulv(cross(k,v),s)),mulv(k,dot(k,v)*(1-c))));}
+function polyArea(P){let s=[0,0,0];for(let i=1;i<P.length-1;i++)s=add(s,cross(sub(P[i],P[0]),sub(P[i+1],P[0])));return len(s)/2;}
+function persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0];}
+function lookAt(e,c,u){const z=norm(sub(e,c)),x=norm(cross(u,z)),y=cross(z,x);
+  return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,e),-dot(y,e),-dot(z,e),1];}
+function mmul(a,b){const o=new Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}
+function col(hex,a=1){const v=parseInt(hex.slice(1),16);return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255,a];}
+const cm=(x,d=2)=>fmt(x,d)+' cm', cm2=(x,d=2)=>fmt(x,d)+' cm²', cm3=(x,d=2)=>fmt(x,d)+' cm³';
+/* dicke Linien (Höhen, Maße) werden in 2D über die Szene gezeichnet */
+const L2=(a,b)=>[...a,0,0,0,...b,0,0,0];
+function seg(D,arr,colr,off=[0,0,0],dash=false){D.sg.push({arr,colr,off,dash});}
+const frac=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+
+/* ---------- Zustand ---------- */
+const S={tab:'koerper',
+  body:'quader', ba:4,bb:3,bc:5, bn:5, bs:3, bh:5, br:3, net:0, bmass:true, bfl:false, bV:false, bO:false,
+  r:4,h:8,n:5,mode:'innen',ex:0,cone:true,mass:true,showV:false,
+  pk:'prisma', ph:6, pcx:1.5, pex:0, vis:[1,1,1], cmp:null, glass:false, plab:true, pV:false,
+  cprof:'spitz', cL:'quadrat', cR:'quadrat', cs:3, ch:6, cy:0.35, cn:0, ccut:true, cA:false, cV:false};
+const CG=16;
+const FOV=0.62;
+const cam={yaw:0.55,pitch:0.32,dist:20,auto:true,spin:false};
+let dirty=true;
+
+/* ---------- WebGL ---------- */
+const cv=$('#gl'), ov=$('#ov'), ctx=ov.getContext('2d');
+const gl=cv.getContext('webgl',{antialias:true,alpha:false});
+if(!gl){$('#narration').textContent='Dieser Browser kann kein WebGL – bitte Chrome, Edge, Firefox oder Safari verwenden.';throw new Error('kein WebGL');}
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+const prog=gl.createProgram();
+gl.attachShader(prog,sh(gl.VERTEX_SHADER,`
+attribute vec3 aPos; attribute vec3 aNor;
+uniform mat4 uVP; uniform vec3 uOff; uniform vec3 uSc;
+varying vec3 vNor; varying vec3 vPos;
+void main(){ vec3 p=aPos*uSc+uOff; vPos=p; vNor=aNor/uSc; gl_Position=uVP*vec4(p,1.0); }`));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`
+precision mediump float;
+uniform vec4 uCol; uniform vec3 uEye; uniform float uLit;
+varying vec3 vNor; varying vec3 vPos;
+void main(){
+  if(uLit<0.5){ gl_FragColor=uCol; return; }
+  vec3 n=normalize(vNor); vec3 v=normalize(uEye-vPos);
+  if(dot(n,v)<0.0) n=-n;
+  vec3 L=normalize(vec3(0.35,0.85,0.45));
+  float d=max(dot(n,L),0.0), f=max(dot(n,v),0.0);
+  float k=0.42+0.38*d+0.28*f;
+  gl_FragColor=vec4(min(uCol.rgb*k,1.0),uCol.a);
+}`));
+gl.linkProgram(prog);gl.useProgram(prog);
+const aPos=gl.getAttribLocation(prog,'aPos'), aNor=gl.getAttribLocation(prog,'aNor');
+const U={};['uVP','uOff','uSc','uCol','uEye','uLit'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+gl.enableVertexAttribArray(aPos);gl.enableVertexAttribArray(aNor);
+gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+gl.clearColor(1,0.992,0.976,1);
+
+function mkBuf(arr){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);return {b,n:arr.length/6};}
+const freeBuf=m=>m&&m.b&&gl.deleteBuffer(m.b);
+let tmpBufs=[];
+const tmp=arr=>{const m=mkBuf(arr);tmpBufs.push(m);return m;};
+function drawM(o,mode,lit){
+  if(!o.m.n)return;
+  gl.bindBuffer(gl.ARRAY_BUFFER,o.m.b);
+  gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aNor,3,gl.FLOAT,false,24,12);
+  gl.uniform4fv(U.uCol,o.c);gl.uniform3fv(U.uOff,o.off||[0,0,0]);gl.uniform3fv(U.uSc,o.sc||[1,1,1]);gl.uniform1f(U.uLit,lit);
+  gl.drawArrays(mode,0,o.m.n);
+}
+
+/* ---------- Netze (Geometrie) ---------- */
+function cylUnit(N=72){const t=[];for(let i=0;i<N;i++){const a0=2*Math.PI*i/N,a1=2*Math.PI*(i+1)/N,c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+  t.push(c0,0,s0,c0,0,s0, c1,0,s1,c1,0,s1, c1,1,s1,c1,0,s1,  c0,0,s0,c0,0,s0, c1,1,s1,c1,0,s1, c0,1,s0,c0,0,s0);
+  t.push(0,1,0,0,1,0, c0,1,s0,0,1,0, c1,1,s1,0,1,0);
+  t.push(0,0,0,0,-1,0, c1,0,s1,0,-1,0, c0,0,s0,0,-1,0);}
+  return mkBuf(t);}
+function circleLines(N=72,ys=[0,1]){const t=[];for(const y of ys)for(let i=0;i<N;i++){const a0=2*Math.PI*i/N,a1=2*Math.PI*(i+1)/N;t.push(Math.cos(a0),y,Math.sin(a0),0,0,0,Math.cos(a1),y,Math.sin(a1),0,0,0);}return mkBuf(t);}
+function coneMesh(r,h,N=96){const t=[];for(let i=0;i<N;i++){const a0=2*Math.PI*i/N,a1=2*Math.PI*(i+1)/N,am=(a0+a1)/2;
+  const nn=a=>norm([h*Math.cos(a),r,h*Math.sin(a)]);
+  t.push(r*Math.cos(a0),0,r*Math.sin(a0),...nn(a0), r*Math.cos(a1),0,r*Math.sin(a1),...nn(a1), 0,h,0,...nn(am));
+  t.push(0,0,0,0,-1,0, r*Math.cos(a1),0,r*Math.sin(a1),0,-1,0, r*Math.cos(a0),0,r*Math.sin(a0),0,-1,0);}
+  return mkBuf(t);}
+function sphereMesh(N=64,M=32){const t=[],P=(i,j)=>{const th=Math.PI*j/M,ph=2*Math.PI*i/N;return [Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)];};
+  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1);t.push(...a,...a,...b,...b,...c,...c,...a,...a,...c,...c,...d,...d);}
+  return mkBuf(t);}
+function polyMesh(V,F){const c=centroid(V),tri=[],E=new Map();
+  for(const f of F){const p=f.map(i=>V[i]);let n=norm(cross(sub(p[1],p[0]),sub(p[2],p[0])));if(dot(n,sub(centroid(p),c))<0)n=mulv(n,-1);
+    for(let i=1;i<p.length-1;i++)tri.push(...p[0],...n,...p[i],...n,...p[i+1],...n);
+    for(let i=0;i<f.length;i++){const a=f[i],b=f[(i+1)%f.length];E.set(Math.min(a,b)+'-'+Math.max(a,b),[a,b]);}}
+  const L=[];E.forEach(([a,b])=>L.push(...V[a],0,0,0,...V[b],0,0,0));
+  return {tri:mkBuf(tri),lin:mkBuf(L)};}
+function polyTris(P){const t=[];const n=norm(cross(sub(P[1],P[0]),sub(P[2],P[0])));for(let i=1;i<P.length-1;i++)t.push(...P[0],...n,...P[i],...n,...P[i+1],...n);return t;}
+function loopLines(P,closed=true){const t=[];for(let i=0;i<P.length-(closed?0:1);i++)t.push(...P[i],0,0,0,...P[(i+1)%P.length],0,0,0);return t;}
+function dashed(a,b,seg=0.22){const t=[],L=len(sub(b,a)),k=Math.max(1,Math.round(L/seg));for(let i=0;i<k;i+=2){const p=add(a,mulv(sub(b,a),i/k)),q=add(a,mulv(sub(b,a),Math.min(1,(i+1)/k)));t.push(...p,0,0,0,...q,0,0,0);}return t;}
+function raLines(foot,apex,ref,sz=0.35){const u=norm(sub(apex,foot));let w=sub(ref,foot);w=norm(sub(w,mulv(u,dot(w,u))));
+  const p1=add(foot,mulv(w,sz)),p2=add(p1,mulv(u,sz)),p3=add(foot,mulv(u,sz));return [...p1,0,0,0,...p2,0,0,0,...p2,0,0,0,...p3,0,0,0];}
+const CYL=cylUnit(), RIM=circleLines(), SPH=sphereMesh(), SPHL=circleLines(96,[0]);
+let coneG={key:''};
+function getCone(){const k=S.r+'|'+S.h;if(coneG.key!==k){freeBuf(coneG.tri);freeBuf(coneG.rim);coneG={key:k,tri:coneMesh(S.r,S.h),rim:circleLines(96,[0])};}return coneG;}
+function coneSilGen(r,h){const Sp=[0,h,0],out=[];
+  const f=t=>{const P=[r*Math.cos(t),0,r*Math.sin(t)],T=[-Math.sin(t),0,Math.cos(t)];return dot(cross(sub(P,Sp),T),sub(EYE,Sp));};
+  const N=720;let t0=0,f0=f(0);
+  for(let i=1;i<=N;i++){const t1=2*Math.PI*i/N,f1=f(t1);if(f0*f1<0){const t=t0+(t1-t0)*f0/(f0-f1);out.push(0,h,0,0,0,0,r*Math.cos(t),0,r*Math.sin(t),0,0,0);}t0=t1;f0=f1;}
+  return out;}
+
+/* ---------- Kamera ---------- */
+let VP=null, EYE=[10,5,10], W=1, H=1;
+function boundsOf(P){const lo=P.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.min(m[2],p[2])],[1e9,1e9,1e9]),hi=P.reduce((m,p)=>[Math.max(m[0],p[0]),Math.max(m[1],p[1]),Math.max(m[2],p[2])],[-1e9,-1e9,-1e9]);
+  const c=mulv(add(lo,hi),.5);return {c,R:Math.max(...P.map(v=>len(sub(v,c))))};}
+function bounds(){
+  if(S.tab==='kegel'){const dh=S.h/S.n,gap=S.ex*dh*1.2,tot=S.h+(S.n-1)*gap;return {c:[0,tot/2,0],R:Math.hypot(S.r,tot/2)};}
+  if(S.tab==='prisma'){const G=geo();return boundsOf(G.pieces.flatMap((p,i)=>p.V.map(v=>add(v,offOf(G,i)))));}
+  if(S.tab==='cav'){return boundsOf(cavLayout().pts);}
+  return boundsOf(bodyGeo().pts);
+}
+function setupCam(){
+  const B=bounds();
+  if(cam.auto)cam.dist=B.R/Math.sin(FOV/2)*1.08*Math.max(1,H/W*0.9);
+  const cp=Math.cos(cam.pitch);
+  EYE=add(B.c,mulv([cp*Math.sin(cam.yaw),Math.sin(cam.pitch),cp*Math.cos(cam.yaw)],cam.dist));
+  const up=Math.abs(cam.pitch)>1.45?[-Math.sin(cam.yaw),0,-Math.cos(cam.yaw)]:[0,1,0];
+  VP=mmul(persp(FOV,W/H,0.1,500),lookAt(EYE,B.c,up));
+}
+function proj(p){const x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];
+  return w>0?[(x/w*0.5+0.5)*W,(0.5-y/w*0.5)*H]:null;}
+const camRight=()=>[Math.cos(cam.yaw),0,-Math.sin(cam.yaw)];
+
+/* =========================================================
+   1  KÖRPER: Maße, Netz, Volumen, Oberfläche
+   ========================================================= */
+function regPoly(n,a){const R=a/(2*Math.sin(Math.PI/n)),P=[];for(let i=0;i<n;i++){const f=Math.PI/2+Math.PI/n-2*Math.PI*(i+1)/n;P.push([R*Math.cos(f),0,R*Math.sin(f)]);}return P;}
+/* Flächenbaum: jede Fläche dreht sich um die Kante zum Elternteil; Winkel numerisch so, dass sie flach (y=0) und außen liegt */
+function faceT(F,i,p,t){for(let f=i;F[f].par>=0;f=F[f].par){const q=F[f];p=rotP(p,q.h0,sub(q.h1,q.h0),q.ang*t);}return p;}
+function solveNet(F){
+  for(let i=1;i<F.length;i++){const f=F[i];const pc=centroid(F[f.par].pts.map(p=>faceT(F,f.par,p,1)));
+    const ev=a=>{f.ang=a;const q=f.pts.map(p=>faceT(F,i,p,1));return [q.reduce((s,p)=>s+Math.abs(p[1]),0),len(sub(centroid(q),pc))];};
+    const K=360,E=[];for(let k=-K;k<=K;k++)E.push([k*Math.PI/K,...ev(k*Math.PI/K)]);
+    const mins=E.filter((e,k)=>k>0&&k<E.length-1&&e[1]<=E[k-1][1]&&e[1]<=E[k+1][1]);
+    const best=Math.min(...mins.map(e=>e[1]));
+    const cand=mins.filter(e=>e[1]<=best*2+0.05).sort((x,y)=>y[2]-x[2]||Math.abs(x[0])-Math.abs(y[0]))[0];
+    let lo=cand[0]-Math.PI/K,hi=cand[0]+Math.PI/K;
+    for(let it=0;it<40;it++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3;if(ev(m1)[0]<ev(m2)[0])hi=m2;else lo=m1;}
+    f.ang=(lo+hi)/2;}
+  return F;}
+const BCOL={grund:'#3D6A99',deck:'#7FA3C8',seite:['#F2B04A','#F7CE8A']};
+let BG=null;
+function bodyGeo(){
+  const b=S.body,t=S.net;
+  const key=[b,S.ba,S.bb,S.bc,S.bn,S.bs,S.bh,S.br,t.toFixed(4)].join('|');
+  if(BG&&BG.key===key)return BG;
+  const out={key,polys:[],tri:[],lin:[],labels:[],pts:[],mass:[],dash:[]};
+  if(b==='quader'||b==='prisma'||b==='pyramide'){
+    let base,h;
+    if(b==='quader'){const a=S.ba/2,w=S.bb/2;base=[[-a,0,w],[a,0,w],[a,0,-w],[-a,0,-w]];h=S.bc;}
+    else{base=regPoly(S.bn,S.bs);h=S.bh;}
+    const n=base.length;
+    const fkey=[b,S.ba,S.bb,S.bc,S.bn,S.bs,S.bh].join('|');
+    if(!BG||BG.fkey!==fkey){
+      const F=[{pts:base,par:-1,col:BCOL.grund}];
+      if(b==='pyramide'){const apex=[0,h,0];for(let i=0;i<n;i++)F.push({pts:[base[i],base[(i+1)%n],apex],par:0,h0:base[i],h1:base[(i+1)%n],col:BCOL.seite[i%2]});}
+      else{const top=base.map(p=>add(p,[0,h,0]));
+        for(let i=0;i<n;i++){const j=(i+1)%n;F.push({pts:[base[i],base[j],top[j],top[i]],par:0,h0:base[i],h1:base[j],col:BCOL.seite[i%2]});}
+        F.push({pts:top,par:1,h0:top[0],h1:top[1],col:BCOL.deck});}
+      F.forEach(f=>f.area=polyArea(f.pts));
+      out.F=solveNet(F);
+    }else out.F=BG.F;
+    out.fkey=fkey;
+    const F=out.F;
+    F.forEach((f,i)=>{const P=f.pts.map(p=>faceT(F,i,p,t));out.polys.push({P,col:f.col});out.pts.push(...P);
+      out.labels.push({p:centroid(P),t:cm2(f.area),small:1});});
+    const top=base.map(p=>add(p,[0,h,0]));
+    if(b==='quader')out.mass.push({a:base[0],b:base[1],t:'a'},{a:base[1],b:base[2],t:'b'},{a:base[1],b:top[1],t:'c'});
+    else if(b==='prisma')out.mass.push({a:base[0],b:base[1],t:'a'},{a:base[1],b:top[1],t:'h'});
+    else{const ap=[0,h,0],m0=mid(base[0],base[1]);
+      out.mass.push({a:base[0],b:base[1],t:'a'});
+      out.dash.push({a:ap,b:[0,0,0],t:'h',ref:m0},{a:ap,b:m0,t:'h',sub:'s',ref:[0,0,0],noRA:1,dx:14});}
+  }else if(b==='zylinder')cylNet(out,S.br,S.bh,t);
+  else if(b==='kegel')coneNet(out,S.br,S.bh,t);
+  else{const r=S.br;out.sphere=r;out.pts.push([r,0,0],[-r,0,0],[0,0,r],[0,0,-r],[0,2*r,0],[r,2*r,0],[-r,2*r,0],[0,2*r,r],[0,2*r,-r]);}
+  freeBodyBufs();
+  out.polys.forEach(p=>{p.m=mkBuf(polyTris(p.P));p.l=mkBuf(loopLines(p.P));});
+  out.tm=out.tri.map(x=>({m:mkBuf(x.d),col:x.col}));
+  if(out.lin.length)out.lm=mkBuf(out.lin);
+  BG=out;return out;
+}
+function freeBodyBufs(){if(!BG)return;BG.polys.forEach(p=>{freeBuf(p.m);freeBuf(p.l);});(BG.tm||[]).forEach(x=>freeBuf(x.m));freeBuf(BG.lm);}
+/* Zylinder: Deckel klappt hoch, Mantel rollt ab, alles kippt nach vorn */
+function cylNet(out,r,h,t){
+  const N=72,s1=clamp(t/0.25),s2=clamp((t-0.25)/0.45),s3=clamp((t-0.7)/0.3),b=s3*Math.PI/2,g=s1*Math.PI/2;
+  const tipP=p=>{const dz=p[2]-r;return [p[0],p[1]*Math.cos(b)-dz*Math.sin(b),r+p[1]*Math.sin(b)+dz*Math.cos(b)];};
+  const tipN=n=>[n[0],n[1]*Math.cos(b)-n[2]*Math.sin(b),n[1]*Math.sin(b)+n[2]*Math.cos(b)];
+  const kap=(1-s2)/r, M=[],MN=[];
+  for(let j=0;j<=N;j++){const u=-Math.PI*r+2*Math.PI*r*j/N;let x,z,n;
+    if(kap<1e-6){x=u;z=r;n=[0,0,1];}else{x=Math.sin(kap*u)/kap;z=r-(1-Math.cos(kap*u))/kap;n=[Math.sin(kap*u),0,Math.cos(kap*u)];}
+    M.push([[x,0,z],[x,h,z]].map(tipP));MN.push(tipN(n));}
+  const mt=[];for(let j=0;j<N;j++){const [a0,a1]=M[j],[b0,b1]=M[j+1],n0=MN[j],n1=MN[j+1];mt.push(...a0,...n0,...b0,...n1,...b1,...n1,...a0,...n0,...b1,...n1,...a1,...n0);}
+  const lidP=p=>{const dy=p[1]-h,dz=p[2]-r;return tipP([p[0],h+dy*Math.cos(g)-dz*Math.sin(g),r+dy*Math.sin(g)+dz*Math.cos(g)]);};
+  const lidN=tipN([0,Math.cos(g),Math.sin(g)]);
+  const circ=y=>Array.from({length:N},(_,i)=>[r*Math.cos(2*Math.PI*i/N),y,r*Math.sin(2*Math.PI*i/N)]);
+  const bot=circ(0), lid=circ(h).map(lidP);
+  const disk=(P,n)=>{const c=centroid(P),d=[];for(let i=0;i<P.length;i++)d.push(...c,...n,...P[i],...n,...P[(i+1)%P.length],...n);return d;};
+  out.tri.push({d:mt,col:'#F2B04A'},{d:disk(bot,[0,-1,0]),col:BCOL.grund},{d:disk(lid,lidN),col:BCOL.deck});
+  out.lin.push(...loopLines(bot),...loopLines(lid),...loopLines(M.map(m=>m[0]),false),...loopLines(M.map(m=>m[1]),false));
+  if(s2>0.999)out.lin.push(...M[0][0],0,0,0,...M[0][1],0,0,0,...M[N][0],0,0,0,...M[N][1],0,0,0);
+  out.pts.push(...bot,...lid,...M.flat());
+  out.labels.push({p:[0,0,0],t:cm2(Math.PI*r*r),small:1},{p:centroid(lid),t:cm2(Math.PI*r*r),small:1},{p:mid(M[N/2][0],M[N/2][1]),t:cm2(2*Math.PI*r*h),small:1});
+}
+/* Kegel: Mantel rollt in die Tangentialebene ab (Bogenlänge 2πr bleibt), dann kippt er nach vorn */
+function coneNet(out,r,h,t){
+  const N=96,s=Math.hypot(r,h),a0=Math.asin(r/s),s1=clamp(t/0.6),s2=clamp((t-0.6)/0.4);
+  const al=a0+(Math.PI/2-a0)*s1,A=[0,h,0],e1=norm([0,-h,r]),ex=[1,0,0],nn=[0,r/s,h/s];
+  const ax=sub(mulv(e1,Math.cos(al)),mulv(nn,Math.sin(al))),C=add(A,mulv(ax,s*Math.cos(al))),rho=s*Math.sin(al);
+  const u=add(mulv(e1,Math.sin(al)),mulv(nn,Math.cos(al)));
+  const b=s2*(Math.PI-Math.atan(h/r));
+  const tip=p=>{const dz=p[2]-r;return [p[0],p[1]*Math.cos(b)-dz*Math.sin(b),r+p[1]*Math.sin(b)+dz*Math.cos(b)];};
+  const B=[];const psiMax=Math.PI*Math.sin(a0);
+  for(let j=0;j<=N;j++){const psi=-psiMax+2*psiMax*j/N,ph=psi/Math.sin(al);B.push(add(C,mulv(add(mulv(u,Math.cos(ph)),mulv(ex,Math.sin(ph))),rho)));}
+  const At=tip(A),Bt=B.map(tip),mt=[];
+  for(let j=0;j<N;j++){const n=norm(cross(sub(Bt[j],At),sub(Bt[j+1],At)));mt.push(...At,...n,...Bt[j],...n,...Bt[j+1],...n);}
+  const bot=Array.from({length:N},(_,i)=>[r*Math.cos(2*Math.PI*i/N),0,r*Math.sin(2*Math.PI*i/N)]);
+  const d=[];for(let i=0;i<N;i++)d.push(0,0,0,0,-1,0,...bot[i],0,-1,0,...bot[(i+1)%N],0,-1,0);
+  out.tri.push({d:mt,col:'#F2B04A'},{d,col:BCOL.grund});
+  out.lin.push(...loopLines(bot),...loopLines(Bt,false));
+  if(s1>0.02)out.lin.push(...At,0,0,0,...Bt[0],0,0,0,...At,0,0,0,...Bt[N],0,0,0);
+  out.pts.push(...bot,At,...Bt);
+  out.labels.push({p:[0,0,0],t:cm2(Math.PI*r*r),small:1},{p:add(At,mulv(sub(Bt[N/2],At),.62)),t:cm2(Math.PI*r*s),small:1});
+}
+function sceneBody(D){
+  const G=bodyGeo(),showM=S.bmass&&S.net<0.02,MC='#A86B0C';
+  if(G.sphere){const r=G.sphere;D.op.push({m:SPH,c:col('#3D6A99'),off:[0,r,0],sc:[r,r,r]});
+    D.ln.push({m:SPHL,c:col('#3E3631',.7),off:[0,r,0],sc:[r,r,r],hid:.25});
+    if(S.bmass){const R=mulv(camRight(),r);seg(D,L2([0,r,0],add([0,r,0],R)),MC,undefined,true);
+      D.lab.push({p:add([0,r,0],mulv(R,.5)),t:'r',math:1,dy:-13,col:MC});}
+    return;}
+  G.polys.forEach(p=>{D.op.push({m:p.m,c:col(p.col)});D.ln.push({m:p.l,c:col('#3E3631'),hid:.2});});
+  G.tm.forEach(x=>D.op.push({m:x.m,c:col(x.col)}));
+  if(G.lm)D.ln.push({m:G.lm,c:col('#3E3631',.85),hid:.2});
+  const r=S.br,h=S.bh,R=mulv(camRight(),r);
+  /* Umrisslinien der runden Körper hängen von der Blickrichtung ab */
+  if(S.body==='kegel'&&S.net<0.012)D.ln.push({m:tmp(coneSilGen(r,h)),c:col('#3E3631',.85),hid:.2});
+  if(S.body==='zylinder'&&S.net<0.25)D.ln.push({m:tmp([...R,0,0,0,...add(R,[0,h,0]),0,0,0,...mulv(R,-1),0,0,0,...add(mulv(R,-1),[0,h,0]),0,0,0]),c:col('#3E3631',.85)});
+  if(S.bfl&&S.net>0.5)G.labels.forEach(l=>D.lab.push({...l,col:'#3E3631'}));
+  if(showM){
+    const cen=centroid(G.pts);
+    G.mass.forEach(m=>D.lab.push({p:mid(m.a,m.b),t:m.t,math:1,from:cen,col:MC}));
+    let ds=G.dash;
+    if(S.body==='zylinder'||S.body==='kegel'){ds=[{a:[0,h,0],b:[0,0,0],t:'h',noRA:1,dx:-12},{a:[0,0,0],b:R,t:'r',noRA:1,dx:0,dy:14}];
+      if(S.body==='kegel')D.lab.push({p:mid([0,h,0],R),t:'s',math:1,dx:14,dy:-4,col:MC});}
+    ds.forEach(d=>{seg(D,L2(d.a,d.b),MC,undefined,true);
+      if(!d.noRA)seg(D,raLines(d.b,d.a,d.ref,0.3),MC);
+      D.lab.push({p:mid(d.a,d.b),t:d.t,sub:d.sub,math:1,dx:d.dx===undefined?12:d.dx,dy:d.dy||0,col:MC});});
+  }
+}
+function infoBody(){
+  const b=S.body,pi=Math.PI;let V='',O='',narr='';
+  const box=(lab,rows)=>`<div class="box"><div class="lab">${lab}</div>${rows}</div>`;
+  if(b==='quader'){const {ba:a,bb:bb,bc:c}=S;
+    V=`V = a · b · c = ${fmt(a,1)} · ${fmt(bb,1)} · ${fmt(c,1)} = <b>${cm3(a*bb*c)}</b>`;
+    O=`O = 2·(a·b + a·c + b·c)<br>= 2·(${fmt(a*bb)} + ${fmt(a*c)} + ${fmt(bb*c)}) = <b>${cm2(2*(a*bb+a*c+bb*c))}</b>`;
+    narr=`Quader mit <i>a</i> = ${cm(a,1)}, <i>b</i> = ${cm(bb,1)}, <i>c</i> = ${cm(c,1)}.`;}
+  else if(b==='prisma'||b==='pyramide'){const n=S.bn,a=S.bs,h=S.bh,rho=a/(2*Math.tan(pi/n)),Gf=n*a*rho/2;
+    const Gs=n===4?`G = a² = ${cm2(Gf)}`:n===3?`G = ${frac('√3','4')}·a² = ${cm2(Gf)}`:`G = ${n} · ${frac(1,2)} · a · ρ = ${cm2(Gf)} <span class="lab">(ρ ≈ ${cm(rho)}: Abstand Mitte – Seite)</span>`;
+    const nm=['','','','Dreieck','Viereck','Fünfeck','Sechseck','Siebeneck','Achteck'][n];
+    if(b==='prisma'){const M=n*a*h;
+      V=`${Gs}<br>V = G · h = ${fmt(Gf)} · ${fmt(h,1)} = <b>${cm3(Gf*h)}</b>`;
+      O=`${Gs}<br>M = ${n} · a · h = ${cm2(M)}<br>O = 2·G + M = <b>${cm2(2*Gf+M)}</b>`;
+      narr=`Prisma mit einem regelmäßigen ${nm} als Grundfläche (<i>a</i> = ${cm(a,1)}) und der Höhe <i>h</i> = ${cm(h,1)}.`;}
+    else{const hs=Math.hypot(h,rho),M=n*a*hs/2;
+      V=`${Gs}<br>V = ${frac(1,3)} · G · h = ${frac(1,3)} · ${fmt(Gf)} · ${fmt(h,1)} = <b>${cm3(Gf*h/3)}</b>`;
+      O=`${Gs}<br>Seitenhöhe h<sub>s</sub> = √(h² + ρ²) = ${cm(hs)}<br>M = ${n} · ${frac(1,2)} · a · h<sub>s</sub> = ${cm2(M)}<br>O = G + M = <b>${cm2(Gf+M)}</b>`;
+      narr=`Gerade Pyramide mit einem regelmäßigen ${nm} als Grundfläche (<i>a</i> = ${cm(a,1)}) und der Höhe <i>h</i> = ${cm(h,1)}.`;}}
+  else if(b==='zylinder'){const r=S.br,h=S.bh,Gf=pi*r*r,M=2*pi*r*h;
+    V=`V = π · r² · h = <b>${cm3(Gf*h)}</b>`;
+    O=`G = π · r² = ${cm2(Gf)}<br>M = 2 · π · r · h = ${cm2(M)}<br>O = 2·G + M = <b>${cm2(2*Gf+M)}</b>`;
+    narr=`Zylinder mit <i>r</i> = ${cm(r,1)} und <i>h</i> = ${cm(h,1)}.`+(S.net>0.95?' Der Mantel wird zum Rechteck – wie lang ist es?':'');}
+  else if(b==='kegel'){const r=S.br,h=S.bh,s=Math.hypot(r,h),Gf=pi*r*r,M=pi*r*s;
+    V=`V = ${frac(1,3)} · π · r² · h = <b>${cm3(Gf*h/3)}</b>`;
+    O=`s = √(r² + h²) = ${cm(s)}<br>G = π · r² = ${cm2(Gf)}<br>M = π · r · s = ${cm2(M)}<br>O = G + M = <b>${cm2(Gf+M)}</b>`;
+    narr=`Kegel mit <i>r</i> = ${cm(r,1)} und <i>h</i> = ${cm(h,1)}.`+(S.net>0.95?' Der Mantel wird zum Kreisausschnitt mit dem Radius <i>s</i> – wie lang ist sein Bogen?':'');}
+  else{const r=S.br;V=`V = ${frac(4,3)} · π · r³ = <b>${cm3(4/3*pi*r**3)}</b>`;O=`O = 4 · π · r² = <b>${cm2(4*pi*r*r)}</b>`;
+    narr=`Kugel mit <i>r</i> = ${cm(r,1)}.`;}
+  if(b!=='kugel'&&S.net>0.95)narr+=' Das Netz zeigt alle Flächen, aus denen die Oberfläche besteht.';
+  else if(b!=='kugel'&&S.net<0.02)narr+=' Fahre um den Körper herum und klappe sein Netz auf.';
+  $('#narration').innerHTML=narr;
+  $('#bInfo').innerHTML=(S.bV?box('Volumen',V):'')+(S.bO?box('Oberflächeninhalt',O):'');
+}
+
+/* =========================================================
+   2  KEGEL AUS ZYLINDERN
+   ========================================================= */
+function sceneKegel(D){
+  const {r,h,n,ex,mode}=S, dh=h/n, gap=ex*dh*1.2, rims=n<=30;
+  for(let k=0;k<n;k++){
+    const y=k*(dh+gap), ri=r*(n-k-1)/n, ro=r*(n-k)/n, alt=k%2, off=[0,y,0];
+    if(mode!=='aussen'&&ri>1e-9){const sc=[ri,dh,ri];D.op.push({m:CYL,c:col(alt?'#7FA3C8':'#3D6A99'),off,sc});if(rims)D.ln.push({m:RIM,c:col('#3E3631',.8),off,sc,hid:.12});}
+    if(mode==='aussen'){const sc=[ro,dh,ro];D.op.push({m:CYL,c:col(alt?'#F7CE8A':'#F2B04A'),off,sc});if(rims)D.ln.push({m:RIM,c:col('#3E3631',.8),off,sc,hid:.12});}
+    if(mode==='beide'){const sc=[ro,dh,ro];D.gh.push({m:CYL,c:col('#F2B04A',.17),off,sc});if(rims)D.ln.push({m:RIM,c:col('#A86B0C',.7),off,sc,hid:.15});}
+  }
+  const a=1-Math.min(1,ex*1.6);
+  if(S.cone&&a>0.02){const C=getCone();
+    D.gh.push({m:C.tri,c:col('#3E3631',.12*a)});
+    D.ln.push({m:C.rim,c:col('#3E3631',a),sc:[r,1,r],hid:.35*a});
+    D.ln.push({m:tmp(coneSilGen(r,h)),c:col('#3E3631',a),hid:.35*a});}
+  if(S.mass&&a>0.02){const P=mulv(camRight(),r);
+    seg(D,[...L2([0,0,0],[0,h,0]),...L2([0,0,0],P)],'#A86B0C',undefined,true);
+    D.lab.push({p:[0,h*0.5,0],t:'h',math:1,dx:-12,col:'#A86B0C'});
+    D.lab.push({p:mulv(P,0.5),t:'r',math:1,dy:14,col:'#A86B0C'});}
+}
+function sumStr(a,b){const t=[];if(b-a<=5){for(let k=a;k<=b;k++)t.push(k+'²');}else{t.push(a+'²',(a+1)+'²',(a+2)+'²','…',b+'²');}return t.join(' + ');}
+function infoKegel(){
+  const n=S.n,n3=n**3,sIn=(n-1)*n*(2*n-1)/6,sOut=n*(n+1)*(2*n+1)/6,qi=sIn/n3,qo=sOut/n3;
+  $('#kFormel').innerHTML=
+   `<div class="lab">Scheibe <i>k</i> (von der Spitze aus gezählt) – Strahlensatz:</div>
+    <div>r<sub>k</sub> = ${frac('k','n')}·r, &nbsp; V<sub>k</sub> = π·(${frac('k','n')}·r)²·${frac('h','n')} = π r² h · ${frac('k²','n³')}</div>
+    <div class="lab" style="margin-top:.3em">Summe für <i>n</i> = ${n}:</div>
+    ${S.mode!=='aussen'?`<div>innen: ${frac(sumStr(0,n-1),n+'³')} = ${frac(sIn,n3)} ≈ <b style="color:var(--f)">${fmt(qi,3)}</b></div>`:''}
+    ${S.mode!=='innen'?`<div>außen: ${frac(sumStr(1,n),n+'³')} = ${frac(sOut,n3)} ≈ <b>${fmt(qo,3)}</b></div>`:''}`;
+  const Vz=Math.PI*S.r**2*S.h;let a='';
+  if(S.mode!=='aussen')a+=`<span class="k">Zylinder innen</span><span class="v in">${fmtp(qi)} &nbsp;<small style="font-weight:400">(V ≈ ${fmt(qi*Vz,1)} cm³)</small></span>`;
+  if(S.mode!=='innen')a+=`<span class="k">Zylinder außen</span><span class="v out">${fmtp(qo)} &nbsp;<small style="font-weight:400">(V ≈ ${fmt(qo*Vz,1)} cm³)</small></span>`;
+  if(S.showV)a+=`<span class="k">Kegel</span><span class="v ke">⅓ ≈ 33,3 % &nbsp;<small style="font-weight:400">(V = ⅓πr²h ≈ ${fmt(Vz/3,1)} cm³)</small></span>`;
+  $('#kAnteil').innerHTML=a;
+  let t=n===1?`Ein einziger Zylinder der Höhe <i>h</i>: <b>innen</b> hat er den Radius 0, <b>außen</b> ist es der ganze Zylinder. Erhöhe <i>n</i>.`
+   :`Der Kegel ist in <b>${n}</b> Scheiben der Höhe <i>h</i>/${n} = ${fmt(S.h/n,2)} cm zerlegt. Die Zylinder füllen ${S.mode==='aussen'?'':`innen <b>${fmtp(qi)}</b>`}${S.mode==='beide'?' und ':''}${S.mode==='innen'?'':`außen <b>${fmtp(qo)}</b>`} des Zylinders mit gleicher Grundfläche und Höhe.`;
+  if(n>=20&&S.mode==='beide')t+=` Der Unterschied beträgt nur noch ${fmt(100*(qo-qi),1)} Prozentpunkte – genau eine Bodenscheibe: ${frac(1,'n')}.`;
+  $('#narration').innerHTML=t;
+  drawGraph();
+}
+function drawGraph(){
+  const c=$('#graph');if(!c||S.tab!=='kegel')return;const w=c.clientWidth,hh=c.clientHeight,d=devicePixelRatio||1;
+  c.width=w*d;c.height=hh*d;const g=c.getContext('2d');g.scale(d,d);g.clearRect(0,0,w,hh);
+  const N=80,l=42,r=10,t=8,b=22,X=n=>l+(n-1)/(N-1)*(w-l-r),Y=v=>t+(1-v)*(hh-t-b);
+  g.font='600 12px ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,Arial,sans-serif';g.fillStyle='#8E7F72';g.strokeStyle='#E7DDD0';g.lineWidth=1;g.textAlign='right';g.textBaseline='middle';
+  for(const v of[0,.25,.5,.75,1]){g.beginPath();g.moveTo(l,Y(v));g.lineTo(w-r,Y(v));g.stroke();g.fillText(fmt(100*v,0)+' %',l-4,Y(v));}
+  g.textAlign='center';g.textBaseline='top';for(const n of[1,20,40,60,80])g.fillText(n,X(n),hh-b+5);
+  g.textAlign='right';g.textBaseline='bottom';g.fillText('n',w-r,hh-b-3);
+  if(S.showV){g.strokeStyle='#3F8A57';g.setLineDash([5,4]);g.lineWidth=1.5;g.beginPath();g.moveTo(l,Y(1/3));g.lineTo(w-r,Y(1/3));g.stroke();g.setLineDash([]);
+    g.fillStyle='#3F8A57';g.textAlign='left';g.textBaseline='bottom';g.font='800 14px ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,Arial,sans-serif';g.fillText('⅓',l+4,Y(1/3)-2);}
+  const pts=(f,colr)=>{g.fillStyle=colr;for(let n=1;n<=N;n++){g.beginPath();g.arc(X(n),Y(f(n)),1.9,0,7);g.fill();}};
+  const fi=n=>(n-1)*(2*n-1)/(6*n*n), fo=n=>(n+1)*(2*n+1)/(6*n*n);
+  if(S.mode!=='aussen')pts(fi,'#3D6A99');
+  if(S.mode!=='innen')pts(fo,'#F2B04A');
+  g.lineWidth=2;
+  if(S.mode!=='aussen'){g.strokeStyle='#3E3631';g.beginPath();g.arc(X(S.n),Y(fi(S.n)),5,0,7);g.stroke();}
+  if(S.mode!=='innen'){g.strokeStyle='#A86B0C';g.beginPath();g.arc(X(S.n),Y(fo(S.n)),5,0,7);g.stroke();}
+}
+
+/* =========================================================
+   3  PRISMA IN DREI PYRAMIDEN
+   ========================================================= */
+const PCOL=['#3D6A99','#8A5BB8','#3F8A57'];
+const TET=[[0,1,2],[0,1,3],[0,2,3],[1,2,3]], PYR=[[0,1,2,3],[0,1,4],[1,2,4],[2,3,4],[3,0,4]];
+let G=null;
+function geo(){
+  const key=S.pk+'|'+S.ph+'|'+S.pcx;
+  if(G&&G.key===key)return G;
+  if(G)G.pieces.forEach(p=>{freeBuf(p.mesh.tri);freeBuf(p.mesh.lin);});
+  const P={};let defs;
+  if(S.pk==='prisma'){const h=S.ph;
+    P.A=[-2.5,0,1.7];P.B=[2.5,0,1.7];P.C=[S.pcx-2.5,0,-1.7];
+    P.D=add(P.A,[0,h,0]);P.E=add(P.B,[0,h,0]);P.F=add(P.C,[0,h,0]);
+    defs=[['P1','ABCF',TET],['P2','ABDF',TET],['P3','BDEF',TET]];
+  }else{const a=4,s=a/2;
+    P.A=[-s,0,s];P.B=[s,0,s];P.C=[s,0,-s];P.D=[-s,0,-s];
+    P.E=add(P.A,[0,a,0]);P.F=add(P.B,[0,a,0]);P.G=add(P.C,[0,a,0]);P.H=add(P.D,[0,a,0]);
+    defs=[['P1','ABCDH',PYR],['P2','ABFEH',PYR],['P3','BCGFH',PYR]];
+  }
+  const pieces=defs.map(([name,ns,F])=>{const V=[...ns].map(c=>P[c]);return {name,ns:[...ns],V,cen:centroid(V),mesh:polyMesh(V,F)};});
+  G={key,P,pieces,all:centroid(Object.values(P))};return G;
+}
+const offOf=(G,i)=>mulv(norm(sub(G.pieces[i].cen,G.all)),S.pex*3.4);
+function tetVol(a,b,c,d){return Math.abs(dot(sub(b,a),cross(sub(c,a),sub(d,a))))/6;}
+function pieceVol(p){if(p.V.length===4)return tetVol(...p.V);const [a,b,c,d,s]=p.V;return tetVol(a,b,c,s)+tetVol(a,c,d,s);}
+function cmpDef(){
+  const P=G.P;
+  if(S.pk==='prisma'){
+    const fF=[P.F[0],P.F[1],P.A[2]];  /* Lotfußpunkt von F auf die Ebene ABED */
+    return {
+      p13:{titel:'P1 und P3',vis:[1,0,1],marks:[[0,'ABC'],[2,'DEF']],hts:[[0,P.F,P.C,'h'],[2,P.B,P.E,'h']],
+        text:'<b>P1 und P3:</b> P1 hat die Grundfläche ABC und die Spitze F, P3 die Grundfläche DEF und die Spitze B. ABC und DEF sind deckungsgleich (Grund- und Deckfläche des Prismas), beide Höhen sind die Prismenhöhe <i>h</i>. &nbsp;⇒&nbsp; <b>V(P1) = V(P3)</b>'},
+      p23:{titel:'P2 und P3',vis:[0,1,1],marks:[[1,'ABD'],[2,'BDE']],hts:[[1,P.F,fF,'h','c'],[2,P.F,fF,'h','c']],plane:1,
+        text:'<b>P2 und P3:</b> Beide haben die Spitze F. Ihre Grundflächen ABD und BDE sind die zwei Hälften des Rechtecks ABED (Diagonale BD) – also gleich groß. Beide liegen in derselben Ebene ABED; die Höhe ist jeweils der Abstand von F zu dieser Ebene (rot) – also gleich lang. &nbsp;⇒&nbsp; <b>V(P2) = V(P3)</b>'},
+    };
+  }
+  return {kong:{titel:'Sind sie deckungsgleich?',vis:[1,1,1],marks:[[0,'ABCD'],[1,'ABFE'],[2,'BCGF']],hts:[[0,P.H,P.D,'a'],[1,P.H,P.E,'a'],[2,P.H,P.G,'a']],
+    text:'<b>Drei gleiche Pyramiden:</b> Jede hat ein Quadrat mit der Seitenlänge <i>a</i> als Grundfläche, und die Spitze H liegt genau über einer Ecke dieses Quadrats – die Höhe ist jedes Mal <i>a</i>. Die drei Pyramiden sind deckungsgleich. &nbsp;⇒&nbsp; <b>V = ⅓ · a³</b>'}};
+}
+function scenePrisma(D){
+  geo();const cmp=S.cmp&&cmpDef()[S.cmp];
+  G.pieces.forEach((p,i)=>{
+    if(!S.vis[i])return;const off=offOf(G,i);
+    if(S.glass)D.gh.push({m:p.mesh.tri,c:col(PCOL[i],.28),off});
+    else D.op.push({m:p.mesh.tri,c:col(PCOL[i]),off});
+    D.ln.push({m:p.mesh.lin,c:col('#3E3631'),off,hid:S.glass?.9:.22});
+    D.lab.push({p:add(p.cen,off),t:p.name,chip:PCOL[i]});
+    if(S.plab&&S.pex>=0.04)p.ns.forEach((nm,j)=>D.lab.push({p:add(p.V[j],off),t:nm,from:add(p.cen,off)}));
+  });
+  if(S.plab&&S.pex<0.04){const ns=new Set();G.pieces.forEach((p,i)=>{if(S.vis[i])p.ns.forEach(n=>ns.add(n));});
+    ns.forEach(n=>D.lab.push({p:G.P[n],t:n,from:G.all}));}
+  if(cmp){
+    const ref={};
+    cmp.marks.forEach(([i,ns])=>{const P=[...ns].map(c=>G.P[c]);ref[i]=centroid(P);if(!S.vis[i])return;
+      D.mk.push({m:tmp(polyTris(P)),c:col('#F2B04A',.92),off:offOf(G,i)});});
+    if(cmp.plane){const P=G.P;
+      /* fehlende Hälfte des Rechtecks ABED gestrichelt, damit man die gemeinsame Ebene sieht */
+      [[1,['D','E','B']],[2,['B','A','D']]].forEach(([i,ns])=>{if(!S.vis[i])return;
+        const Q=ns.map(c=>P[c]);D.top.push({m:tmp([...dashed(Q[0],Q[1],0.14),...dashed(Q[1],Q[2],0.14)]),c:col('#8E7F72'),off:offOf(G,i)});});}
+    cmp.hts.forEach(([i,a,b,t,sb])=>{if(!S.vis[i])return;const off=offOf(G,i);
+      seg(D,L2(a,b),'#D9594F',off,true);
+      seg(D,raLines(b,a,ref[i],0.32),'#D9594F',off);
+      D.pt.push({p:add(b,off),col:'#D9594F'});
+      D.lab.push({p:add(mid(a,b),off),t,sub:sb,math:1,dx:14,dy:-8,col:'#D9594F'});});
+  }
+}
+function infoPrisma(){
+  geo();const C=cmpDef();
+  $('#pPrSl').hidden=S.pk!=='prisma';
+  $('#pChips').innerHTML=G.pieces.map((p,i)=>`<span class="chip${S.vis[i]?'':' off'}" data-i="${i}" style="background:#fff;box-shadow:inset 0 0 0 2px ${PCOL[i]};color:var(--ink)"><span class="sw" style="background:${PCOL[i]}"></span>${p.name} = ${p.ns.join('')}</span>`).join('');
+  $$('#pChips .chip').forEach(c=>c.onclick=()=>{const i=+c.dataset.i;S.vis[i]=S.vis[i]?0:1;S.cmp=null;refresh();});
+  $('#pCmp').innerHTML=Object.entries(C).map(([k,c])=>`<button data-c="${k}" class="knopf ${S.cmp===k?'on':''}">${c.titel}</button>`).join('')+`<button class="knopf" data-c="">alle zeigen</button>`;
+  $$('#pCmp button').forEach(b=>b.onclick=()=>{const k=b.dataset.c;S.cmp=k||null;S.vis=k?[...C[k].vis]:[1,1,1];if(k&&S.pex<0.3)animTo('pex',0.45,700);if(k==='p23'){cam.yaw=-0.7;cam.pitch=0.6;cam.auto=true;}refresh();});
+  let t;
+  if(S.cmp)t=C[S.cmp].text;
+  else if(S.pk==='prisma')t='Das dreiseitige Prisma ABCDEF wird in drei Pyramiden zerlegt: <b>P1 = ABCF</b>, <b>P2 = ABDF</b>, <b>P3 = BDEF</b>. Sie sehen verschieden aus – haben sie trotzdem dasselbe Volumen?';
+  else t='Der Würfel ABCDEFGH wird in drei Pyramiden zerlegt. Alle haben die Spitze H; die Grundflächen sind <b>ABCD</b>, <b>ABFE</b> und <b>BCGF</b>.';
+  $('#narration').innerHTML=t;
+  if(S.pV){let Vk,Gt;
+    if(S.pk==='prisma'){const P=G.P;const Ga=len(cross(sub(P.B,P.A),sub(P.C,P.A)))/2;Vk=Ga*S.ph;Gt=`Prisma: V = G · h = ${fmt(Ga)} · ${fmt(S.ph,1)}`;}
+    else{Vk=64;Gt='Würfel: V = a³ = 4³';}
+    $('#pVol').innerHTML=`<table class="vol">${G.pieces.map((p,i)=>`<tr><td><span style="display:inline-block;width:.8em;height:.8em;border-radius:50%;background:${PCOL[i]}"></span> V(${p.name})</td><td class="m">${fmt(pieceVol(p))}</td></tr>`).join('')}
+      <tr class="sum"><td>${Gt}</td><td class="m">${fmt(Vk)}</td></tr></table>
+      <p class="hint">Jede Pyramide: ${fmt(Vk/3)} = ⅓ · ${fmt(Vk)}</p>`;
+  }else $('#pVol').innerHTML='';
+}
+
+/* =========================================================
+   4  CAVALIERI
+   ========================================================= */
+function shapeXZ(kind){
+  if(kind==='kreis'){const r=Math.sqrt(CG/Math.PI);return Array.from({length:72},(_,i)=>[r*Math.cos(2*Math.PI*i/72),r*Math.sin(2*Math.PI*i/72)]);}
+  if(kind==='dreieck'){const t=Math.sqrt(4*CG/Math.sqrt(3)),R=t/Math.sqrt(3);return [90,210,330].map(d=>[R*Math.cos(d*Math.PI/180),R*Math.sin(d*Math.PI/180)]);}
+  const s=Math.sqrt(CG)/2;return [[s,s],[-s,s],[-s,-s],[s,-s]];
+}
+function cavLayout(){
+  const rad=k=>Math.max(...shapeXZ(k).map(p=>Math.hypot(...p)));
+  const wL=rad(S.cL),wR=rad(S.cR),w=Math.max(wL,wR);
+  const xL=-(wL+0.9), xR=wR+0.9+Math.max(0,-S.cs);
+  const bodies=[{kind:S.cL,x0:xL,shift:0},{kind:S.cR,x0:xR,shift:S.cs}];
+  const pts=[];bodies.forEach(b=>{pts.push([b.x0-w,0,-w],[b.x0+w,0,w],[b.x0+b.shift,S.ch,0]);if(S.cprof==='gerade')pts.push([b.x0+b.shift-w,S.ch,-w],[b.x0+b.shift+w,S.ch,w]);});
+  return {bodies,pts,w};
+}
+function section(b,eta){const k=S.cprof==='spitz'?1-eta:1;return shapeXZ(b.kind).map(([x,z])=>[b.x0+b.shift*eta+k*x,eta*S.ch,k*z]);}
+function loft(P0,P1,smooth,caps){
+  const n=P0.length,t=[],c0=centroid(P0),c1=centroid(P1);
+  for(let i=0;i<n;i++){const j=(i+1)%n;
+    const nrm=k=>{const T=sub(P0[(k+1)%n],P0[(k-1+n)%n]),T1=sub(P1[(k+1)%n],P1[(k-1+n)%n]),Dd=sub(P1[k],P0[k]);let q=cross(len(T)>1e-9?T:T1,Dd);
+      if(dot(q,sub(P0[k],c0))<0)q=mulv(q,-1);return norm(q);};
+    let n0,n1;if(smooth){n0=nrm(i);n1=nrm(j);}else{const Q=[P0[i],P0[j],P1[j],P1[i]];let q=cross(sub(Q[1],Q[0]),sub(len(sub(Q[2],Q[0]))>1e-9?Q[2]:Q[3],Q[0]));if(dot(q,sub(centroid(Q),mid(c0,c1)))<0)q=mulv(q,-1);n0=n1=norm(q);}
+    t.push(...P0[i],...n0,...P0[j],...n1,...P1[j],...n1, ...P0[i],...n0,...P1[j],...n1,...P1[i],...n0);}
+  if(caps){if(caps[0])for(let i=0;i<n;i++)t.push(...c0,0,-1,0,...P0[i],0,-1,0,...P0[(i+1)%n],0,-1,0);
+    if(caps[1]&&len(sub(P1[0],c1))>1e-6)for(let i=0;i<n;i++)t.push(...c1,0,1,0,...P1[i],0,1,0,...P1[(i+1)%n],0,1,0);}
+  return t;}
+function cavSil(P0,P1){/* Umrisslinien gerundeter Körper: Mantellinien, an denen die Fläche von der Kamera wegkippt */
+  const n=P0.length,c0=centroid(P0),out=[];
+  const f=i=>{const T=sub(P0[(i+1)%n],P0[(i-1+n)%n]),Dd=sub(P1[i],P0[i]);let q=cross(T,Dd);if(dot(q,sub(P0[i],c0))<0)q=mulv(q,-1);return dot(q,sub(EYE,P0[i]));};
+  for(let i=0;i<n;i++){const j=(i+1)%n;if(f(i)*f(j)<0)out.push(...P0[i],0,0,0,...P1[i],0,0,0);}
+  return out;}
+function sceneCav(D){
+  const L=cavLayout(),eta=S.cy,spitz=S.cprof==='spitz';
+  L.bodies.forEach((b,bi)=>{
+    const P0=section(b,0),Pc=section(b,eta),P1=section(b,1),sm=b.kind==='kreis';
+    const colr=bi?'#3F8A57':'#3D6A99';
+    const edges=(A,B)=>sm?cavSil(A,B):A.flatMap((p,i)=>[...p,0,0,0,...B[i],0,0,0]);
+    const rimL=[...loopLines(P0),...(spitz?[]:loopLines(P1))];
+    if(S.cn>0){const n=S.cn;
+      for(let k=0;k<n;k++){const e0=k/n,e1=(k+1)/n,Q0=section(b,e0),Q1=Q0.map(p=>[p[0],e1*S.ch,p[2]]);
+        D.op.push({m:tmp(loft(Q0,Q1,sm,[1,1])),c:col(k%2?(bi?'#86BC95':'#7FA3C8'):colr)});
+        if(n<=24)D.ln.push({m:tmp([...loopLines(Q0),...loopLines(Q1),...(sm?[]:Q0.flatMap((p,i)=>[...p,0,0,0,...Q1[i],0,0,0]))]),c:col('#3E3631',.7),hid:.1});}
+      D.gh.push({m:tmp(loft(P0,P1,sm,[1,1])),c:col(colr,.12)});
+      D.ln.push({m:tmp(rimL),c:col(colr,.9),hid:.3});
+    }else if(S.ccut&&eta>0.001&&eta<0.999){
+      D.op.push({m:tmp(loft(P0,Pc,sm,[1,0])),c:col(colr)});
+      D.gh.push({m:tmp(loft(Pc,P1,sm,[0,1])),c:col(colr,.16)});
+      D.ln.push({m:tmp([...rimL,...edges(P0,Pc)]),c:col('#3E3631'),hid:.25});
+      D.ln.push({m:tmp(edges(Pc,P1)),c:col('#3E3631',.35),hid:.15});
+    }else{
+      D.op.push({m:tmp(loft(P0,P1,sm,[1,1])),c:col(colr)});
+      D.ln.push({m:tmp([...rimL,...edges(P0,P1)]),c:col('#3E3631'),hid:.25});
+    }
+    if(S.ccut){D.mk.push({m:tmp(polyTris(Pc)),c:col('#F2B04A',.95)});D.top.push({m:tmp(loopLines(Pc)),c:col('#A86B0C')});
+      if(S.cA){const k=spitz?1-eta:1;D.lab.push({p:centroid(Pc),t:'A = '+cm2(CG*k*k),col:'#3E3631',small:1});}}
+    const topC=[b.x0+b.shift,S.ch,0];
+    seg(D,L2([topC[0],0,0],topC),'#D9594F',undefined,true);
+    D.pt.push({p:[topC[0],0,0],col:'#D9594F'});
+    D.lab.push({p:[topC[0],S.ch*0.62,0],t:'h',math:1,dx:12,col:'#D9594F'});
+  });
+  if(S.ccut){const w=L.w+0.6,xa=L.bodies[0].x0-w,xb=L.bodies[1].x0+Math.max(0,S.cs*eta)+w,y=eta*S.ch;
+    const Q=[[xa,y,-w],[xb,y,-w],[xb,y,w],[xa,y,w]];
+    D.gh.push({m:tmp(polyTris(Q)),c:col('#3E3631',.07)});D.ln.push({m:tmp(loopLines(Q)),c:col('#3E3631',.5),hid:.25});}
+}
+function infoCav(){
+  const spitz=S.cprof==='spitz',eta=S.cy,k=spitz?1-eta:1,A=CG*k*k,y=eta*S.ch;
+  $('#cSlab').textContent=spitz?'Spitze verschieben':'Deckfläche verschieben';
+  const nm={quadrat:'Quadrat',kreis:'Kreis',dreieck:'Dreieck'};
+  let t;
+  if(S.cn>0)t=`Beide Körper sind aus <b>${S.cn}</b> Scheiben gleicher Höhe aufgebaut. Rechts sind die Scheiben nur gegeneinander verschoben${S.cL!==S.cR?' und haben eine andere Form, aber denselben Flächeninhalt':''}. Ändert das Verschieben das Volumen?`;
+  else if(!S.cA)t=`Links ein gerader, rechts ein ${Math.abs(S.cs)>0.05?'schiefer ':''}Körper – gleiche Grundfläche, gleiche Höhe <i>h</i>. Schiebe die Schnittebene nach oben: Was fällt dir an den beiden Schnittflächen auf?`;
+  else t=`In der Höhe ${cm(y,1)} sind beide Schnittflächen <b>${cm2(A)}</b> groß – und das in jeder Höhe. <b>Prinzip von Cavalieri:</b> Haben zwei Körper in jeder Höhe gleich große Schnittflächen, so haben sie dasselbe Volumen.`;
+  $('#narration').innerHTML=t;
+  let h='';
+  if(S.cA)h+=`<div class="box"><div class="lab">Schnittflächen in der Höhe y = ${cm(y,1)}</div>${spitz?`A = G · (${frac('h − y','h')})² = 16 · ${fmt(k,2)}² = <b>${cm2(A)}</b>`:`A = G = <b>${cm2(A)}</b>`}<div class="lab">links (${nm[S.cL]}) und rechts (${nm[S.cR]}) gleich</div></div>`;
+  if(S.cV)h+=`<div class="box"><div class="lab">Volumen beider Körper</div>${spitz?`V = ${frac(1,3)} · G · h = ${frac(1,3)} · 16 · ${fmt(S.ch,1)} = <b>${cm3(CG*S.ch/3)}</b>`:`V = G · h = 16 · ${fmt(S.ch,1)} = <b>${cm3(CG*S.ch)}</b>`}</div>`;
+  $('#cInfo').innerHTML=h;
+}
+
+/* ---------- Zeichnen ---------- */
+function resize(){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=ov.width=Math.round(w*d);cv.height=ov.height=Math.round(h*d);dirty=true;}
+  W=w;H=h;}
+const SCENES={koerper:sceneBody,kegel:sceneKegel,prisma:scenePrisma,cav:sceneCav};
+function frame(){
+  resize();
+  if(cam.spin){cam.yaw+=0.005;dirty=true;}
+  if(anim.length)stepAnim();
+  if(!dirty){requestAnimationFrame(frame);return;}
+  dirty=false;
+  setupCam();
+  gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(U.uVP,false,new Float32Array(VP));gl.uniform3fv(U.uEye,EYE);
+  const D={op:[],ln:[],gh:[],mk:[],top:[],lab:[],pt:[],sg:[]};
+  SCENES[S.tab](D);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
+  D.op.forEach(o=>drawM(o,gl.TRIANGLES,1));
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.depthMask(false);
+  gl.depthFunc(gl.GREATER);D.mk.forEach(o=>drawM({...o,c:[o.c[0],o.c[1],o.c[2],.3]},gl.TRIANGLES,0));
+  gl.depthFunc(gl.LEQUAL);D.mk.forEach(o=>drawM(o,gl.TRIANGLES,0));
+  gl.depthFunc(gl.GREATER);D.ln.forEach(o=>o.hid>0&&drawM({...o,c:[o.c[0],o.c[1],o.c[2],o.c[3]*o.hid]},gl.LINES,0));
+  gl.depthFunc(gl.LEQUAL);D.ln.forEach(o=>drawM(o,gl.LINES,0));
+  D.gh.forEach(o=>drawM(o,gl.TRIANGLES,1));
+  gl.disable(gl.DEPTH_TEST);D.top.forEach(o=>drawM(o,gl.LINES,0));
+  gl.depthMask(true);
+  tmpBufs.forEach(freeBuf);tmpBufs=[];
+  labels(D.lab,D.pt,D.sg);
+  requestAnimationFrame(frame);
+}
+function labels(L,PT,SG){
+  const d=devicePixelRatio||1;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);
+  ctx.lineWidth=2.6;ctx.lineCap='round';
+  for(const g of SG){ctx.strokeStyle=g.colr;ctx.setLineDash(g.dash?[8,6]:[]);ctx.beginPath();
+    for(let i=0;i+11<g.arr.length;i+=12){const a=proj(add(g.arr.slice(i,i+3),g.off)),b=proj(add(g.arr.slice(i+6,i+9),g.off));if(a&&b){ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}}
+    ctx.stroke();}
+  ctx.setLineDash([]);
+  for(const q of PT){const s=proj(q.p);if(!s)continue;ctx.fillStyle=q.col;ctx.beginPath();ctx.arc(s[0],s[1],3.5,0,7);ctx.fill();}
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  const seen=new Set();
+  for(const l of L){const s=proj(l.p);if(!s)continue;let [x,y]=s;
+    if(l.from){const c=proj(l.from);if(c){let vx=x-c[0],vy=y-c[1];const q=Math.hypot(vx,vy)||1;x+=vx/q*13;y+=vy/q*13;}
+      const key=l.t+'|'+Math.round(x/6)+'|'+Math.round(y/6);if(seen.has(key))continue;seen.add(key);}
+    x+=l.dx||0;y+=l.dy||0;
+    if(l.chip){ctx.font='800 14px ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,Arial,sans-serif';const w=ctx.measureText(l.t).width+14;
+      ctx.fillStyle=l.chip;ctx.beginPath();ctx.roundRect(x-w/2,y-12,w,24,12);ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillText(l.t,x,y+1);continue;}
+    ctx.font=l.math?'italic 800 20px ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,Arial,sans-serif':l.small?'700 13px ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,Arial,sans-serif':'700 15px ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,Arial,sans-serif';
+    ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=4;ctx.fillStyle=l.col||'#3E3631';
+    if(l.sub){ctx.textAlign='right';ctx.strokeText(l.t,x,y);ctx.fillText(l.t,x,y);
+      ctx.font='italic 800 13px ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,Arial,sans-serif';ctx.textAlign='left';ctx.strokeText(l.sub,x+1,y+6);ctx.fillText(l.sub,x+1,y+6);ctx.textAlign='center';continue;}
+    ctx.strokeText(l.t,x,y);ctx.fillText(l.t,x,y);}
+}
+
+/* ---------- Animation ---------- */
+let anim=[];
+function animTo(k,to,ms=900){anim=anim.filter(a=>a.k!==k);anim.push({k,from:S[k],to,t0:performance.now(),ms});}
+function stepAnim(){const now=performance.now();anim=anim.filter(a=>{let u=Math.min(1,(now-a.t0)/a.ms);u=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;S[a.k]=a.from+(a.to-a.from)*u;dirty=true;return u<1;});refresh();}
+
+/* ---------- Bedienung Kamera ---------- */
+const ptr=new Map();let pinch=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(cam.spin){cam.spin=false;syncUI();}});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const [px,py]=ptr.get(e.pointerId);
+  if(ptr.size===1){cam.yaw-=(e.clientX-px)*0.009;cam.pitch=Math.max(-1.5,Math.min(1.5,cam.pitch+(e.clientY-py)*0.009));dirty=true;}
+  ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===2){const [a,b]=[...ptr.values()],dd=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){cam.dist*=pinch/dd;cam.auto=false;dirty=true;}pinch=dd;}});
+const up=e=>{ptr.delete(e.pointerId);pinch=0;};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(3,Math.min(200,cam.dist*Math.exp(e.deltaY*0.0012)));cam.auto=false;dirty=true;},{passive:false});
+const resetView=()=>{cam.yaw=0.55;cam.pitch=0.32;cam.auto=true;dirty=true;};
+cv.addEventListener('dblclick',resetView);
+$('#vReset').onclick=resetView;
+$('#vFront').onclick=()=>{cam.yaw=0;cam.pitch=0.0;cam.auto=true;dirty=true;};
+$('#vTop').onclick=()=>{cam.yaw=0;cam.pitch=1.5;cam.auto=true;dirty=true;};
+$('#zIn').onclick=()=>{cam.dist/=1.2;cam.auto=false;dirty=true;};
+$('#zOut').onclick=()=>{cam.dist*=1.2;cam.auto=false;dirty=true;};
+$('#vSpin').onclick=()=>{cam.spin=!cam.spin;syncUI();};
+new ResizeObserver(()=>{dirty=true;drawGraph();}).observe(cv);
+
+/* ---------- Bedienung Werkstätten ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;resetView();refresh();});
+const RANGES={bA:'ba',bB:'bb',bC:'bc',bN:'bn',bS:'bs',bH:'bh',bR:'br',bNet:'net',kR:'r',kH:'h',kN:'n',kEx:'ex',pH:'ph',pC:'pcx',pEx:'pex',cS:'cs',cH:'ch',cY:'cy',cN:'cn'};
+Object.entries(RANGES).forEach(([id,k])=>$('#'+id).addEventListener('input',e=>{S[k]=+e.target.value;anim=anim.filter(a=>a.k!==k);refresh();}));
+const CHECKS={bMass:'bmass',bFl:'bfl',bV:'bV',bO:'bO',kCone:'cone',kMass:'mass',kV:'showV',pGlass:'glass',pLab:'plab',pV:'pV',cCut:'ccut',cA:'cA',cV:'cV'};
+Object.entries(CHECKS).forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{S[k]=e.target.checked;refresh();}));
+const SEGS={bPick:['body','b'],kMode:['mode','m'],pKind:['pk','k'],cProf:['cprof','v'],cL:['cL','v'],cR:['cR','v']};
+Object.entries(SEGS).forEach(([id,[k,d]])=>$$('#'+id+' button').forEach(b=>b.onclick=()=>{S[k]=b.dataset[d];
+  if(k==='pk'){S.cmp=null;S.vis=[1,1,1];resetView();}
+  if(k==='body'){S.net=0;anim=[];resetView();}
+  refresh();}));
+const setN=n=>{S.n=Math.max(1,Math.min(80,n));refresh();};
+$('#kNm').onclick=()=>setN(S.n-1);$('#kNp').onclick=()=>setN(S.n+1);
+const setCN=n=>{S.cn=Math.max(0,Math.min(40,n));refresh();};
+$('#cNm').onclick=()=>setCN(S.cn-1);$('#cNp').onclick=()=>setCN(S.cn+1);
+$('#pGo').onclick=()=>animTo('pex',1);
+$('#pBack').onclick=()=>animTo('pex',0);
+$('#bNetGo').onclick=()=>animTo('net',1,2600);
+$('#bNetBack').onclick=()=>animTo('net',0,2000);
+document.addEventListener('keydown',e=>{if(S.tab!=='kegel'||(e.target.tagName==='INPUT'&&e.target.type!=='range'))return;
+  if(e.key==='+')setN(S.n+1);else if(e.key==='-')setN(S.n-1);});
+
+/* ---------- Oberfläche synchronisieren ---------- */
+function syncUI(){
+  $$('.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===S.tab);b.setAttribute('aria-selected',b.dataset.tab===S.tab);});
+  ['koerper','kegel','prisma','cav'].forEach(t=>$('#pane-'+t).hidden=S.tab!==t);
+  Object.entries(RANGES).forEach(([id,k])=>{$('#'+id).value=S[k];});
+  Object.entries(CHECKS).forEach(([id,k])=>{$('#'+id).checked=!!S[k];});
+  Object.entries(SEGS).forEach(([id,[k,d]])=>$$('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset[d]===S[k])));
+  const v1=x=>cm(x,1);
+  $('#bAv').textContent=v1(S.ba);$('#bBv').textContent=v1(S.bb);$('#bCv').textContent=v1(S.bc);$('#bNv').textContent=S.bn;$('#bSv').textContent=v1(S.bs);
+  $('#bHv').textContent=v1(S.bh);$('#bRv').textContent=v1(S.br);$('#bNetv').textContent=Math.round(S.net*100)+' %';
+  $$('#pane-koerper .sl[data-for]').forEach(r=>r.hidden=!r.dataset.for.split(' ').includes(S.body));
+  $('#bNetBlk').hidden=S.body==='kugel';$('#bKugelBlk').hidden=S.body!=='kugel';
+  $('#kRv').textContent=v1(S.r);$('#kHv').textContent=v1(S.h);$('#kNv').textContent='n = '+S.n;$('#kExv').textContent=Math.round(S.ex*100)+' %';
+  $('#pHv').textContent=v1(S.ph);$('#pCv').textContent=fmt(S.pcx,1);$('#pExv').textContent=Math.round(S.pex*100)+' %';
+  $('#cSv').textContent=fmt(S.cs,1);$('#cHv').textContent=v1(S.ch);$('#cYv').textContent=v1(S.cy*S.ch);$('#cNv').textContent=S.cn?S.cn:'aus';
+  $('#vSpin').classList.toggle('on',cam.spin);
+  $('#stageTitel').textContent={koerper:{quader:'Quader',prisma:'Prisma',zylinder:'Zylinder',pyramide:'Pyramide',kegel:'Kegel',kugel:'Kugel'}[S.body],kegel:'Kegel aus Zylindern',prisma:S.pk==='prisma'?'Dreiseitiges Prisma in drei Pyramiden':'Würfel in drei Pyramiden',cav:'Prinzip von Cavalieri'}[S.tab];
+}
+function refresh(){syncUI();({koerper:infoBody,kegel:infoKegel,prisma:infoPrisma,cav:infoCav})[S.tab]();dirty=true;}
+/* Startzustand per Link, z. B. …html#tab=prisma&pex=0.5&cmp=p23 */
+for(const [k,v] of new URLSearchParams(location.hash.slice(1))){if(k in S&&k!=='vis')S[k]=v===''||isNaN(+v)?v:+v;else if(k in cam)cam[k]=+v;}
+if(S.tab==='prisma'&&S.cmp){geo();const c=cmpDef()[S.cmp];if(c){S.vis=[...c.vis];if(S.cmp==='p23'&&!location.hash.includes('yaw')){cam.yaw=-0.7;cam.pitch=0.6;}}else S.cmp=null;}
+refresh();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
