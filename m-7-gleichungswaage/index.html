@@ -1,0 +1,1956 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--ARTIFACT-START-->
+<title>Gleichungswaage</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: eine Bildschirmseite. Kopfzeile; links Bühne mit Tafelwaage, darunter Gleichung und Rechenleiste; rechts der Rechenweg. */
+:root{
+  --bg:#ECF0F4;
+  --panel:#FFFFFF;
+  --ink:#0E1828;
+  --muted:#4D5A6E;
+  --line:#C3CDD9;
+  --soft:#E1E7EE;
+  --cmd:#0A6C84; --cmd-ink:#FFFFFF;
+  --x:#1D54C4; --x-ink:#FFFFFF;
+  --xneg:#A9C3F7; --xneg-ink:#0B235F;
+  --w:#2A303A; --w-ink:#FFFFFF;
+  --neg:#D0322A; --neg-ink:#FFFFFF;
+  --ok:#14773A; --ok-bg:#E2F4E8;
+  --warn:#A9500C; --warn-bg:#FDEEDB;
+  --metal:#5A667A; --metal-hi:#8D99AC; --metal-lo:#3C4657;
+  --brass:#B4862F; --brass-hi:#DDBA67; --brass-lo:#80601F;
+  --string:#76808F;
+  --p:#5B3FB5; --p-ink:#FFFFFF; --pneg:#CFC4F5; --pneg-ink:#2F1F73;
+  --f:#B9690C; --f-ink:#FFFFFF; --fneg:#F6D5A4; --fneg-ink:#5C3303;
+  --gl:#5B3FB5; --gr:#0A6C84;
+  --shade:rgba(8,14,24,.45);
+  --font-ui:"Segoe UI Variable Text","Segoe UI","Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --font-math:"Cambria Math",Cambria,"STIX Two Math","STIX Two Text","Times New Roman",serif;
+  --fs:clamp(16px, calc(0.7vw + 0.9vh), 26px);
+  --ease-tilt:cubic-bezier(.34,1.4,.52,1);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C121B; --panel:#141D2A; --ink:#E9EEF5; --muted:#9FABBD; --line:#2A3648; --soft:#1F2A3B;
+    --cmd:#5BC3DB; --cmd-ink:#0C121B; --x:#4C80EC; --x-ink:#FFFFFF; --xneg:#9DBAF6; --xneg-ink:#0B235F;
+    --w:#BAC3D0; --w-ink:#0C121B; --neg:#E5574F; --neg-ink:#FFFFFF; --ok:#46C374; --ok-bg:#12301E;
+    --warn:#F2A355; --warn-bg:#3A2913; --metal:#7C889C; --metal-hi:#AAB5C6; --metal-lo:#56617A;
+    --brass:#C59A45; --brass-hi:#E7C778; --brass-lo:#8E6C2A; --string:#8E98A8; --shade:rgba(0,0,0,.6);
+    --p:#8267DC; --p-ink:#FFFFFF; --pneg:#CFC4F5; --pneg-ink:#2F1F73; --f:#C97B1D; --f-ink:#FFFFFF; --fneg:#F6D5A4; --fneg-ink:#5C3303; --gl:#B09CF5; --gr:#5BC3DB;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C121B; --panel:#141D2A; --ink:#E9EEF5; --muted:#9FABBD; --line:#2A3648; --soft:#1F2A3B;
+  --cmd:#5BC3DB; --cmd-ink:#0C121B; --x:#4C80EC; --x-ink:#FFFFFF; --xneg:#9DBAF6; --xneg-ink:#0B235F;
+  --w:#BAC3D0; --w-ink:#0C121B; --neg:#E5574F; --neg-ink:#FFFFFF; --ok:#46C374; --ok-bg:#12301E;
+  --warn:#F2A355; --warn-bg:#3A2913; --metal:#7C889C; --metal-hi:#AAB5C6; --metal-lo:#56617A;
+  --brass:#C59A45; --brass-hi:#E7C778; --brass-lo:#8E6C2A; --string:#8E98A8; --shade:rgba(0,0,0,.6);
+    --p:#8267DC; --p-ink:#FFFFFF; --pneg:#CFC4F5; --pneg-ink:#2F1F73; --f:#C97B1D; --f-ink:#FFFFFF; --fneg:#F6D5A4; --fneg-ink:#5C3303; --gl:#B09CF5; --gr:#5BC3DB;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.3 var(--font-ui);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cmd);outline-offset:2px}
+.var{font-style:italic;font-family:var(--font-math)}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.62em;line-height:1.08;margin:0 .08em}
+.fr>span:first-child{border-bottom:max(1px,.09em) solid currentColor;padding:0 .14em}
+
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:.55rem;padding-block:.55rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Kopfzeile */
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem .9rem}
+.brand{display:flex;align-items:center;gap:.4rem;font-weight:700;font-size:1.12rem;white-space:nowrap;margin-right:.3rem}
+.brand svg{width:1.55em;height:1.55em;flex:none}
+#eqForm{position:relative;display:flex;align-items:center;gap:.45rem}
+#eqForm label{font-weight:600;color:var(--muted)}
+#eqInput{width:9em;padding:.3em .55em;border:2px solid var(--line);border-radius:.45rem;background:var(--panel);font-family:var(--font-math);font-size:1.12rem}
+#eqInput:focus{border-color:var(--cmd);outline:none}
+#eqInput.bad{border-color:var(--neg)}
+body.eq-off #eqInput:not(:focus){color:transparent;text-shadow:0 0 .6em var(--muted)}
+#eqError{position:absolute;left:0;top:calc(100% + .4rem);z-index:40;background:var(--neg);color:var(--neg-ink);padding:.45em .75em;border-radius:.45rem;font-size:.92rem;font-weight:600;width:max-content;max-width:min(30em,90vw);box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.btn{border:2px solid var(--ink);background:var(--panel);border-radius:.45rem;padding:.3em .75em;font-weight:600;line-height:1.2;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.primary,.btn[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.btn.primary:hover,.btn[aria-pressed="true"]:hover{background:var(--ink);opacity:.86}
+.btn:disabled{opacity:.38;cursor:default}
+.btn.icon{width:2.3em;height:2.3em;padding:0;display:inline-grid;place-items:center}
+.btn.icon svg{width:1.15em;height:1.15em}
+#examples{padding:.3em .5em;border:2px solid var(--line);border-radius:.45rem;background:var(--panel);font-weight:600;max-width:7.5em}
+.spacer{flex:1}
+
+/* Hauptbereich */
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,24vw,440px);gap:.75rem;min-height:0}
+.work{display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;gap:.45rem;min-height:0;min-width:0}
+#scales{position:relative;display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:.5rem;min-height:0;min-width:0}
+.scale{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.3rem;min-height:0;min-width:0}
+#scales.multi .scale.active .stage{border:3px solid var(--cmd)}
+#scales.multi .eqrow{font-size:clamp(1.2rem,3.2vh,2.2rem)}
+#scales.multi .status{font-size:.74rem}
+.tag{position:absolute;left:.5rem;top:.45rem;z-index:8;font-weight:700;font-size:.85rem;color:var(--muted)}
+.scale.active .tag{color:var(--cmd)}
+.stage{cursor:default}
+#xbar{display:flex;align-items:center;gap:.6rem;font-family:var(--font-math);font-size:1.3rem}
+#xField{width:4.6em;text-align:center;font-family:var(--font-math);font-size:1.15rem;padding:.12em .3em;border:2px solid var(--line);border-radius:.45rem;background:var(--panel)}
+#xField:focus{border-color:var(--cmd);outline:none}
+#xField.bad{border-color:var(--neg)}
+#xRange{flex:1;min-width:6rem;height:1.6rem;accent-color:var(--cmd);cursor:pointer}
+#xbar .btn{font-family:var(--font-ui);font-size:.9rem}
+body.dragx .beam,body.dragx .pan{transition:transform .14s linear}
+#graphBox{display:grid;grid-template-rows:auto clamp(120px,27vh,300px);border-bottom:1px solid var(--line)}
+#graph{width:100%;height:100%;display:block;font-size:1rem;font-family:var(--font-ui)}
+.lg{float:right;text-transform:none;letter-spacing:0;font-weight:600}
+.lg i{display:inline-block;width:.8em;height:.25em;margin:0 .25em 0 .6em;vertical-align:middle}
+.lgl{background:var(--gl)}.lgr{background:var(--gr)}
+#probeChips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+#probeChips:empty{display:none}
+#probeChips .btn{font-family:var(--font-math)}
+.fall{grid-column:1/-1;justify-self:start;margin-top:.35em;border:1.5px solid var(--line);background:none;border-radius:.35rem;padding:.05em .55em;font:700 .62em var(--font-ui);color:var(--muted)}
+.fall.on{border-color:var(--cmd);color:var(--cmd)}
+#log .note.muted{color:var(--muted)}
+#log .read{font-weight:600}
+.nb{white-space:nowrap}
+.rad{white-space:nowrap}
+.rad>span{border-top:max(1px,.07em) solid currentColor;padding:0 .08em}
+sup{font-size:.68em;line-height:0}
+sub{font-size:.68em;line-height:0}
+.stage{position:relative;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:.9rem;overflow:hidden;touch-action:none}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.6%;background:var(--soft);z-index:0}
+
+/* Waage */
+.beam,.pillar,.base,.dial,.pan{position:absolute;left:0;top:0}
+.beam{height:var(--beamH,12px);border-radius:999px;background:linear-gradient(var(--metal-hi),var(--metal) 50%,var(--metal-lo));transform-origin:50% 50%;transition:transform .9s var(--ease-tilt);z-index:3}
+.beam::after{content:"";position:absolute;left:50%;top:50%;width:calc(var(--beamH,12px)*2.1);height:calc(var(--beamH,12px)*2.1);border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 40% 35%,var(--metal-hi),var(--metal-lo));box-shadow:0 0 0 3px var(--panel)}
+.needle{position:absolute;left:50%;bottom:50%;width:calc(var(--beamH,12px)*.85);height:var(--needleH,40px);transform:translateX(-50%);background:var(--ink);clip-path:polygon(50% 0,100% 100%,0 100%);z-index:-1}
+.pillar{z-index:1;background:linear-gradient(90deg,var(--metal-lo),var(--metal-hi) 42%,var(--metal) 70%,var(--metal-lo));clip-path:polygon(32% 0,68% 0,100% 100%,0 100%)}
+.base{z-index:1;border-radius:.7rem .7rem .25rem .25rem;background:linear-gradient(var(--metal-hi),var(--metal) 40%,var(--metal-lo))}
+.dial{z-index:2;pointer-events:none;overflow:visible}
+.pan{z-index:4;transition:transform .9s var(--ease-tilt)}
+.pan .content{position:absolute;left:3%;right:3%;top:0;bottom:calc(var(--stemH) + var(--plateH));display:flex;justify-content:center;gap:0;--s:40px;--g:calc(var(--s)*.1)}
+.pan .content.framed{gap:calc(var(--s)*.12 + 2px)}
+.pan .plate{position:absolute;left:0;right:0;bottom:var(--stemH);height:var(--plateH);border-radius:50%/50%;background:linear-gradient(var(--brass-hi),var(--brass) 55%,var(--brass-lo));box-shadow:0 2px 0 var(--brass-lo)}
+.pan .stem{position:absolute;left:50%;bottom:0;width:calc(var(--plateH)*.95);height:var(--stemH);transform:translateX(-50%);background:linear-gradient(90deg,var(--metal-lo),var(--metal-hi),var(--metal-lo))}
+.pan .stem::after{content:"";position:absolute;left:50%;bottom:0;width:calc(var(--plateH)*1.5);height:calc(var(--plateH)*1.5);border-radius:50%;transform:translate(-50%,50%);background:var(--metal-lo);box-shadow:0 0 0 2px var(--panel)}
+.pan.target .content{outline:3px dashed var(--cmd);outline-offset:4px;border-radius:.6rem}
+.pan.target .plate{box-shadow:0 0 0 4px var(--cmd)}
+
+.col{position:relative;display:flex;flex-direction:column;flex:1 1 0;min-width:0;height:100%}
+.col.framed{padding:0 3px}
+.col.framed::before{content:"";position:absolute;left:0;right:0;bottom:0;top:var(--ftop,0px);border:2px dashed var(--muted);border-radius:.45rem;pointer-events:none}
+.col.keep::before{border-style:solid;border-color:var(--cmd);box-shadow:0 0 0 2px var(--cmd)}
+.col.drop{animation:dropAway .7s ease-in forwards}
+.bz{position:relative;z-index:1;flex:0 0 calc(var(--bz,0)*100%);min-height:0;display:flex;flex-wrap:wrap;align-content:flex-end;align-items:flex-end;justify-content:center;gap:var(--g)}
+.lz{position:relative;z-index:2;flex:1 1 0;min-height:0;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;align-items:flex-start;justify-content:center;gap:var(--g)}
+
+/* Teile: x-Kisten, Gewichte, Ballons */
+.it{position:relative;flex:none;display:grid;place-items:center;user-select:none;-webkit-user-select:none;touch-action:none;font-weight:700;line-height:1}
+.pan .it{cursor:grab}
+.it>span{position:relative;z-index:1;white-space:nowrap}
+.crate{width:var(--s);height:var(--s);background:var(--x);color:var(--x-ink);border-radius:calc(var(--s)*.14);box-shadow:inset 0 0 0 calc(var(--s)*.06) rgba(255,255,255,.22),inset 0 calc(var(--s)*-.1) 0 rgba(0,0,0,.2)}
+.crate>span{font:italic 700 calc(var(--s)*.66)/1 var(--font-math);margin-top:-.08em}
+.crate.lab{width:auto;min-width:var(--s);padding:0 calc(var(--s)*.2)}
+.crate.lab>span{font-size:calc(var(--s)*.42);font-style:normal;margin-top:0}
+.wt{width:calc(var(--s)*var(--k,1));height:calc(var(--s)*var(--k,1)*.92);color:var(--w-ink)}
+.wt::before{content:"";position:absolute;left:50%;top:0;width:36%;height:34%;transform:translateX(-50%);border:calc(var(--s)*.075) solid var(--w);border-bottom:0;border-radius:50% 50% 0 0}
+.wt::after{content:"";position:absolute;left:0;right:0;top:24%;bottom:0;background:var(--w);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)}
+.wt>span{margin-top:22%;font-size:calc(var(--s)*var(--k,1)*.42)}
+.wt.lab{width:auto;min-width:calc(var(--s)*1.1);padding:0 calc(var(--s)*.32)}
+.wt.lab>span{font-size:calc(var(--s)*.4)}
+.bal{width:calc(var(--s)*.86*var(--k,1));height:calc(var(--s)*1.04*var(--k,1));color:var(--neg-ink)}
+.bal::before{content:"";position:absolute;inset:0;border-radius:50% 50% 47% 47%/56% 56% 44% 44%;background:radial-gradient(circle at 33% 27%,rgba(255,255,255,.55),rgba(255,255,255,0) 36%),var(--neg)}
+.bal::after{content:"";position:absolute;left:50%;top:100%;width:max(1.5px,calc(var(--s)*.035));height:var(--len,0px);background:var(--string);transform:translateX(-50%)}
+.bal>span{font-size:calc(var(--s)*.36*var(--k,1));margin-top:-10%}
+.bal.xb{color:var(--xneg-ink)}
+.bal.xb::before{background:radial-gradient(circle at 33% 27%,rgba(255,255,255,.6),rgba(255,255,255,0) 36%),var(--xneg);box-shadow:inset 0 0 0 calc(var(--s)*.05) var(--x)}
+.bal.xb>span{font-size:calc(var(--s)*.44)}
+.bal.lab{width:auto;min-width:calc(var(--s)*.95);padding:0 calc(var(--s)*.24)}
+.bal.lab>span{font-size:calc(var(--s)*.36)}
+
+.sq{width:calc(var(--s)*1.42);height:calc(var(--s)*1.42);background:var(--p);color:var(--p-ink);border-radius:calc(var(--s)*.08);box-shadow:inset 0 0 0 calc(var(--s)*.06) rgba(255,255,255,.25)}
+.sq>span{font:italic 700 calc(var(--s)*.62)/1 var(--font-math)}
+.sq.cube{box-shadow:inset 0 0 0 calc(var(--s)*.06) rgba(255,255,255,.25),calc(var(--s)*.1) calc(var(--s)*-.1) 0 var(--p);margin:calc(var(--s)*.1) calc(var(--s)*.1) 0 0}
+.sq.lab{width:auto;min-width:calc(var(--s)*1.42);padding:0 calc(var(--s)*.14)}
+.fnb{width:auto;min-width:calc(var(--s)*1.45);height:calc(var(--s)*1.2);padding:0 calc(var(--s)*.22);background:var(--f);color:var(--f-ink);border-radius:calc(var(--s)*.34);box-shadow:inset 0 0 0 calc(var(--s)*.05) rgba(255,255,255,.25)}
+.fnb>span{font:700 calc(var(--s)*.5)/1 var(--font-math)}
+.bal.tb{width:auto;min-width:calc(var(--s)*1.1);padding:0 calc(var(--s)*.22)}
+.bal.tb>span{font:700 calc(var(--s)*.42)/1 var(--font-math)}
+.bal.tb.pw{color:var(--pneg-ink)}
+.bal.tb.pw::before{background:radial-gradient(circle at 33% 27%,rgba(255,255,255,.6),rgba(255,255,255,0) 36%),var(--pneg);box-shadow:inset 0 0 0 calc(var(--s)*.05) var(--p)}
+.bal.tb.ff{color:var(--fneg-ink)}
+.bal.tb.ff::before{background:radial-gradient(circle at 33% 27%,rgba(255,255,255,.6),rgba(255,255,255,0) 36%),var(--fneg);box-shadow:inset 0 0 0 calc(var(--s)*.05) var(--f)}
+.val{display:none;position:absolute;z-index:2;right:calc(var(--s)*-.08);bottom:calc(var(--s)*-.1);padding:.05em .3em;border-radius:.3em;background:var(--panel);color:var(--ink);border:1px solid var(--line);font:700 calc(var(--s)*.26)/1.15 var(--font-ui);white-space:nowrap}
+body.xon .pan .val{display:block}
+.content.tiny .val{display:none!important}
+.fresh{animation:dropIn .5s cubic-bezier(.2,.9,.3,1.15) both}
+.bal.fresh{animation-name:floatIn}
+.pairmark{filter:drop-shadow(0 0 calc(var(--s)*.1) var(--ok)) drop-shadow(0 0 2px var(--ok))}
+.pairout{animation:pairOut .5s ease-in forwards}
+.merge{animation:pulse .35s ease-in-out 2}
+.content.settle{animation:fadeIn .35s ease-out}
+.content.flipout{animation:flipOut .26s ease-in forwards}
+.content.flipin{animation:flipIn .3s ease-out}
+.it.dragging{opacity:.25}
+@keyframes dropIn{from{transform:translateY(-140%);opacity:0}to{transform:none;opacity:1}}
+@keyframes floatIn{from{transform:translateY(-70%) scale(.5);opacity:0}to{transform:none;opacity:1}}
+@keyframes pairOut{0%{transform:scale(1)}30%{transform:scale(1.15)}100%{transform:scale(0);opacity:0}}
+@keyframes pulse{50%{transform:scale(1.12)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes flipOut{to{transform:scaleY(0)}}
+@keyframes flipIn{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes dropAway{to{opacity:0;transform:translateY(30%) scale(.8)}}
+
+.badge{position:absolute;left:50%;top:0;z-index:6;transform:translateX(-50%);background:var(--cmd);color:var(--cmd-ink);font:700 1.5rem/1.15 var(--font-math);padding:.1em .55em;border-radius:.5rem;white-space:nowrap;pointer-events:none;animation:badge 2s ease forwards}
+@keyframes badge{0%{opacity:0;transform:translate(-50%,-40%) scale(.7)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
+
+.status{position:absolute;top:.5rem;left:50%;transform:translateX(-50%);z-index:8;padding:.2em .85em;border-radius:999px;border:2px solid currentColor;font-weight:700;font-size:.92rem;white-space:nowrap;background:var(--ok-bg);color:var(--ok)}
+.status.tilt{background:var(--warn-bg);color:var(--warn)}
+#tray{gap:.2rem;--s:1.9rem;--g:0px}
+#tray .tl{font-size:.68rem;font-weight:700;line-height:1.15;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:.15rem}
+.piece{border:0;background:none;padding:.15rem;display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:.4rem}
+.piece:hover{background:var(--soft)}
+#tray .bal::after{display:none}
+.ghost{position:fixed;left:0;top:0;z-index:100;pointer-events:none;opacity:.95}
+.ghost .it{filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+.ghost .bal::after{display:none}
+#toast{position:absolute;right:.6rem;bottom:.6rem;z-index:9;max-width:min(30em,62%);background:var(--ink);color:var(--panel);padding:.5em .8em;border-radius:.5rem;font-size:.95rem;font-weight:600;opacity:0;transform:translateY(.5rem);transition:opacity .25s,transform .25s;pointer-events:none}
+#toast.show{opacity:1;transform:none}
+#toast.warn{background:var(--warn);color:var(--panel)}
+
+/* Gleichung unter der Waage */
+.eqrow{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-family:var(--font-math);font-size:clamp(1.6rem,4.6vh,3.2rem);line-height:1.2;min-height:1.45em}
+.eqrow .side{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.eqrow .rel{padding:0 .3em}
+.eqrow.tilt .rel{color:var(--warn)}
+.eqrow.solved{color:var(--ok)}
+.eqrow .hidden-note{display:none}
+body.eq-off .eqrow .side,body.eq-off .eqrow .rel{visibility:hidden}
+body.eq-off .eqrow .hidden-note{display:flex;align-items:center;justify-content:center;gap:.35em;position:absolute;inset:0;font:600 1rem var(--font-ui);color:var(--muted);white-space:nowrap}
+
+/* Rechenleiste */
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.4rem}
+.group{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.glabel{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:.5rem;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:.3em .7em;font-weight:600;white-space:nowrap}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.seg.onesided{border-color:var(--warn)}
+.seg.onesided button+button{border-left-color:var(--warn)}
+.seg.onesided button[aria-pressed="true"]{background:var(--warn);color:var(--panel)}
+.opbtn{min-width:3.1em;font-family:var(--font-math);font-size:1.18rem;padding:.12em .5em}
+#num{width:4.4em;text-align:center;font-family:var(--font-math);font-size:1.18rem;padding:.16em .3em;border:2px solid var(--line);border-radius:.45rem;background:var(--panel)}
+#num:focus{border-color:var(--cmd);outline:none}
+#num.bad{border-color:var(--neg)}
+#num.flash{background:var(--soft)}
+
+/* Rechenweg */
+aside{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:.9rem;min-height:0;min-width:0;overflow:hidden}
+aside h2{margin:0;padding:.6rem .9rem .3rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+#log{flex:1 1 0;min-height:0;overflow:auto;padding:.2rem .9rem .8rem;display:grid;grid-template-columns:auto auto auto auto;justify-content:start;align-content:start;column-gap:.28em;row-gap:.3em;font-family:var(--font-math);font-size:1.28rem}
+#log .row{display:contents}
+#log .l{text-align:right;white-space:nowrap}
+#log .r{white-space:nowrap}
+#log .op{white-space:nowrap;color:var(--cmd);padding-left:.35em}
+#log .op small{font:600 .58em var(--font-ui);margin-left:.2em}
+#log .op.warn{color:var(--warn)}
+#log .row.warn .l,#log .row.warn .r,#log .row.warn .e{color:var(--warn)}
+#log .row.cur .l,#log .row.cur .r,#log .row.cur .e{font-weight:700}
+#log .lsg{grid-column:1/-1;margin-top:.35em;padding-top:.35em;border-top:2px solid var(--line);font-weight:700}
+#log .note{grid-column:1/-1;font:600 .62em/1.35 var(--font-ui);color:var(--warn)}
+.mask{display:inline-block;height:.62em;width:calc(var(--n)*.48em);background:var(--soft);border-radius:.2em;vertical-align:middle}
+.side-actions{display:flex;flex-wrap:wrap;gap:.45rem;padding:.6rem .9rem;border-top:1px solid var(--line)}
+.side-actions .btn{flex:1 1 auto;padding-inline:.5em}
+
+/* Fenster für Probe und Hilfe */
+.overlay{position:fixed;inset:0;z-index:50;background:var(--shade);display:grid;place-items:center;padding:1rem}
+.card{background:var(--panel);color:var(--ink);border-radius:.9rem;padding:1.1rem 1.4rem 1.2rem;width:min(44rem,100%);max-height:100%;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.card h2{margin:0 0 .2rem;font-size:1.35rem}
+.card .sub{margin:0 0 .8rem;color:var(--muted)}
+.card-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
+#probeForm{display:flex;align-items:center;gap:.5rem;font-family:var(--font-math);font-size:1.4rem}
+#probeX{width:6em;padding:.2em .45em;border:2px solid var(--line);border-radius:.45rem;background:var(--panel);font-family:var(--font-math);font-size:1.4rem}
+#probeX:focus{border-color:var(--cmd);outline:none}
+#probeForm .btn{font-family:var(--font-ui);font-size:1rem}
+#probeOut{margin-top:.9rem;display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;align-items:baseline}
+#probeOut .k{font-weight:600;color:var(--muted)}
+#probeOut .m{font-family:var(--font-math);font-size:1.45rem}
+#probeOut .verdict{grid-column:1/-1;margin-top:.4rem;padding:.5rem .8rem;border-radius:.5rem;font-weight:700;font-size:1.1rem}
+#probeOut .verdict.yes{background:var(--ok-bg);color:var(--ok)}
+#probeOut .verdict.no{background:var(--warn-bg);color:var(--warn)}
+#probeOut .hint{grid-column:1/-1;color:var(--muted)}
+.help-grid{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:.4rem 0 0}
+.help-grid dt{font-weight:700;white-space:nowrap}
+.help-grid dd{margin:0}
+kbd{display:inline-block;min-width:1.5em;padding:.05em .4em;border:1px solid var(--line);border-bottom-width:3px;border-radius:.35rem;background:var(--soft);font:700 .9em var(--font-ui);text-align:center}
+.card h3{margin:1rem 0 .2rem;font-size:1rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.card p{margin:.3rem 0;max-width:62ch}
+
+@media (max-width:820px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100%}
+  main{grid-template-columns:minmax(0,1fr)}
+  .work{grid-template-rows:auto auto auto}
+  aside{min-height:14rem}
+  #eqInput{width:9em}
+  #tray{--s:1.6rem}
+  #scales{min-height:0}
+  #scales.multi{grid-template-columns:minmax(0,1fr)}
+  .stage{height:60vh;min-height:320px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  .badge{display:none}
+}
+</style>
+<!--ARTIFACT-HEAD-END-->
+</head>
+<body>
+<!--ARTIFACT-BODY-START-->
+<div class="app">
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5v22M9 27h14M5 10h22"/><path d="M8 10l-4 8h8zM24 10l-4 8h8z"/><circle cx="16" cy="6" r="1.6" fill="currentColor"/></svg>
+    Gleichungswaage
+  </div>
+  <form id="eqForm" autocomplete="off">
+    <label for="eqInput">Gleichung</label>
+    <input id="eqInput" name="eq" spellcheck="false" placeholder="z. B. 3x + 1 = 7" aria-describedby="eqError">
+    <button class="btn primary" type="submit">Auf die Waage</button>
+    <div id="eqError" role="alert" hidden></div>
+  </form>
+  <select id="examples" aria-label="Beispielgleichung wählen">
+    <option value="">Beispiele …</option>
+    <option>3x + 1 = 7</option>
+    <option>4·x + 3 = 11</option>
+    <option>8 = 2x + 4</option>
+    <option>2x + 5 = −1</option>
+    <option>5x − 2 = 3</option>
+    <option>3x − 6 = 0</option>
+    <option>x + 12 = 38</option>
+    <option>x − 3,6 = 0</option>
+    <option>x : 7 = 5</option>
+    <option>1,2x = −10,8</option>
+    <option>−5x = −20</option>
+    <option>−x = 5</option>
+    <option>x · 15 = 25</option>
+    <option>5x + 2 = 3x + 8</option>
+    <option disabled>Nichtlinear</option>
+    <option>x² = 9</option>
+    <option>(x − 2)² = 9</option>
+    <option>x² = 2x + 3</option>
+    <option>x³ = 27</option>
+    <option>2ˣ = 8</option>
+    <option>2ˣ = 5</option>
+    <option>√x = 3</option>
+    <option>√x = x − 2</option>
+    <option>1/x = 2</option>
+    <option>sin(x) = 0,5</option>
+  </select>
+  <div class="spacer"></div>
+  <button class="btn" id="xToggle" type="button" aria-pressed="false" title="x-Regler ein- oder ausschalten (V)">x-Regler aus</button>
+  <button class="btn" id="eqToggle" type="button" aria-pressed="true" title="Gleichung ein- oder ausblenden (G)">Gleichung an</button>
+  <button class="btn icon" id="fsBtn" type="button" title="Vollbild (F)" aria-label="Vollbild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="btn icon" id="themeBtn" type="button" title="Hell oder dunkel" aria-label="Hell oder dunkel umschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+  <button class="btn icon" id="helpBtn" type="button" title="Hilfe und Tastenkürzel (H)" aria-label="Hilfe">?</button>
+</header>
+
+<main>
+  <section class="work" aria-label="Waage">
+    <div id="scales"><div id="toast" role="status" aria-live="polite"></div></div>
+    <div id="xbar" hidden>
+      <label for="xRange"><i class="var">x</i> =</label>
+      <input id="xField" autocomplete="off" spellcheck="false" aria-label="Wert von x" title="Wert von x eintippen">
+      <input id="xRange" type="range" min="-6" max="6" step="0.05" value="1" title="x verschieben (Pfeiltasten links und rechts)">
+      <button class="btn" id="xNote" type="button" disabled title="Im Gleichgewicht: diesen Wert im Rechenweg notieren">Notieren</button>
+    </div>
+
+    <div class="controls">
+      <div class="group" role="group" aria-labelledby="modeLbl">
+        <span class="glabel" id="modeLbl">Umformen auf</span>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="both" aria-pressed="true" title="Auf beiden Seiten (B)">beiden Seiten</button>
+          <button type="button" data-mode="left" aria-pressed="false" title="Nur auf der linken Seite (L)">nur links</button>
+          <button type="button" data-mode="right" aria-pressed="false" title="Nur auf der rechten Seite (R)">nur rechts</button>
+        </div>
+      </div>
+      <div id="tray" class="group" aria-label="Teile zum Ziehen">
+        <span class="tl">Teile<br>ziehen</span>
+        <button class="piece" type="button" data-kind="c" data-n="1" title="Gewicht 1: auf eine Schale ziehen oder klicken"><div class="it wt" style="--k:1"><span>1</span></div></button>
+        <button class="piece" type="button" data-kind="c" data-n="-1" title="Ballon −1: auf eine Schale ziehen oder klicken"><div class="it bal" style="--k:1"><span>−1</span></div></button>
+        <button class="piece" type="button" data-kind="x" data-n="1" title="Kiste x: auf eine Schale ziehen oder klicken"><div class="it crate"><span>x</span></div></button>
+        <button class="piece" type="button" data-kind="x" data-n="-1" title="Ballon −x: auf eine Schale ziehen oder klicken"><div class="it bal xb" style="--k:1"><span>−<i class="var">x</i></span></div></button>
+        <button class="piece" type="button" data-kind="t" data-pow="2" data-n="1" title="Platte x²: auf eine Schale ziehen oder klicken"><div class="it sq"><span><i class="var">x</i><sup>2</sup></span></div></button>
+        <button class="piece" type="button" data-kind="t" data-pow="2" data-n="-1" title="Ballon −x²: auf eine Schale ziehen oder klicken"><div class="it bal tb pw" style="--k:1"><span>−<i class="var">x</i><sup>2</sup></span></div></button>
+      </div>
+      <div class="group" id="fnGroup" role="group" aria-label="Funktion auf beide Seiten anwenden" hidden>
+        <span class="glabel">Beide Seiten</span>
+        <button class="btn opbtn" type="button" data-fn="square" title="Beide Seiten quadrieren (Q)">( )²</button>
+        <button class="btn opbtn" type="button" data-fn="sqrt" title="Wurzel ziehen, teilt die Waage in zwei Fälle (W)">√</button>
+        <button class="btn opbtn" type="button" data-fn="cbrt" title="Dritte Wurzel ziehen">∛</button>
+        <button class="btn opbtn" type="button" data-fn="log" title="Logarithmieren, wenn x im Exponenten steht">log</button>
+        <button class="btn opbtn" type="button" data-fn="inv" title="Kehrwert beider Seiten">1/( )</button>
+      </div>
+      <div class="group" role="group" aria-label="Rechnen">
+        <button class="btn opbtn" id="opXp" type="button" title="x addieren (X)">+<i class="var">x</i></button>
+        <button class="btn opbtn" id="opXm" type="button" title="x subtrahieren (Umschalt + X)">−<i class="var">x</i></button>
+        <label class="glabel" for="num" title="Zahl oder Term, zum Beispiel 5, 3x oder x²">Zahl/Term</label>
+        <input id="num" value="1" inputmode="decimal" autocomplete="off" spellcheck="false" title="Zahl oder Term für die Umformung, zum Beispiel 5, 3x oder x². Ziffern gehen auch direkt über die Tastatur.">
+        <button class="btn opbtn" id="opAdd" type="button" title="Zahl addieren (+)"></button>
+        <button class="btn opbtn" id="opSub" type="button" title="Zahl subtrahieren (−)"></button>
+        <button class="btn opbtn" id="opMul" type="button" title="Mit der Zahl multiplizieren (*)"></button>
+        <button class="btn opbtn" id="opDiv" type="button" title="Durch die Zahl dividieren (: oder /)"></button>
+      </div>
+    </div>
+  </section>
+
+  <aside aria-label="Rechenweg">
+    <div id="graphBox" hidden>
+      <h2>Graph <span class="lg"><i class="lgl"></i>links <i class="lgr"></i>rechts</span></h2>
+      <svg id="graph" role="img" aria-label="Graphen der linken und rechten Seite, Gleichgewicht liegt am Schnittpunkt"></svg>
+    </div>
+    <h2>Rechenweg</h2>
+    <div id="log" aria-live="polite"></div>
+    <div class="side-actions">
+      <button class="btn" id="undoBtn" type="button" title="Letzten Schritt zurücknehmen (Z)">↶ Rückgängig</button>
+      <button class="btn" id="probeBtn" type="button" title="Probe machen (P)">Probe</button>
+      <button class="btn" id="newBtn" type="button" title="Gleichung neu auf die Waage legen (N)">Neu</button>
+    </div>
+  </aside>
+</main>
+</div>
+
+<template id="scaleTpl">
+  <div class="scale">
+    <div class="stage">
+      <span class="tag" hidden></span>
+      <div class="status" role="status"></div>
+      <svg class="dial" aria-hidden="true"></svg>
+      <div class="pillar"></div>
+      <div class="base"></div>
+      <div class="beam"><div class="needle"></div></div>
+      <div class="pan panL" aria-label="Linke Waagschale"><div class="content"></div><div class="plate"></div><div class="stem"></div></div>
+      <div class="pan panR" aria-label="Rechte Waagschale"><div class="content"></div><div class="plate"></div><div class="stem"></div></div>
+    </div>
+    <div class="eqrow">
+      <div class="side eqL"></div><div class="rel">=</div><div class="side eqR"></div>
+      <div class="hidden-note">Gleichung ausgeblendet · mit <kbd>G</kbd> einblenden</div>
+    </div>
+  </div>
+</template>
+
+<div class="overlay" id="probe" hidden role="dialog" aria-modal="true" aria-labelledby="probeTitle">
+  <div class="card">
+    <h2 id="probeTitle">Probe</h2>
+    <p class="sub">Setze deine Lösung in die Ausgangsgleichung ein. Stimmen beide Seiten überein, ist die Lösung richtig.</p>
+    <form id="probeForm" autocomplete="off">
+      <label for="probeX"><i class="var">x</i> =</label>
+      <input id="probeX" spellcheck="false" inputmode="decimal">
+      <button class="btn primary" type="submit">Einsetzen</button>
+    </form>
+    <div id="probeChips"></div>
+    <div id="probeOut"></div>
+    <div class="card-actions"><button class="btn" type="button" data-close>Schließen</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <h2 id="helpTitle">So funktioniert die Gleichungswaage</h2>
+    <p>Links und rechts liegt jeweils eine Seite der Gleichung. Eine blaue Kiste ist ein <i class="var">x</i>, ein dunkles Gewicht ist eine positive Zahl. Ballons ziehen nach oben: Sie stehen für negative Zahlen. Gewicht und Ballon mit gleicher Zahl heben sich auf (Nullpaar).</p>
+    <p>Wie schwer eine Kiste ist, weiß nur die Waage. Sie steht waagrecht, solange beide Seiten gleich viel wiegen.</p>
+    <h3>Bedienung</h3>
+    <dl class="help-grid">
+      <dt>Gleichung eingeben</dt><dd>Oben eintippen und mit Enter auf die Waage legen. Erlaubt sind Kommazahlen, <code>·</code>, <code>*</code>, <code>:</code>, <code>/</code>, <code>^</code>, <code>√</code> und Klammern, z. B. <code>x : 7 = 5</code>.</dd>
+      <dt>Umformen</dt><dd>Wähle „beiden Seiten“ für eine Äquivalenzumformung. Mit „nur links“ oder „nur rechts“ siehst du, wie die Waage kippt.</dd>
+      <dt>Ziehen</dt><dd>Teile aus der Kiste unten links auf eine Schale ziehen legt sie dazu. Teile von einer Schale herunterziehen nimmt sie weg.</dd>
+      <dt>Probe</dt><dd>Setzt eine Zahl in die Ausgangsgleichung ein.</dd>
+      <dt>Nichtlinear</dt><dd>Tippe zum Beispiel <code>x² = 9</code>, <code>2^x = 8</code> oder <code>√x = x − 2</code>. Dann stellst du x am Regler selbst ein: Die Waage steht genau dann waagrecht, wenn x eine Lösung ist. Im Graphen ist das der Schnittpunkt. x² ist eine violette Platte, Funktionen wie 2ˣ oder √x sind beschriftete Kisten.</dd>
+      <dt>Wurzel ziehen</dt><dd>Aus <code>x² = 9</code> werden zwei Waagen, eine für jeden Fall. Klicke eine Waage an, um mit ihr weiterzurechnen.</dd>
+      <dt>Quadrieren</dt><dd>Dabei können Scheinlösungen entstehen. Der Rechenweg nimmt sie aus der Lösungsmenge heraus und sagt dir, welche es sind.</dd>
+    </dl>
+    <h3>Tasten</h3>
+    <dl class="help-grid">
+      <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>*</kbd> <kbd>:</kbd></dt><dd>mit der Zahl im Zahlenfeld umformen (<kbd>/</kbd> geht auch für :)</dd>
+      <dt><kbd>0</kbd> … <kbd>9</kbd> <kbd>,</kbd></dt><dd>Zahl eintippen</dd>
+      <dt><kbd>X</kbd> / <kbd>⇧</kbd> <kbd>X</kbd></dt><dd>+x / −x</dd>
+      <dt><kbd>B</kbd> <kbd>L</kbd> <kbd>R</kbd></dt><dd>beiden Seiten / nur links / nur rechts</dd>
+      <dt><kbd>G</kbd></dt><dd>Gleichung ein- und ausblenden</dd>
+      <dt><kbd>V</kbd> · <kbd>←</kbd> <kbd>→</kbd></dt><dd>x-Regler ein und aus · x verschieben</dd>
+      <dt><kbd>Q</kbd> · <kbd>W</kbd></dt><dd>beide Seiten quadrieren · Wurzel ziehen</dd>
+      <dt><kbd>Z</kbd> oder <kbd>⌫</kbd></dt><dd>Rückgängig</dd>
+      <dt><kbd>P</kbd> · <kbd>N</kbd></dt><dd>Probe · Neu</dd>
+      <dt><kbd>E</kbd> · <kbd>F</kbd> · <kbd>H</kbd></dt><dd>Gleichung eingeben · Vollbild · diese Hilfe</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Fenster schließen</dd>
+    </dl>
+    <div class="card-actions"><button class="btn primary" type="button" data-close>Verstanden</button></div>
+  </div>
+</div>
+
+<noscript><p style="padding:1rem">Die Gleichungswaage braucht JavaScript.</p></noscript>
+
+<script>
+(()=>{
+'use strict';
+/* LOGIK-ANFANG */
+const MINUS='−';
+class UserError extends Error{}
+const UE=m=>new UserError(m);
+
+/* Brüche */
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t}return a||1}
+class Q{
+  constructor(n,d=1){
+    if(d===0) throw UE('Durch 0 kann man nicht teilen.');
+    if(!Number.isSafeInteger(n)||!Number.isSafeInteger(d)) throw UE('Die Zahlen werden zu groß. Nimm den letzten Schritt zurück.');
+    if(d<0){n=-n;d=-d}
+    const g=gcd(n,d); this.n=(n/g)||0; this.d=d/g;
+  }
+  add(o){return new Q(this.n*o.d+o.n*this.d,this.d*o.d)}
+  sub(o){return new Q(this.n*o.d-o.n*this.d,this.d*o.d)}
+  mul(o){return new Q(this.n*o.n,this.d*o.d)}
+  div(o){if(o.n===0) throw UE('Durch 0 kann man nicht teilen.');return new Q(this.n*o.d,this.d*o.n)}
+  neg(){return new Q(-this.n,this.d)}
+  abs(){return new Q(Math.abs(this.n),this.d)}
+  get zero(){return this.n===0}
+  get int(){return this.d===1}
+  get sg(){return Math.sign(this.n)}
+  eq(o){return this.n===o.n&&this.d===o.d}
+  val(){return this.n/this.d}
+}
+const Z=new Q(0), ONE=new Q(1);
+
+/* Eine Seite der Gleichung ist a·x + b + Summe aus c·Baustein (x², √x, 2ˣ …) */
+const lin=(a,b,t)=>({a,b,t:t||[]});
+const ATOMS=new Map();
+const reg=at=>{if(!ATOMS.has(at.key)) ATOMS.set(at.key,at);return ATOMS.get(at.key)};
+const termSide=(at,c)=>lin(Z,Z,[{at,c:c||ONE}]);
+function normT(list){
+  const m=new Map();
+  for(const {at,c} of list) m.set(at.key,{at,c:m.has(at.key)?m.get(at.key).c.add(c):c});
+  return [...m.values()].filter(x=>!x.c.zero).sort((p,q)=>(q.at.ord-p.at.ord)||(p.at.key<q.at.key?-1:1));
+}
+const sideAdd=(p,q)=>lin(p.a.add(q.a),p.b.add(q.b),normT(p.t.concat(q.t)));
+const sideScale=(s,k)=>lin(s.a.mul(k),s.b.mul(k),s.t.map(({at,c})=>({at,c:c.mul(k)})).filter(x=>!x.c.zero));
+const sideNeg=s=>sideScale(s,ONE.neg());
+const sideKey=s=>`${s.a.n}/${s.a.d}|${s.b.n}/${s.b.d}|${s.t.map(x=>x.at.key+'*'+x.c.n+'/'+x.c.d).join(',')}`;
+const isRat=s=>s.a.zero&&!s.t.length;
+const isLinearSide=s=>!s.t.length;
+const isConstSide=s=>s.a.zero&&s.t.every(x=>x.at.isConst);
+const isZeroSide=s=>isRat(s)&&s.b.zero;
+function evalSide(s,x){
+  let v=s.a.val()*x+s.b.val();
+  for(const {at,c} of s.t) v+=c.val()*at.f(x);
+  return v;
+}
+const constVal=s=>evalSide(s,0);
+
+/* Zahlen schreiben */
+function decStr(q){
+  let d=q.d; while(d%2===0) d/=2; while(d%5===0) d/=5;
+  if(d!==1) return null;
+  let p=0,t=1; while(t%q.d!==0){t*=10;p++; if(p>6) return null}
+  const s=String(Math.abs(q.n)*(t/q.d)).padStart(p+1,'0');
+  return p? s.slice(0,-p)+','+s.slice(-p) : s;
+}
+function num(q,html){
+  const sgn=q.n<0?MINUS:'', a=q.abs();
+  if(a.int) return sgn+a.n;
+  const ds=decStr(a); if(ds) return sgn+ds;
+  return sgn+(html?`<span class="fr"><span>${a.n}</span><span>${a.d}</span></span>`:`${a.n}/${a.d}`);
+}
+function fm(v){
+  if(!isFinite(v)) return '–';
+  let s=Math.abs(v).toFixed(2).replace(/\.?0+$/,'').replace('.',',');
+  if(s==='') s='0';
+  return (v<0&&s!=='0'?MINUS:'')+s;
+}
+function niceRat(v,maxD=24){
+  if(!isFinite(v)||Math.abs(v)>1e7) return null;
+  for(let d=1;d<=maxD;d++){const n=Math.round(v*d); if(Math.abs(n/d-v)<1e-9) return new Q(n,d)}
+  return null;
+}
+/* Wert möglichst exakt schreiben: Bruch, Wurzel, sonst gerundet */
+function fmtVal(v,html){
+  const q=niceRat(v);
+  if(q) return {s:num(q,html),exact:true};
+  const q2=niceRat(v*v);
+  if(q2&&q2.n>0){
+    const inner=num(q2,html);
+    return {s:(v<0?MINUS:'')+(html?`<span class="rad">√<span>${inner}</span></span>`:`√${q2.int?inner:'('+inner+')'}`),exact:true};
+  }
+  return {s:fm(v),exact:false};
+}
+const SUPD={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
+const supS=n=>String(n).replace(/\d/g,c=>SUPD[c]);
+const X=html=>html?'<i class="var">x</i>':'x';
+
+/* Bausteine */
+function powAtom(n){
+  return reg({key:'x^'+n,kind:'pow',n,ord:1000+n,isConst:false,f:x=>Math.pow(x,n),
+    label:h=>h?`<i class="var">x</i><sup>${n}</sup>`:'x'+supS(n),
+    sub:(vs,h)=>h?`${vs}<sup>${n}</sup>`:`${vs}^${n}`});
+}
+const FN={
+  sqrt:v=>Math.sqrt(v), cbrt:v=>Math.cbrt(v), sin:Math.sin, cos:Math.cos, tan:Math.tan,
+  ln:v=>v>0?Math.log(v):NaN, lg:v=>v>0?Math.log10(v):NaN, abs:Math.abs, inv:v=>v===0?NaN:1/v
+};
+function fnLabel(name,inner,h){
+  if(name==='sqrt') return h?`<span class="rad">√<span>${inner}</span></span>`:`√(${inner})`;
+  if(name==='cbrt') return h?`<span class="rad">∛<span>${inner}</span></span>`:`∛(${inner})`;
+  if(name==='inv') return h?`<span class="fr"><span>1</span><span>${inner}</span></span>`:`1/(${inner})`;
+  if(name==='abs') return `|${inner}|`;
+  if(name.startsWith('log:')){const b=name.slice(4);return h?`log<sub>${b}</sub>(${inner})`:`log${b}(${inner})`}
+  return `${name}(${inner})`;
+}
+function fnAtom(name,inner){
+  let g=FN[name];
+  if(!g&&name.startsWith('log:')){const b=parseFloat(name.slice(4).replace(',','.'));g=v=>v>0?Math.log(v)/Math.log(b):NaN}
+  const key=`${name}(${sideKey(inner)})`;
+  return reg({key,kind:'fn',name,inner,ord:0,isConst:isConstSide(inner),f:x=>g(evalSide(inner,x)),
+    label:h=>{const t=sideStr(inner,h);if(!h&&name==='sqrt'&&/^[x0-9,]+$/.test(t)) return '√'+t;return fnLabel(name,t,h)},
+    sub:(vs,h)=>fnLabel(name,substStr(inner,vs,h),h)});
+}
+/* base null bedeutet e */
+function expAtom(base,exp){
+  const bs=base?num(base,false):'e', bv=base?base.val():Math.E;
+  return reg({key:`exp:${bs}(${sideKey(exp)})`,kind:'exp',base,inner:exp,ord:0,dot:true,isConst:isConstSide(exp),f:x=>Math.pow(bv,evalSide(exp,x)),
+    label:h=>{const t=sideStr(exp,h);return h?`${bs}<sup>${t}</sup>`:(t==='x'?bs+'ˣ':`${bs}^(${t})`)},
+    sub:(vs,h)=>{const t=substStr(exp,vs,h);return h?`${bs}<sup>${t}</sup>`:`${bs}^(${t})`}});
+}
+function genPowAtom(base,exp){
+  return reg({key:`gpow(${sideKey(base)})(${sideKey(exp)})`,kind:'gpow',base,inner:exp,ord:0,isConst:isConstSide(base)&&isConstSide(exp),f:x=>Math.pow(evalSide(base,x),evalSide(exp,x)),
+    label:h=>{const b=`(${sideStr(base,h)})`,t=sideStr(exp,h);return h?`${b}<sup>${t}</sup>`:`${b}^(${t})`},
+    sub:(vs,h)=>{const b=`(${substStr(base,vs,h)})`,t=substStr(exp,vs,h);return h?`${b}<sup>${t}</sup>`:`${b}^(${t})`}});
+}
+const PI_ATOM=reg({key:'pi',kind:'const',ord:0,isConst:true,f:()=>Math.PI,label:()=>'π',sub:()=>'π'});
+function prodAtom(deg,fs){
+  fs=fs.slice().sort((p,q)=>p.key<q.key?-1:1);
+  const dLab=h=>deg===0?[]:[deg===1?X(h):powAtom(deg).label(h)];
+  return reg({key:`prod:${deg}:${fs.map(a=>a.key).join('*')}`,kind:'prod',deg,factors:fs,ord:0,dot:true,isConst:deg===0&&fs.every(a=>a.isConst),
+    f:x=>fs.reduce((v,a)=>v*a.f(x),Math.pow(x,deg)),
+    label:h=>dLab(h).concat(fs.map(a=>a.label(h))).join('·'),
+    sub:(vs,h)=>(deg===0?[]:[deg===1?vs:powAtom(deg).sub(vs,h)]).concat(fs.map(a=>a.sub(vs,h))).join(' · ')});
+}
+const mono=(d,c)=>d===0?lin(Z,c):d===1?lin(c,Z):termSide(powAtom(d),c);
+const isXSide=s=>s.a.eq(ONE)&&s.b.zero&&!s.t.length;
+function termParts(s){
+  const out=[];
+  if(!s.b.zero) out.push({c:s.b,d:0,fs:[]});
+  if(!s.a.zero) out.push({c:s.a,d:1,fs:[]});
+  for(const {at,c} of s.t){
+    if(at.kind==='pow') out.push({c,d:at.n,fs:[]});
+    else if(at.kind==='prod') out.push({c,d:at.deg,fs:at.factors});
+    else out.push({c,d:0,fs:[at]});
+  }
+  return out;
+}
+function monoMul(c,d,fs){
+  for(let i=0;i<fs.length;i++) for(let j=i+1;j<fs.length;j++){
+    if(fs[i].key===fs[j].key&&fs[i].name==='sqrt')
+      return sideMul(monoMul(c,d,fs.filter((_,k)=>k!==i&&k!==j)),fs[i].inner);
+  }
+  const ii=fs.findIndex(a=>a.name==='inv'&&isXSide(a.inner));
+  if(ii>=0&&d>=1) return monoMul(c,d-1,fs.filter((_,k)=>k!==ii));
+  if(d>12) throw UE('Die Potenz von x wird zu hoch. Nimm den letzten Schritt zurück.');
+  if(!fs.length) return mono(d,c);
+  if(fs.length===1&&d===0) return termSide(fs[0],c);
+  return termSide(prodAtom(d,fs),c);
+}
+function sideMul(p,q){
+  if(isRat(p)) return sideScale(q,p.b);
+  if(isRat(q)) return sideScale(p,q.b);
+  let res=lin(Z,Z);
+  for(const m of termParts(p)) for(const n of termParts(q))
+    res=sideAdd(res,monoMul(m.c.mul(n.c),m.d+n.d,m.fs.concat(n.fs)));
+  return res;
+}
+function termCount(s){return s.t.length+(s.a.zero?0:1)+(s.b.zero?0:1)}
+function invSide(s){
+  if(isRat(s)){
+    if(s.b.zero) throw UE('Durch 0 kann man nicht teilen.');
+    return lin(Z,ONE.div(s.b));
+  }
+  if(termCount(s)===1){
+    if(s.t.length){
+      const {at,c}=s.t[0];
+      if(at.name==='inv') return sideScale(at.inner,ONE.div(c));
+      return sideScale(termSide(fnAtom('inv',termSide(at))),ONE.div(c));
+    }
+    return sideScale(termSide(fnAtom('inv',lin(ONE,Z))),ONE.div(s.a));
+  }
+  return termSide(fnAtom('inv',s));
+}
+function sideDiv(p,q){
+  if(isRat(q)){
+    if(q.b.zero) throw UE('Durch 0 kann man nicht teilen.');
+    return sideScale(p,ONE.div(q.b));
+  }
+  return sideMul(p,invSide(q));
+}
+function rootQ(q,k){
+  if(q.n<0) return null;
+  const r=m=>{const v=Math.round(Math.pow(m,1/k));return Math.pow(v,k)===m?v:null};
+  const n=r(q.n), d=r(q.d);
+  return n===null||d===null?null:new Q(n,d);
+}
+function fnApply(name,s){
+  if(name==='inv') return invSide(s);
+  if(isRat(s)){
+    const q=s.b;
+    if(name==='sqrt'){
+      if(q.n<0) throw UE(`Die Wurzel aus ${num(q,false)} gibt es nicht.`);
+      const r=rootQ(q,2); if(r) return lin(Z,r);
+    }
+    if(name==='cbrt'){
+      const r=rootQ(q.abs(),3); if(r) return lin(Z,q.n<0?r.neg():r);
+    }
+    if(name==='abs') return lin(Z,q.abs());
+  }
+  return termSide(fnAtom(name,s));
+}
+function sidePow(base,exp){
+  if(isRat(exp)){
+    const q=exp.b;
+    if(q.int&&q.n>=0){
+      if(q.n>12) throw UE('Der Exponent ist zu groß (höchstens 12).');
+      let r=lin(Z,ONE);
+      for(let i=0;i<q.n;i++) r=sideMul(r,base);
+      return r;
+    }
+    if(q.int) return invSide(sidePow(base,lin(Z,q.neg())));
+    if(q.eq(new Q(1,2))) return fnApply('sqrt',base);
+    if(q.eq(new Q(1,3))) return fnApply('cbrt',base);
+  }
+  if(isRat(base)&&!isConstSide(exp)){
+    if(base.b.n<=0) throw UE('Bei einer Potenz mit x im Exponenten muss die Basis positiv sein.');
+    if(base.b.eq(ONE)) return lin(Z,ONE);
+    return termSide(expAtom(base.b,exp));
+  }
+  return termSide(genPowAtom(base,exp));
+}
+
+/* Terme schreiben */
+function xBody(c,html){ /* c > 0 */
+  if(c.int) return (c.n===1?'':c.n)+X(html);
+  if(c.n===1) return X(html)+' : '+c.d;
+  const ds=decStr(c); if(ds) return ds+X(html);
+  return html? num(c,true)+X(true) : num(c,false)+'·x';
+}
+function termBody(at,c,html){ /* c > 0 */
+  const l=at.label(html);
+  if(c.eq(ONE)) return l;
+  if(c.n===1&&!c.int) return l+' : '+c.d;
+  const ds=c.int?String(c.n):decStr(c);
+  if(ds) return ds+(at.dot?'·':'')+l;
+  return html?num(c,true)+l:num(c,false)+'·'+l;
+}
+function sidePartsDisplay(s,html){
+  const parts=[], pows=s.t.filter(x=>x.at.kind==='pow'), rest=s.t.filter(x=>x.at.kind!=='pow');
+  for(const {at,c} of pows) parts.push([c.n<0,termBody(at,c.abs(),html)]);
+  if(!s.a.zero) parts.push([s.a.n<0,xBody(s.a.abs(),html)]);
+  for(const {at,c} of rest) parts.push([c.n<0,termBody(at,c.abs(),html)]);
+  if(!s.b.zero) parts.push([s.b.n<0,num(s.b.abs(),html)]);
+  return parts;
+}
+function sideStr(s,html){
+  const parts=sidePartsDisplay(s,html);
+  if(!parts.length) return '0';
+  return parts.map(([neg,body],i)=>i?(neg?` ${MINUS} `:' + ')+body:(neg?MINUS:'')+body).join('');
+}
+function paren(q,html){return q.n<0?'('+num(q,html)+')':num(q,html)}
+function deltaLabel(d,html){
+  const parts=sidePartsDisplay(d,html);
+  if(parts.length===1) return (parts[0][0]?MINUS:'+')+parts[0][1];
+  return '+('+sideStr(d,html)+')';
+}
+function opLabel(op,html){
+  if(op.t==='add') return deltaLabel(op.d,html);
+  return (op.t==='mul'?'·':':')+paren(op.k,html);
+}
+/* Zahlwert in eine Seite einsetzen, als Rechnung geschrieben; vs ist bereits geschrieben (mit Klammer, wenn negativ) */
+function substStr(s,vs,html){
+  if(isConstSide(s)) return sideStr(s,html);
+  const coef=(c,sub)=>{
+    const a=c.abs();
+    if(a.eq(ONE)) return sub;
+    if(a.n===1&&a.d>1) return sub+' : '+a.d;
+    return num(a,html)+' · '+sub;
+  };
+  const parts=[];
+  for(const {at,c} of s.t.filter(x=>x.at.kind==='pow')) parts.push([c.n<0,coef(c,at.sub(vs,html))]);
+  if(!s.a.zero) parts.push([s.a.n<0,coef(s.a,vs)]);
+  for(const {at,c} of s.t.filter(x=>x.at.kind!=='pow')) parts.push([c.n<0,coef(c,at.isConst?at.label(html):at.sub(vs,html))]);
+  if(!s.b.zero) parts.push([s.b.n<0,num(s.b.abs(),html)]);
+  return parts.map(([neg,body],i)=>i?(neg?` ${MINUS} `:' + ')+body:(neg?MINUS:'')+body).join('');
+}
+
+/* Eingabe lesen */
+const FNAMES={sin:'sin',cos:'cos',tan:'tan',sqrt:'sqrt',wurzel:'sqrt',ln:'ln',lg:'lg',abs:'abs',betrag:'abs',exp:'exp'};
+function tokenize(str){
+  const t=[]; let i=0;
+  while(i<str.length){
+    const ch=str[i];
+    if(/\s/.test(ch)){i++;continue}
+    if(/[0-9]/.test(ch)||((ch===','||ch==='.')&&/[0-9]/.test(str[i+1]||''))){
+      let j=i; while(j<str.length&&/[0-9]/.test(str[j])) j++;
+      const intPart=str.slice(i,j); let frac='';
+      if(str[j]===','||str[j]==='.'){
+        let k=j+1; while(k<str.length&&/[0-9]/.test(str[k])) k++;
+        frac=str.slice(j+1,k);
+        if(!frac) throw UE(`Nach dem Komma in „${str.slice(i,k)}“ fehlt eine Ziffer.`);
+        j=k;
+        if(str[j]===','||str[j]==='.') throw UE('Eine Zahl hat zu viele Kommas.');
+      }
+      if((intPart+frac).replace(/^0+/,'').length>9) throw UE('Bitte kleinere Zahlen verwenden (höchstens 9 Ziffern).');
+      t.push({k:'num',v:new Q(parseInt((intPart||'0')+frac,10),10**frac.length),txt:str.slice(i,j)});
+      i=j; continue;
+    }
+    if(ch==='x'||ch==='X'){t.push({k:'x'});i++;continue}
+    if(ch==='+'){t.push({k:'+'});i++;continue}
+    if('-−–—'.includes(ch)){t.push({k:'-'});i++;continue}
+    if('·*×⋅•∙'.includes(ch)){t.push({k:'*'});i++;continue}
+    if(':/÷'.includes(ch)){t.push({k:'/'});i++;continue}
+    if(ch==='^'){t.push({k:'^'});i++;continue}
+    if('²³⁴⁵⁶'.includes(ch)){t.push({k:'^'});t.push({k:'num',v:new Q('²³⁴⁵⁶'.indexOf(ch)+2),txt:ch});i++;continue}
+    if(ch==='ˣ'){t.push({k:'^'});t.push({k:'x'});i++;continue}
+    if(ch==='√'){t.push({k:'fn',name:'sqrt'});i++;continue}
+    if(ch==='∛'){t.push({k:'fn',name:'cbrt'});i++;continue}
+    if(ch==='π'){t.push({k:'pi'});i++;continue}
+    if(ch==='('||ch===')'){t.push({k:ch});i++;continue}
+    if('[]{}'.includes(ch)) throw UE('Bitte nur runde Klammern ( ) verwenden.');
+    if('<>≤≥≠'.includes(ch)) throw UE('Hier geht nur eine Gleichung mit „=“, keine Ungleichung.');
+    if(/[A-Za-zÄÖÜäöüß]/.test(ch)){
+      let j=i; while(j<str.length&&/[A-Za-zÄÖÜäöüß]/.test(str[j])) j++;
+      const w=str.slice(i,j).toLowerCase();
+      if(w==='log'){
+        const m=/^(_?)(\d+|₂)/.exec(str.slice(j));
+        if(m){t.push({k:'fn',name:'log:'+(m[2]==='₂'?'2':m[2])});i=j+m[0].length}
+        else{t.push({k:'fn',name:'lg'});i=j}
+        continue;
+      }
+      if(FNAMES[w]){t.push({k:'fn',name:FNAMES[w]});i=j;continue}
+      if(w==='pi'){t.push({k:'pi'});i=j;continue}
+      if(w==='e'){t.push({k:'e'});i=j;continue}
+      throw UE(w.length===1?`Bitte nur die Variable x verwenden, nicht „${str[i]}“.`:`„${str.slice(i,j)}“ kenne ich nicht. Erlaubt sind x sowie √, sin, cos, tan, ln, lg, log2 und abs.`);
+    }
+    throw UE(`Das Zeichen „${ch}“ kann ich nicht lesen. Erlaubt sind Zahlen, x, + − · : ^ √ und Klammern.`);
+  }
+  return t;
+}
+function parseExpr(str,ctx){
+  const t=tokenize(str); let p=0;
+  if(!t.length) throw UE(`${ctx} fehlt noch etwas.`);
+  const peek=()=>t[p];
+  const sym=k=>({'+':'+','-':MINUS,'*':'·','/':':','^':'^','(':'(',')':')'}[k]||k);
+  function expr(){
+    let v=term();
+    while(peek()&&(peek().k==='+'||peek().k==='-')){
+      const op=t[p++].k, r=term();
+      v=sideAdd(v,op==='+'?r:sideNeg(r));
+    }
+    return v;
+  }
+  function term(){
+    let v=factor();
+    for(;;){
+      const tk=peek(), k=tk&&tk.k;
+      if(k==='*'||k==='/'){p++; const r=factor(); v= k==='*'? sideMul(v,r) : sideDiv(v,r)}
+      else if(k==='x'||k==='('||k==='fn'||k==='e'||k==='pi'){v=sideMul(v,power())}
+      else if(k==='num') throw UE(`${ctx} fehlt ein Rechenzeichen vor „${tk.txt}“.`);
+      else return v;
+    }
+  }
+  function factor(){
+    const tk=peek();
+    if(!tk) throw UE(`${ctx} fehlt am Ende noch eine Zahl oder ein x.`);
+    if(tk.k==='+'||tk.k==='-'){p++; const v=factor(); return tk.k==='-'? sideNeg(v) : v}
+    return power();
+  }
+  function power(){
+    const tk=peek();
+    if(tk&&tk.k==='e'){
+      p++;
+      if(!peek()||peek().k!=='^') throw UE('Die Zahl e geht hier nur als Potenz, zum Beispiel e^x.');
+      p++;
+      return termSide(expAtom(null,factor()));
+    }
+    const b=primary();
+    if(peek()&&peek().k==='^'){p++; return sidePow(b,factor())}
+    return b;
+  }
+  function primary(){
+    const tk=peek();
+    if(!tk) throw UE(`${ctx} fehlt am Ende noch eine Zahl oder ein x.`);
+    if(tk.k==='num'){p++; return lin(Z,tk.v)}
+    if(tk.k==='x'){p++; return lin(ONE,Z)}
+    if(tk.k==='pi'){p++; return termSide(PI_ATOM)}
+    if(tk.k==='fn'){
+      p++;
+      const arg=peek()&&peek().k==='('?primary():power();
+      return tk.name==='exp'?termSide(expAtom(null,arg)):fnApply(tk.name,arg);
+    }
+    if(tk.k==='('){
+      p++;
+      if(peek()&&peek().k===')') throw UE(`${ctx} steht eine leere Klammer.`);
+      const v=expr();
+      if(!peek()||peek().k!==')') throw UE(`${ctx} wird eine Klammer nicht geschlossen.`);
+      p++; return v;
+    }
+    if(tk.k===')') throw UE(`${ctx} steht eine Klammer „)“ zu viel.`);
+    throw UE(`${ctx} passt „${sym(tk.k)}“ an dieser Stelle nicht.`);
+  }
+  const v=expr();
+  if(p<t.length) throw UE(t[p].k===')'?`${ctx} steht eine Klammer „)“ zu viel.`:`${ctx} passt etwas nicht zusammen.`);
+  return v;
+}
+function parseEquation(src){
+  const s=String(src).trim();
+  if(!s) throw UE('Gib eine Gleichung ein, zum Beispiel 3x + 1 = 7.');
+  if(/[<>≤≥≠]/.test(s)) throw UE('Hier geht nur eine Gleichung mit „=“, keine Ungleichung.');
+  const parts=s.split('=');
+  if(parts.length===1) throw UE('Es fehlt das Gleichheitszeichen „=“.');
+  if(parts.length>2) throw UE('Bitte nur ein Gleichheitszeichen „=“ verwenden.');
+  const L=parseExpr(parts[0],'Links vom Gleichheitszeichen');
+  const R=parseExpr(parts[1],'Rechts vom Gleichheitszeichen');
+  if(isConstSide(L)&&isConstSide(R)) throw UE('In der Gleichung kommt kein x vor.');
+  const big=q=>Math.abs(q.n)>1e6||q.d>1e6;
+  for(const s2 of [L,R]) if(big(s2.a)||big(s2.b)||s2.t.some(x=>big(x.c))) throw UE('Bitte kleinere Zahlen verwenden (höchstens 1 000 000).');
+  return {L,R};
+}
+
+/* Lösen */
+function solve(L,R){
+  const da=L.a.sub(R.a), db=R.b.sub(L.b);
+  if(da.zero) return db.zero?{type:'all',list:[]}:{type:'none',list:[]};
+  const x=db.div(da);
+  return {type:'one',x,list:[x.val()]};
+}
+function closeTo0(d,l,r){return Math.abs(d)<=1e-7*(1+Math.abs(l)+Math.abs(r))}
+/* Nullstellen von links − rechts durch Abtasten: Vorzeichenwechsel und Berührstellen */
+function numRoots(L,R,lo=-60,hi=60,step=0.02){
+  const D=x=>evalSide(L,x)-evalSide(R,x);
+  const n=Math.round((hi-lo)/step), xs=[], ds=[];
+  for(let i=0;i<=n;i++){const x=lo+i*step; xs.push(x); ds.push(D(x))}
+  const roots=[];
+  const push=v=>{const q=niceRat(v,24); const w=q?q.val():v; if(!roots.some(r=>Math.abs(r-w)<1e-3)) roots.push(w)};
+  for(let i=0;i<n;i++){
+    const d0=ds[i], d1=ds[i+1];
+    if(!isFinite(d0)||!isFinite(d1)) continue;
+    if(d0===0){push(xs[i]);continue}
+    if(d0*d1<0){
+      let a=xs[i],b=xs[i+1],fa=d0;
+      for(let k=0;k<60;k++){const m=(a+b)/2,fm2=D(m); if(fa*fm2<=0) b=m; else{a=m;fa=fm2}}
+      const m=(a+b)/2;
+      if(closeTo0(D(m),evalSide(L,m),evalSide(R,m))) push(m);
+    }else if(i>0&&isFinite(ds[i-1])&&Math.abs(d0)<=Math.abs(ds[i-1])&&Math.abs(d0)<=Math.abs(d1)&&Math.abs(d0)<1e-2&&ds[i-1]*d0>0){
+      let a=xs[i-1],b=xs[i+1];
+      const g=(Math.sqrt(5)-1)/2;
+      for(let k=0;k<70;k++){
+        const c=b-g*(b-a), e=a+g*(b-a);
+        if(Math.abs(D(c))<Math.abs(D(e))) b=e; else a=c;
+      }
+      const m=(a+b)/2;
+      if(Math.abs(D(m))<1e-8) push(m);
+    }
+  }
+  return roots.sort((p,q)=>p-q);
+}
+function isIdentity(L,R){
+  const pts=[-3.7,-1.3,0.6,1.9,2.71,5.3];
+  let ok=0;
+  for(const x of pts){
+    const l=evalSide(L,x), r=evalSide(R,x);
+    if(!isFinite(l)||!isFinite(r)) continue;
+    if(!closeTo0(l-r,l,r)) return false;
+    ok++;
+  }
+  return ok>0;
+}
+function solSet(L,R){
+  if(isLinearSide(L)&&isLinearSide(R)) return solve(L,R);
+  if(isIdentity(L,R)) return {type:'all',list:[]};
+  const list=numRoots(L,R);
+  return {type:list.length?'num':'none',list};
+}
+function sameSol(p,q){
+  if((p.type==='all')!==(q.type==='all')) return false;
+  if(p.list.length!==q.list.length) return false;
+  return p.list.every((v,i)=>Math.abs(v-q.list[i])<1e-6);
+}
+function solvedState(st){
+  const {L,R}=st;
+  if(st.dead) return {none:true};
+  const pick=c=>({val:constVal(c),side:c,q:isRat(c)?c.b:null});
+  if(isXSide(L)&&isConstSide(R)) return pick(R);
+  if(isXSide(R)&&isConstSide(L)) return pick(L);
+  if(isConstSide(L)&&isConstSide(R)) return Math.abs(constVal(L)-constVal(R))<1e-9?{all:true}:{none:true};
+  return null;
+}
+function applyTo(s,op){
+  if(op.t==='add') return sideAdd(s,op.d);
+  if(op.t==='mul') return sideScale(s,op.k);
+  return sideScale(s,ONE.div(op.k));
+}
+
+/* Rechenarten, die beide Seiten durch eine Funktion schicken */
+function isPolySide(s){return s.t.every(x=>x.at.kind==='pow')}
+function rootSide(s){
+  if(isConstSide(s)){
+    const v=constVal(s);
+    if(v<0) return {neg:true};
+    if(isRat(s)){const r=rootQ(s.b,2); if(r) return {u:lin(Z,r)}}
+    return {u:termSide(fnAtom('sqrt',s))};
+  }
+  if(!isPolySide(s)||!s.t.length) return {};
+  const D=s.t[0].at.n, c=s.t[0].c;
+  if(D%2) return {};
+  const rc=rootQ(c,2);
+  if(!rc) return {};
+  if(s.t.length===1&&s.a.zero&&s.b.zero) return {u:mono(D/2,rc)};
+  if(D===2&&s.t.length===1&&s.a.mul(s.a).eq(new Q(4).mul(c).mul(s.b)))
+    return {u:lin(rc,s.a.div(new Q(2).mul(rc)))};
+  return {};
+}
+function expTerm(s){
+  if(s.t.length===1&&s.a.zero&&s.b.zero&&s.t[0].at.kind==='exp'&&s.t[0].c.eq(ONE)) return s.t[0].at;
+  return null;
+}
+function fnResult(kind,cur){
+  const {L,R}=cur;
+  if(kind==='square') return {label:'²',note:'Quadrieren ist keine Äquivalenzumformung: Es können Scheinlösungen entstehen. Mach am Ende die Probe.',br:[{L:sideMul(L,L),R:sideMul(R,R)}]};
+  if(kind==='sqrt'){
+    const a=rootSide(L), b=rootSide(R);
+    if((a.neg&&b.u)||(b.neg&&a.u)) return {label:'√',dead:'Ein Quadrat kann nie negativ sein.'};
+    if(!a.u||!b.u) throw UE('Wurzelziehen geht hier noch nicht: Auf beiden Seiten muss ein Quadrat oder eine Zahl stehen, zum Beispiel x² = 9 oder x² − 4x + 4 = 9.');
+    const flipL=isConstSide(a.u)&&!isConstSide(b.u);
+    const fix=flipL?b.u:a.u, pm=flipL?a.u:b.u;
+    const mk=v=>flipL?{L:v,R:fix}:{L:fix,R:v};
+    const br=[mk(pm)];
+    if(!isZeroSide(pm)) br.push(mk(sideNeg(pm)));
+    return {label:'√',br};
+  }
+  if(kind==='cbrt'){
+    const one=s=>{
+      if(isConstSide(s)) return fnApply('cbrt',isRat(s)?s:s);
+      if(s.t.length===1&&s.a.zero&&s.b.zero&&s.t[0].at.kind==='pow'&&s.t[0].at.n%3===0){
+        const r=rootQ(s.t[0].c.abs(),3);
+        if(r) return mono(s.t[0].at.n/3,s.t[0].c.n<0?r.neg():r);
+      }
+      return null;
+    };
+    const a=one(L), b=one(R);
+    if(!a||!b) throw UE('Die dritte Wurzel geht hier noch nicht: Bringe die Gleichung erst in die Form x³ = Zahl.');
+    return {label:'∛',br:[{L:a,R:b}]};
+  }
+  if(kind==='inv'){
+    if(isZeroSide(L)||isZeroSide(R)) return {label:'1/…',dead:'Der Kehrwert von 0 ist nicht definiert, und ein Kehrwert ist nie 0.'};
+    return {label:'1/…',note:'Beim Kehrwert darf kein Nenner 0 werden. Mach am Ende die Probe.',br:[{L:invSide(L),R:invSide(R)}]};
+  }
+  if(kind==='log'){
+    const ea=expTerm(L), eb=expTerm(R), e=ea||eb;
+    if(!e){
+      if(L.t.concat(R.t).some(x=>x.at.kind==='exp')) throw UE('Logarithmieren geht erst, wenn die Potenz allein auf einer Seite steht, zum Beispiel 2ˣ = 8.');
+      throw UE('Logarithmieren hilft nur, wenn x im Exponenten steht, zum Beispiel 2ˣ = 8.');
+    }
+    if(ea&&eb&&num(ea.base||ONE,false)!==num(eb.base||ONE,false)) throw UE('Hier stehen zwei verschiedene Basen. Das geht mit diesem Knopf noch nicht.');
+    const base=e.base, name=base?'log:'+num(base,false):'ln', label=base?`log<sub>${num(base,false)}</sub>`:'ln';
+    let dead=false;
+    const toLog=s=>{
+      if(expTerm(s)) return expTerm(s).inner;
+      if(isConstSide(s)){
+        const v=constVal(s);
+        if(v<=0){dead=true;return s}
+        if(base){
+          const r=niceRat(Math.log(v)/Math.log(base.val()),12);
+          if(r&&isRat(s)&&Math.abs(Math.pow(base.val(),r.val())-v)<1e-9) return lin(Z,r);
+        }else if(isRat(s)&&s.b.eq(ONE)) return lin(Z,Z);
+      }
+      return termSide(fnAtom(name,s));
+    };
+    const a=toLog(L), b=toLog(R);
+    if(dead) return {label,dead:'Eine Potenz mit positiver Basis ist immer größer als 0.'};
+    return {label,br:[{L:a,R:b}]};
+  }
+  throw UE('Diese Umformung kenne ich nicht.');
+}
+
+/* Teile auf einer Schale: kleine ganze Zahlen einzeln, größere als 5er/10er/50er/100er, sonst ein beschriftetes Teil */
+const DEN=[100,50,10,5,1];
+function itemsFor(s){
+  const out=[], push=(kind,v,label,at)=>out.push({kind,v,label:!!label,at:at||null,key:at?at.key:''});
+  for(const {at,c} of s.t.filter(x=>x.at.kind==='pow')) pushTerm(at,c);
+  function pushTerm(at,c){
+    if(c.int&&Math.abs(c.n)<=5) for(let i=0;i<Math.abs(c.n);i++) push(at.isConst?'c':'t',new Q(c.sg),true,at);
+    else push(at.isConst?'c':'t',c,true,at);
+  }
+  if(!s.a.zero){
+    const a=s.a;
+    if(a.int&&Math.abs(a.n)<=10) for(let i=0;i<Math.abs(a.n);i++) push('x',new Q(a.sg));
+    else push('x',a,true);
+  }
+  for(const {at,c} of s.t.filter(x=>x.at.kind!=='pow')) pushTerm(at,c);
+  if(!s.b.zero){
+    const b=s.b, sg=b.sg;
+    if(!b.int||Math.abs(b.n)>500) push('c',b,true);
+    else{
+      let m=Math.abs(b.n);
+      if(m<=10) for(let i=0;i<m;i++) push('c',new Q(sg));
+      else for(const d of DEN) while(m>=d){push('c',new Q(sg*d));m-=d}
+    }
+  }
+  return out;
+}
+const sig=items=>items.map(i=>i.kind+i.key+i.v.n+'/'+i.v.d).sort().join(',');
+/* LOGIK-ENDE */
+
+const $=s=>document.querySelector(s);
+const scalesEl=$('#scales'), tpl=$('#scaleTpl');
+const eqInput=$('#eqInput'), eqError=$('#eqError'), numEl=$('#num'), logEl=$('#log'), toastEl=$('#toast');
+const xbar=$('#xbar'), xRange=$('#xRange'), xField=$('#xField'), graphBox=$('#graphBox'), graphEl=$('#graph');
+const KEY='gleichungswaage';
+const MAXDEG=12;
+const MAXBRANCH=4;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Jeder Fall (branch) hat eine eigene Waage; meist gibt es genau einen */
+const S={text:'',orig:null,sol:null,xTrue:ONE,nl:false,slider:false,xs:1,lo:-6,hi:6,snap:[],read:[],branches:[],ai:0,hist:[],mode:'both',showEq:true};
+const scales=[];
+let SC=null, P=null, G=null;
+const B=()=>S.branches[S.ai];
+
+function save(patch){try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(o,patch);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return {}}}
+
+function makeScale(){
+  const el=tpl.content.firstElementChild.cloneNode(true), q=s=>el.querySelector(s);
+  const sc={el,stage:q('.stage'),beam:q('.beam'),pillar:q('.pillar'),base:q('.base'),dial:q('.dial'),statusEl:q('.status'),tag:q('.tag'),eqrow:q('.eqrow'),eqL:q('.eqL'),eqR:q('.eqR'),pans:{L:q('.panL'),R:q('.panR')},G:{}};
+  sc.stage.addEventListener('pointerdown',e=>{
+    const i=scales.indexOf(sc);
+    if(i!==S.ai) activate(i);
+    const it=e.target.closest('.pan .it'); if(!it) return;
+    const pan=it.closest('.pan'); if(!pan.dataset.canon) return;
+    const key=it.dataset.key||'';
+    startDrag(e,it,{kind:it.dataset.kind,key,v:new Q(+it.dataset.n,+it.dataset.d)},pan===P.L?'L':'R');
+  });
+  return sc;
+}
+function useScale(sc){SC=sc;P=sc.pans;G=sc.G}
+function eachScale(fn){
+  const keep=SC;
+  S.branches.forEach((b,i)=>{useScale(scales[i]);fn(b,i)});
+  if(keep&&scales.includes(keep)) useScale(keep);
+}
+function syncScales(){
+  while(scales.length<S.branches.length){const sc=makeScale();scales.push(sc);scalesEl.insertBefore(sc.el,toastEl)}
+  while(scales.length>S.branches.length){scales.pop().el.remove()}
+  scalesEl.style.setProperty('--n',S.branches.length);
+  scalesEl.classList.toggle('multi',S.branches.length>1);
+  scales.forEach((sc,i)=>{
+    sc.tag.textContent='Fall '+(i+1); sc.tag.hidden=S.branches.length<2;
+    sc.el.classList.toggle('active',i===S.ai);
+  });
+  useScale(scales[S.ai]);
+  layoutAll();
+}
+function activate(i){
+  if(i===S.ai||!S.branches[i]) return;
+  finishAnim();
+  S.ai=i; useScale(scales[i]);
+  scales.forEach((sc,k)=>sc.el.classList.toggle('active',k===i));
+  refreshSnap(); drawGraph(); renderLog();
+}
+
+/* Animationen: alle Zeitgeber eines Schritts, damit ein neuer Schritt den alten sauber beendet */
+let timers=[];
+function later(ms,fn){timers.push(setTimeout(fn,RM?Math.min(ms,60):ms))}
+function finishAnim(){
+  timers.forEach(clearTimeout); timers=[];
+  document.querySelectorAll('.badge').forEach(b=>b.remove());
+  if(!S.branches.length) return;
+  renderBranch(B());
+}
+function renderBranch(b){
+  renderPan('L',[itemsFor(b.cur.L)],{canon:true});
+  renderPan('R',[itemsFor(b.cur.R)],{canon:true});
+  updateTilt(b); renderEquation(b);
+}
+
+/* Meldungen */
+let toastT=0;
+function toast(msg,kind){
+  toastEl.textContent=msg; toastEl.className='show'+(kind?' '+kind:'');
+  clearTimeout(toastT); toastT=setTimeout(()=>toastEl.className='',kind==='warn'?4800:3200);
+}
+function showInputError(msg){eqError.textContent=msg;eqError.hidden=false;eqInput.classList.add('bad')}
+function clearInputError(){eqError.hidden=true;eqInput.classList.remove('bad')}
+
+/* Teile zeichnen */
+const KS={1:1,5:1.08,10:1.16,50:1.24,100:1.32};
+function itemHTML(it){
+  const neg=it.v.n<0, a=it.v.abs();
+  let cls, body, k=1, val='';
+  if(it.kind==='x'){
+    body=it.label?xBody(a,true):X(true);
+    cls=neg?'bal xb':'crate';
+    val=`<em class="val"></em>`;
+  }else if(it.kind==='t'){
+    body=termBody(it.at,a,true);
+    const pow=it.at.kind==='pow';
+    cls=neg?('bal tb '+(pow?'pw':'ff')):(pow?(it.at.n===3?'sq cube':'sq'):'fnb');
+    val=`<em class="val"></em>`;
+  }else{
+    body=it.at?termBody(it.at,a,true):num(a,true);
+    if(!it.at&&a.int&&KS[a.n]) k=KS[a.n];
+    cls=neg?'bal':'wt';
+  }
+  if(neg) body=MINUS+body;
+  if(it.label) cls+=' lab';
+  if(it.fresh) cls+=' fresh';
+  return `<div class="it ${cls}" data-kind="${it.kind}" data-key="${it.key||''}" data-n="${it.v.n}" data-d="${it.v.d}"${it.pair!=null?` data-pair="${it.pair}"`:''} style="--k:${k}"><span>${body}</span>${val}</div>`;
+}
+function renderPan(sd,cols,o={}){
+  const pan=P[sd], c=pan.querySelector('.content'), all=cols.flat();
+  const nNeg=all.filter(i=>i.v.n<0).length, nPos=all.length-nNeg;
+  c.className='content'+(o.framed?' framed':'')+(o.anim?' '+o.anim:'');
+  c.style.setProperty('--bz',nNeg?(nPos?0.26+0.24*nNeg/all.length:0.62):0);
+  /* viele gleiche Teile: in mehreren Reihen anordnen, damit die Teile groß bleiben */
+  const n=cols.length;
+  if(o.framed&&n>4){
+    const m=Math.ceil(Math.sqrt(Math.max(1,cols[0].length)));
+    let rows=1, best=0;
+    for(let r=1;r<=4;r++){const v=Math.min(c.clientWidth/Math.ceil(n/r),c.clientHeight/r)/m; if(v>best){best=v;rows=r}}
+    c.style.display='grid';
+    c.style.gridTemplateColumns=`repeat(${Math.ceil(n/rows)},minmax(0,1fr))`;
+    c.style.gridTemplateRows=`repeat(${rows},minmax(0,1fr))`;
+  }else{c.style.display='';c.style.gridTemplateColumns='';c.style.gridTemplateRows=''}
+  c.innerHTML=all.length?cols.map((col,i)=>`<div class="col${o.framed?' framed':''}" data-ci="${i}"><div class="bz">${col.filter(t=>t.v.n<0).map(itemHTML).join('')}</div><div class="lz">${col.filter(t=>t.v.n>0).map(itemHTML).join('')}</div></div>`).join(''):'';
+  pan.dataset.canon=o.canon?'1':'';
+  fitPan(sd);
+  updateVals(pan);
+}
+/* größte Teilegröße suchen, bei der alles auf die Schale passt */
+function zoneOK(z){
+  const W=z.clientWidth, H=z.clientHeight;
+  for(const it of z.children){
+    if(it.offsetTop<-0.5||it.offsetTop+it.offsetHeight>H+0.5||it.offsetLeft<-0.5||it.offsetLeft+it.offsetWidth>W+0.5) return false;
+  }
+  return true;
+}
+function fitPan(sd){
+  const c=P[sd].querySelector('.content'), cols=[...c.children];
+  if(!cols.length||!c.clientHeight) return;
+  const ok=s=>{c.style.setProperty('--s',s+'px');return cols.every(col=>zoneOK(col.children[0])&&zoneOK(col.children[1]))};
+  let lo=8, hi=Math.max(14,Math.min(c.clientHeight*0.3,c.clientWidth*0.2,132));
+  if(!ok(hi)){
+    for(let i=0;i<8;i++){const m=(lo+hi)/2; if(ok(m)) lo=m; else hi=m}
+    ok(lo);
+  }
+  c.classList.toggle('tiny',parseFloat(c.style.getPropertyValue('--s'))<34);
+  for(const col of cols){
+    const [bz,lz]=col.children, H=col.clientHeight;
+    for(const b of bz.children) b.style.setProperty('--len',Math.max(0,H-(bz.offsetTop+b.offsetTop+b.offsetHeight))+'px');
+    if(col.classList.contains('framed')){
+      let top=H;
+      for(const z of [bz,lz]) for(const it of z.children) top=Math.min(top,z.offsetTop+it.offsetTop);
+      col.style.setProperty('--ftop',Math.max(0,top-8)+'px');
+    }
+  }
+}
+/* bei eingeschaltetem x-Regler steht auf jedem x-Teil sein aktueller Wert */
+function updateVals(root){
+  if(!S.slider) return;
+  root.querySelectorAll('.it .val').forEach(v=>{
+    const it=v.parentElement, c=(+it.dataset.n)/(+it.dataset.d);
+    const w=it.dataset.key?ATOMS.get(it.dataset.key).f(S.xs)*c:c*S.xs;
+    v.textContent=isFinite(w)?fm(w):'–';
+  });
+}
+
+/* Waage aufbauen und neigen */
+function layoutAll(){
+  eachScale(()=>layout());
+}
+function layout(){
+  const W=SC.stage.clientWidth, H=SC.stage.clientHeight;
+  if(!W||!H) return;
+  const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  const cx=W/2, py=H*0.8, Lb=W*0.25, Wp=W*0.41;
+  const lift=Lb*Math.sin(MAXDEG*Math.PI/180);
+  const top=Math.max(rem*2.5,H*0.07);
+  const panH=Math.max(60,py-top-lift);
+  const stemH=Math.max(14,H*0.05), plateH=Math.max(8,H*0.022);
+  Object.assign(G,{W,H,cx,py,Lb,Wp,panH});
+  for(const pan of [P.L,P.R]){
+    pan.style.width=Wp+'px'; pan.style.height=panH+'px';
+    pan.style.setProperty('--stemH',stemH+'px'); pan.style.setProperty('--plateH',plateH+'px');
+  }
+  const beamH=Math.max(9,H*0.026), over=W*0.012, beam=SC.beam;
+  beam.style.width=2*(Lb+over)+'px'; beam.style.height=beamH+'px';
+  beam.style.left=(cx-Lb-over)+'px'; beam.style.top=(py-beamH/2)+'px';
+  beam.style.setProperty('--beamH',beamH+'px');
+  const r=Math.max(18,Math.min(W*0.04,H*0.12));
+  beam.style.setProperty('--needleH',r*0.92+'px');
+  const floor=H*0.974, baseH=H*0.045, baseW=Math.min(W*0.17,H*0.5);
+  const base=SC.base, pillar=SC.pillar;
+  base.style.left=(cx-baseW/2)+'px'; base.style.top=(floor-baseH)+'px'; base.style.width=baseW+'px'; base.style.height=baseH+'px';
+  const pw=beamH*2.4;
+  pillar.style.left=(cx-pw/2)+'px'; pillar.style.top=py+'px'; pillar.style.width=pw+'px'; pillar.style.height=(floor-baseH-py+2)+'px';
+  drawDial(cx,py,r);
+  placeBeam();
+  fitPan('L'); fitPan('R');
+}
+function drawDial(cx,py,r){
+  const R=r*1.08, w=R*2.3, h=R*1.25, dial=SC.dial;
+  dial.setAttribute('width',w); dial.setAttribute('height',h);
+  dial.setAttribute('viewBox',`${-w/2} ${-R*1.15} ${w} ${h}`);
+  dial.style.left=(cx-w/2)+'px'; dial.style.top=(py-R*1.15)+'px';
+  const pt=(deg,rr)=>{const a=deg*Math.PI/180;return [rr*Math.sin(a),-rr*Math.cos(a)]};
+  const [x1,y1]=pt(-30,R), [x2,y2]=pt(30,R);
+  let s=`<path d="M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}" fill="none" style="stroke:var(--line)" stroke-width="${Math.max(1.5,R*0.05)}"/>`;
+  for(let d=-30;d<=30;d+=7.5){
+    const z=d===0, [a,b]=pt(d,z?R*0.8:R*0.88), [c,e]=pt(d,R*(z?1.12:1));
+    s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${e}" style="stroke:${z?'var(--ok)':'var(--muted)'}" stroke-width="${z?Math.max(2.5,R*0.08):Math.max(1.2,R*0.035)}" stroke-linecap="round"/>`;
+  }
+  dial.innerHTML=s;
+}
+function placeBeam(){
+  if(!G.W) return;
+  const b=S.branches[scales.indexOf(SC)]; if(!b) return;
+  const a=b.tilt?b.tilt.angle:0, th=a*Math.PI/180;
+  SC.beam.style.transform=`rotate(${a}deg)`;
+  for(const [sd,sgn] of [['L',-1],['R',1]]){
+    const x=G.cx+sgn*G.Lb*Math.cos(th), y=G.py+sgn*G.Lb*Math.sin(th);
+    P[sd].style.transform=`translate(${x-G.Wp/2}px,${y-G.panH}px)`;
+  }
+}
+const curX=()=>S.slider?S.xs:S.xTrue.val();
+function tiltFor(st){
+  if(st.dead) return {angle:0,dead:true};
+  let l,r,bal;
+  const lq=isLinearSide(st.L)&&isLinearSide(st.R)&&!S.slider;
+  if(lq){
+    try{const a=st.L.a.mul(S.xTrue).add(st.L.b), c=st.R.a.mul(S.xTrue).add(st.R.b); bal=a.eq(c); l=a.val(); r=c.val()}
+    catch(e){l=evalSide(st.L,curX()); r=evalSide(st.R,curX()); bal=closeTo0(l-r,l,r)}
+  }else{
+    const x=curX();
+    l=evalSide(st.L,x); r=evalSide(st.R,x);
+    if(!isFinite(l)||!isFinite(r)) return {angle:0,undef:true,l,r};
+    bal=closeTo0(l-r,l,r);
+  }
+  if(bal) return {angle:0,bal:true,l,r};
+  const sc=Math.max(1,(Math.abs(l)+Math.abs(r))/6);
+  let t=Math.tanh((r-l)/sc)*MAXDEG;
+  if(Math.abs(t)<3) t=Math.sign(r-l)*3;
+  return {angle:t,l,r};
+}
+function updateTilt(b){
+  b.tilt=tiltFor(b.cur);
+  placeBeam(); renderStatus(b);
+}
+
+/* Anzeigen */
+function renderStatus(b){
+  const el=SC.statusEl, t=b.tilt||{};
+  let txt, cls='';
+  if(t.dead){txt='Hier gibt es keine Lösung';cls='tilt'}
+  else if(t.undef){txt=`Für x = ${fm(S.xs)} ist ${!isFinite(t.l)?'links':'rechts'} nicht definiert`;cls='tilt'}
+  else if(S.slider){
+    const v=`links ${fm(t.l)} · rechts ${fm(t.r)}`;
+    if(t.bal) txt=`Gleichgewicht bei x ${fmtVal(S.xs,false).exact?'= '+fmtVal(S.xs,false).s:'≈ '+fm(S.xs)} · ${v}`;
+    else{txt=v;cls='tilt'}
+  }
+  else if(t.bal) txt='Im Gleichgewicht';
+  else{txt=t.angle<0?'Die Waage kippt nach links':'Die Waage kippt nach rechts';cls='tilt'}
+  el.textContent=txt; el.className='status'+(cls?' '+cls:'');
+}
+function renderEquation(b){
+  SC.eqL.innerHTML=sideStr(b.cur.L,true);
+  SC.eqR.innerHTML=sideStr(b.cur.R,true);
+  const sol=solvedState(b.cur), t=b.tilt||{};
+  SC.eqrow.classList.toggle('tilt',!S.slider&&!t.bal);
+  SC.eqrow.classList.toggle('solved',!!(sol&&sol.val!==undefined&&(S.slider||t.bal)));
+}
+const mask=txt=>`<span class="mask" style="--n:${Math.max(1,txt.length)}"></span>`;
+function rowHTML(st,isCur){
+  const show=S.showEq;
+  const L=show?sideStr(st.L,true):mask(sideStr(st.L,false));
+  const R=show?sideStr(st.R,true):mask(sideStr(st.R,false));
+  let op='<span class="op"></span>';
+  if(st.op){
+    const one=st.op.side!=='both';
+    op=`<span class="op${one?' warn':''}">|&thinsp;${st.op.html}${one?`<small>nur ${st.op.side==='left'?'links':'rechts'}</small>`:''}</span>`;
+  }
+  let h=`<div class="row${st.warn?' warn':''}${isCur?' cur':''}"><span class="l">${L}</span><span class="e">=</span><span class="r">${R}</span>${op}</div>`;
+  if(st.op&&st.op.note) h+=`<div class="note">${st.op.note}</div>`;
+  return h;
+}
+function renderLog(){
+  const show=S.showEq, br=S.branches, rows=[];
+  let pre=0;
+  const first=br[0].steps;
+  while(pre<first.length&&br.every(b=>b.steps[pre]===first[pre])) pre++;
+  if(br.length===1){
+    first.forEach((st,i)=>rows.push(rowHTML(st,i===first.length-1)));
+  }else{
+    for(let i=0;i<pre;i++) rows.push(rowHTML(first[i],false));
+    br.forEach((b,i)=>{
+      rows.push(`<button type="button" class="fall${i===S.ai?' on':''}" data-i="${i}">Fall ${i+1}</button>`);
+      b.steps.slice(pre).forEach((st,k,arr)=>rows.push(rowHTML(st,k===arr.length-1)));
+    });
+  }
+  /* Lösungsmenge, sobald alle Fälle gelöst sind */
+  const states=br.map(b=>solvedState(b.cur));
+  const oneSided=br.some(b=>b.steps.some(s=>s.warn));
+  if(states.every(Boolean)){
+    if(states.some(s=>s.all)) rows.push(`<div class="lsg">${show?(S.nl?'L = ℝ':'L = ℚ'):mask('L = Q')}</div>`);
+    else{
+      let vals=[]; const fake=[];
+      for(const s of states) if(s.val!==undefined&&!vals.some(v=>Math.abs(v-s.val)<1e-9)) vals.push(s.val);
+      if(!oneSided){
+        vals=vals.filter(v=>{
+          const l=evalSide(S.orig.L,v), r=evalSide(S.orig.R,v);
+          if(isFinite(l)&&isFinite(r)&&closeTo0(l-r,l,r)) return true;
+          fake.push(v); return false;
+        });
+      }
+      vals.sort((p,q)=>p-q);
+      const f=vals.map(v=>fmtVal(v,true)), rel=f.every(x=>x.exact)?'=':'≈';
+      const t=vals.length?`L ${rel} {${f.map(x=>x.s).join('; ')}}`:'L = { }';
+      rows.push(`<div class="lsg">${show?t:mask(t)}</div>`);
+      if(show) for(const v of fake) rows.push(`<div class="note">x = ${fmtVal(v,true).s} passt nicht in die Ausgangsgleichung: Das ist eine Scheinlösung.</div>`);
+    }
+    if(show&&states.some(s=>s.none)&&br.length===1&&B().deadWhy) rows.push(`<div class="note muted">${B().deadWhy}</div>`);
+  }
+  if(oneSided){
+    const union=[].concat(...br.map(b=>solSet(b.cur.L,b.cur.R).list)).sort((p,q)=>p-q);
+    if(!sameSol({type:'x',list:union},{type:'x',list:S.sol.list}))
+      rows.push('<div class="note">Achtung: Unterwegs wurde nur eine Seite verändert. Diese Gleichung hat eine andere Lösung als die Ausgangsgleichung.</div>');
+  }
+  if(S.read.length&&show) rows.push(`<div class="lsg read">abgelesen: ${S.read.map(v=>{const f=fmtVal(v,true);return `<span class="nb"><i class="var">x</i> ${f.exact?'=':'≈'} ${f.s}</span>`}).join('; ')}</div>`);
+  logEl.innerHTML=rows.join('');
+  logEl.scrollTop=logEl.scrollHeight;
+  $('#undoBtn').disabled=!S.hist.length;
+}
+logEl.addEventListener('click',e=>{const b=e.target.closest('.fall'); if(b) activate(+b.dataset.i)});
+function setShowEq(v){
+  S.showEq=v;
+  document.body.classList.toggle('eq-off',!v);
+  const b=$('#eqToggle'); b.setAttribute('aria-pressed',String(v)); b.textContent=v?'Gleichung an':'Gleichung aus';
+  if(S.branches.length){renderLog();drawGraph()}
+  save({showEq:v});
+}
+
+/* x-Regler und Graph */
+function setWindow(){
+  let m=6;
+  const list=S.sol.list.length<=8?S.sol.list:[];
+  for(const v of list) m=Math.max(m,Math.ceil(Math.abs(v))+2);
+  S.lo=-m; S.hi=m;
+  xRange.min=-m; xRange.max=m; xRange.step=m<=10?0.05:(m/200).toFixed(3);
+}
+function refreshSnap(){
+  if(!S.slider){S.snap=[];return}
+  const c=B().cur;
+  S.snap=S.sol.list.concat(c.dead?[]:solSet(c.L,c.R).list);
+}
+function startX(){
+  const L=S.orig.L,R=S.orig.R;
+  for(const v of [1,2,0,-1,3,0.5,4,-2]){
+    const l=evalSide(L,v),r=evalSide(R,v);
+    if(isFinite(l)&&isFinite(r)&&!closeTo0(l-r,l,r)) return v;
+  }
+  return 1;
+}
+function setSlider(on){
+  S.slider=on;
+  document.body.classList.toggle('xon',on);
+  xbar.hidden=!on; graphBox.hidden=!on;
+  const fnBar=$('#fnGroup'); fnBar.hidden=!on;
+  const b=$('#xToggle'); b.setAttribute('aria-pressed',String(on)); b.textContent=on?'x-Regler an':'x-Regler aus';
+  if(on){setWindow();refreshSnap();setX(startX())}
+  syncScales();
+  eachScale(b2=>renderBranch(b2));
+  drawGraph();
+}
+function setX(v,fromField){
+  /* in der Nähe einer Lösung einrasten */
+  const st=+xRange.step||0.05, near=Math.max(st*1.2,0.06);
+  if(!fromField){let best=null;for(const r of S.snap) if(Math.abs(r-v)<=near&&(best===null||Math.abs(r-v)<Math.abs(best-v))) best=r; if(best!==null) v=best}
+  if(v<S.lo||v>S.hi){const m=Math.ceil(Math.abs(v))+2;S.lo=-m;S.hi=m;xRange.min=-m;xRange.max=m;xRange.step=m<=10?0.05:(m/200).toFixed(3)}
+  S.xs=v; xRange.value=v;
+  if(!fromField){const f=fmtVal(v,false); xField.value=(f.exact?f.s:fm(v)).replace(MINUS,'-')}
+  eachScale(b=>{updateTilt(b);renderEquation(b)});
+  updateVals(scalesEl);
+  drawGraph();
+  const t=B().tilt||{};
+  $('#xNote').disabled=!t.bal;
+}
+function niceStep(r){
+  const p=Math.pow(10,Math.floor(Math.log10(r/4||1))), m=r/4/p;
+  return p*(m<1.5?1:m<3.5?2:m<7.5?5:10);
+}
+function drawGraph(){
+  if(!S.slider||!S.branches.length||graphBox.hidden) return;
+  if(!S.showEq){graphEl.innerHTML='';return}
+  const W=graphEl.clientWidth, H=graphEl.clientHeight;
+  if(!W||!H) return;
+  graphEl.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const c=B().cur, N=240, lo=S.lo, hi=S.hi, xs=[];
+  for(let i=0;i<=N;i++) xs.push(lo+(hi-lo)*i/N);
+  const yl=xs.map(x=>evalSide(c.L,x)), yr=xs.map(x=>evalSide(c.R,x));
+  const fin=yl.concat(yr).filter(isFinite).sort((p,q)=>p-q);
+  let y0=-5,y1=5;
+  if(fin.length){y0=fin[Math.floor(fin.length*0.04)];y1=fin[Math.floor(fin.length*0.82)]}
+  for(const r of S.snap) if(r>=lo&&r<=hi){const v=evalSide(c.L,r); if(isFinite(v)){y0=Math.min(y0,v);y1=Math.max(y1,v)}}
+  y0=Math.min(y0,0); y1=Math.max(y1,0);
+  if(y1-y0<2){y1+=1;y0-=1}
+  const pad=(y1-y0)*0.08; y0-=pad; y1+=pad;
+  const fs=Math.max(11,parseFloat(getComputedStyle(graphEl).fontSize)*0.62);
+  const PX=x=>(x-lo)/(hi-lo)*W, PY=y=>H-(y-y0)/(y1-y0)*H;
+  let o='';
+  const sx=niceStep(hi-lo), sy=niceStep(y1-y0);
+  for(let t=Math.ceil(lo/sx)*sx;t<=hi;t+=sx){
+    o+=`<line x1="${PX(t)}" y1="0" x2="${PX(t)}" y2="${H}" style="stroke:var(--soft)"/>`;
+    if(Math.abs(t)>1e-9) o+=`<text x="${PX(t)}" y="${Math.min(H-3,Math.max(fs,PY(0)+fs+1))}" text-anchor="middle" font-size="${fs}" style="fill:var(--muted)">${fm(t)}</text>`;
+  }
+  for(let t=Math.ceil(y0/sy)*sy;t<=y1;t+=sy){
+    o+=`<line x1="0" y1="${PY(t)}" x2="${W}" y2="${PY(t)}" style="stroke:var(--soft)"/>`;
+    if(Math.abs(t)>1e-9) o+=`<text x="${PX(0)+4}" y="${PY(t)-2}" font-size="${fs}" style="fill:var(--muted)">${fm(t)}</text>`;
+  }
+  o+=`<line x1="0" y1="${PY(0)}" x2="${W}" y2="${PY(0)}" style="stroke:var(--muted)"/><line x1="${PX(0)}" y1="0" x2="${PX(0)}" y2="${H}" style="stroke:var(--muted)"/>`;
+  const path=(ys,col)=>{
+    let d='',pen=false;
+    const lim=(y1-y0)*2;
+    ys.forEach((y,i)=>{
+      if(!isFinite(y)||y>y1+lim||y<y0-lim){pen=false;return}
+      if(pen&&Math.abs(y-ys[i-1])>lim) pen=false;
+      d+=(pen?'L':'M')+PX(xs[i]).toFixed(1)+' '+PY(y).toFixed(1);
+      pen=true;
+    });
+    return `<path d="${d}" fill="none" stroke-width="2.5" style="stroke:var(${col})"/>`;
+  };
+  o+=path(yl,'--gl')+path(yr,'--gr');
+  const t=B().tilt||{};
+  o+=`<line x1="${PX(S.xs)}" y1="0" x2="${PX(S.xs)}" y2="${H}" stroke-width="2" stroke-dasharray="5 4" style="stroke:var(${t.bal?'--ok':'--ink'})"/>`;
+  if(isFinite(t.l)&&isFinite(t.r)){
+    o+=`<circle cx="${PX(S.xs)}" cy="${PY(t.l)}" r="5" style="fill:var(--gl)"/><circle cx="${PX(S.xs)}" cy="${PY(t.r)}" r="5" style="fill:var(--gr)"/>`;
+  }
+  graphEl.innerHTML=o;
+}
+
+/* Gleichung laden */
+function loadEquation(text){
+  let eq;
+  try{eq=parseEquation(text)}
+  catch(err){if(err instanceof UserError){showInputError(err.message);return false}throw err}
+  clearInputError();
+  timers.forEach(clearTimeout); timers=[];
+  document.querySelectorAll('.badge').forEach(b=>b.remove());
+  S.text=text; S.orig=eq; S.sol=solSet(eq.L,eq.R); S.read=[];
+  S.nl=!(isLinearSide(eq.L)&&isLinearSide(eq.R));
+  S.xTrue=S.sol.x||(S.sol.list.length?(niceRat(S.sol.list[0])||ONE):ONE);
+  S.branches=[{cur:{L:eq.L,R:eq.R},steps:[{L:eq.L,R:eq.R,op:null}]}]; S.ai=0; S.hist=[];
+  $('#xToggle').disabled=S.nl;
+  $('#xToggle').title=S.nl?'Bei nichtlinearen Gleichungen ist der x-Regler immer an':'x-Regler ein- oder ausschalten (V)';
+  setSlider(S.nl||(S.slider&&S.keepSlider));
+  renderLog();
+  if(S.sol.type==='none') toast('Diese Gleichung hat keine Lösung. Die Waage kommt nie ins Gleichgewicht.','warn');
+  if(S.sol.type==='all') toast('Bei dieser Gleichung ist jede Zahl eine Lösung.');
+  if(S.sol.list.length>8) toast('Diese Gleichung hat sehr viele Lösungen, weil die Funktion periodisch ist. Probiere mit dem Regler.');
+  save({eq:text});
+  return true;
+}
+
+/* Umformen */
+const modeSides=()=>S.mode==='both'?['L','R']:S.mode==='left'?['L']:['R'];
+const dropSides=sd=>S.mode==='both'?['L','R']:[sd];
+function pushHist(){S.hist.push({branches:S.branches.map(b=>({cur:b.cur,steps:b.steps,deadWhy:b.deadWhy})),ai:S.ai})}
+function doOp(op,sides){
+  if(!S.branches.length) return;
+  if(op.t==='div'&&op.k.zero) return toast('Durch 0 kann man nicht teilen.','warn');
+  if(op.t==='mul'&&op.k.zero) return toast('Mal 0 geht nicht: Danach stünde 0 = 0 da, und die Lösung wäre verloren.','warn');
+  if(op.t==='add'&&isZeroSide(op.d)) return toast('Plus 0 ändert nichts.');
+  if(op.t!=='add'&&op.k.eq(ONE)) return toast(op.t==='mul'?'Mal 1 ändert nichts.':'Durch 1 ändert nichts.');
+  const b=B(), c0=b.cur;
+  let next;
+  try{next={L:sides.includes('L')?applyTo(c0.L,op):c0.L,R:sides.includes('R')?applyTo(c0.R,op):c0.R}}
+  catch(err){if(err instanceof UserError){toast(err.message,'warn');return}throw err}
+  finishAnim();
+  pushHist();
+  const both=sides.length===2;
+  const last={...b.steps[b.steps.length-1],op:{html:opLabel(op,true),side:both?'both':(sides[0]==='L'?'left':'right')}};
+  b.steps=b.steps.slice(0,-1).concat([last,{L:next.L,R:next.R,op:null,warn:!both}]);
+  b.cur=next;
+  for(const sd of sides){
+    badge(sd,opLabel(op,true));
+    if(op.t==='add') animAdd(sd,c0[sd],next[sd],op);
+    else if(op.t==='mul') animMul(sd,c0[sd],next[sd],op.k);
+    else animDiv(sd,c0[sd],next[sd],op.k);
+  }
+  later(op.t==='add'?350:900,()=>{updateTilt(b);renderEquation(b);drawGraph();updateNoteBtn()});
+  refreshSnap();
+  renderLog();
+}
+function updateNoteBtn(){const t=B().tilt||{}; $('#xNote').disabled=!t.bal}
+function doFn(kind){
+  if(!S.branches.length) return;
+  if(S.mode!=='both') return toast('Diese Umformung geht nur auf beiden Seiten.','warn');
+  const b=B();
+  if(b.cur.dead) return toast('Bei diesem Fall gibt es keine Lösung mehr.');
+  let res;
+  try{res=fnResult(kind,b.cur)}
+  catch(err){if(err instanceof UserError){toast(err.message,'warn');return}throw err}
+  if(res.br&&S.branches.length-1+res.br.length>MAXBRANCH) return toast(`Mehr als ${MAXBRANCH} Fälle passen nicht auf den Bildschirm.`,'warn');
+  finishAnim();
+  pushHist();
+  const last={...b.steps[b.steps.length-1],op:{html:res.label,side:'both',note:res.note}};
+  const head=b.steps.slice(0,-1).concat([last]);
+  if(res.dead){
+    b.cur={...b.cur,dead:true}; b.deadWhy=res.dead;
+    b.steps=head;
+    toast(res.dead,'warn');
+    updateTilt(b); renderEquation(b); drawGraph(); renderLog(); updateNoteBtn();
+    return;
+  }
+  const neu=res.br.map(c=>({cur:c,steps:head.concat([{L:c.L,R:c.R,op:null}])}));
+  S.branches.splice(S.ai,1,...neu);
+  syncScales();
+  eachScale((b2,i)=>{
+    if(i<S.ai||i>=S.ai+neu.length) return;
+    renderPan('L',[itemsFor(b2.cur.L)],{canon:true,anim:'settle'});
+    renderPan('R',[itemsFor(b2.cur.R)],{canon:true,anim:'settle'});
+    updateTilt(b2); renderEquation(b2);
+    badge('L',res.label); badge('R',res.label);
+  });
+  refreshSnap(); drawGraph(); renderLog(); updateNoteBtn();
+}
+function badge(sd,html){
+  const b=document.createElement('div'); b.className='badge'; b.innerHTML=html;
+  P[sd].appendChild(b); setTimeout(()=>b.remove(),2100);
+}
+function mark(pan,sel,cls){pan.querySelectorAll(sel).forEach(e=>e.classList.add(cls))}
+function animAdd(sd,before,after,op){
+  const pan=P[sd];
+  const old=itemsFor(before), add=itemsFor(op.d).map(i=>({...i,fresh:true}));
+  let pid=0;
+  for(const a of add){
+    const o=old.find(o=>o.pair==null&&o.kind===a.kind&&o.key===a.key&&o.v.eq(a.v.neg()));
+    if(o){o.pair=a.pair=pid++}
+  }
+  renderPan(sd,[old.concat(add)]);
+  const rest=old.concat(add).filter(i=>i.pair==null), fin=itemsFor(after);
+  const grp=i=>i.kind+'|'+i.key;
+  const groups=[...new Set(rest.map(grp))];
+  const mixed=groups.some(k=>rest.some(i=>grp(i)===k&&i.v.n>0)&&rest.some(i=>grp(i)===k&&i.v.n<0));
+  let t=650;
+  if(pid){later(t,()=>mark(pan,'[data-pair]','pairmark'));later(t+550,()=>mark(pan,'[data-pair]','pairout'));t+=1100}
+  if(mixed){later(t,()=>{
+    const its=[...pan.querySelectorAll('.it:not([data-pair])')], g=e=>e.dataset.kind+'|'+e.dataset.key;
+    for(const k of new Set(its.map(g))){const h=its.filter(e=>g(e)===k); if(h.some(e=>+e.dataset.n>0)&&h.some(e=>+e.dataset.n<0)) h.forEach(e=>e.classList.add('merge','pairmark'))}
+  });t+=800}
+  const same=!mixed&&sig(rest)===sig(fin);
+  later(Math.max(t,800),()=>renderPan(sd,[fin],{canon:true,anim:same?'':'settle'}));
+}
+function flip(sd,fin){
+  P[sd].querySelector('.content').classList.add('flipout');
+  later(280,()=>renderPan(sd,[fin],{canon:true,anim:'flipin'}));
+}
+function animMul(sd,before,after,k){
+  const base=itemsFor(before), fin=itemsFor(after), n=Math.abs(k.n);
+  if(!base.length){renderPan(sd,[fin],{canon:true});return}
+  if(k.int&&n>=2&&n<=8&&base.length*n<=64){
+    renderPan(sd,Array.from({length:n},(_,i)=>base.map(it=>({...it,fresh:i>0}))),{framed:true});
+    if(k.n>0) later(1500,()=>renderPan(sd,[fin],{canon:true,anim:'settle'}));
+    else later(1500,()=>flip(sd,fin));
+  }
+  else if(k.n<0) flip(sd,fin);
+  else later(250,()=>renderPan(sd,[fin],{canon:true,anim:'settle'}));
+}
+function animDiv(sd,before,after,k){
+  const n=Math.abs(k.n), fin=itemsFor(after);
+  if(isZeroSide(before)){renderPan(sd,[fin],{canon:true});return}
+  if(k.int&&n>=2&&n<=20){
+    const part=itemsFor(sideScale(before,new Q(1,n)));
+    if(part.length*n<=80){
+      renderPan(sd,Array.from({length:n},()=>part),{framed:true,anim:'settle'});
+      later(1000,()=>P[sd].querySelectorAll('.col').forEach((c,i)=>c.classList.add(i?'drop':'keep')));
+      if(k.n>0) later(1800,()=>renderPan(sd,[fin],{canon:true,anim:'settle'}));
+      else later(1800,()=>{renderPan(sd,[part]);later(350,()=>flip(sd,fin))});
+      return;
+    }
+  }
+  if(k.n<0) flip(sd,fin);
+  else later(250,()=>renderPan(sd,[fin],{canon:true,anim:'settle'}));
+}
+function undo(){
+  if(!S.hist.length){toast('Es gibt keinen Schritt zum Zurücknehmen.');return}
+  timers.forEach(clearTimeout); timers=[];
+  document.querySelectorAll('.badge').forEach(b=>b.remove());
+  const h=S.hist.pop();
+  S.branches=h.branches; S.ai=h.ai;
+  syncScales();
+  eachScale(b=>renderBranch(b));
+  refreshSnap(); drawGraph(); renderLog(); updateNoteBtn();
+}
+
+/* Zahl- oder Termfeld und Rechenknöpfe */
+function readTerm(){
+  try{const q=parseExpr(numEl.value,'Im Zahlenfeld');numEl.classList.remove('bad');return q}
+  catch(e){numEl.classList.add('bad');return null}
+}
+function updateOpButtons(){
+  const q=readTerm();
+  let lab='?';
+  if(q){
+    if(isRat(q)) lab=paren(q.b,true);
+    else lab=termCount(q)===1&&sidePartsDisplay(q,true)[0][0]===false?sideStr(q,true):'('+sideStr(q,true)+')';
+  }
+  $('#opAdd').innerHTML='+'+lab; $('#opSub').innerHTML=MINUS+lab; $('#opMul').innerHTML='·'+lab; $('#opDiv').innerHTML=':'+lab;
+  for(const id of ['#opAdd','#opSub','#opMul','#opDiv']) $(id).disabled=!q;
+}
+function numOp(kind){
+  const q=readTerm();
+  if(!q){toast('Im Zahlenfeld steht keine gültige Zahl und kein gültiger Term.','warn');return}
+  if(kind==='+') doOp({t:'add',d:q},modeSides());
+  else if(kind==='-') doOp({t:'add',d:sideNeg(q)},modeSides());
+  else{
+    if(!isRat(q)) return toast('Mal und geteilt gehen hier nur mit einer Zahl. Mit einem Term, der x enthält, können Lösungen verloren gehen oder dazukommen.','warn');
+    doOp({t:kind==='*'?'mul':'div',k:q.b},modeSides());
+  }
+}
+let buf='', bufT=0;
+function typeDigit(ch){
+  const now=Date.now();
+  if(now-bufT>1600) buf='';
+  bufT=now;
+  if(ch==='.') ch=',';
+  if(ch===','&&buf.includes(',')) return;
+  buf+=ch; numEl.value=buf; updateOpButtons();
+  numEl.classList.add('flash'); setTimeout(()=>numEl.classList.remove('flash'),250);
+}
+function setMode(m){
+  S.mode=m;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+  $('#modeSeg').classList.toggle('onesided',m!=='both');
+  if(m!=='both') toast(`Nur ${m==='left'?'links':'rechts'}: Das ist keine Äquivalenzumformung. Die Waage wird kippen.`,'warn');
+}
+
+/* Ziehen und Ablegen */
+let drag=null;
+function panAt(x,y){
+  for(const sd of ['L','R']){
+    const r=P[sd].getBoundingClientRect();
+    if(x>=r.left-16&&x<=r.right+16&&y>=r.top-16&&y<=r.bottom+8) return sd;
+  }
+  return null;
+}
+function startDrag(e,el,item,fromSd){
+  if(e.button>0) return;
+  e.preventDefault();
+  const g=document.createElement('div'); g.className='ghost';
+  g.style.setProperty('--s',getComputedStyle(el).getPropertyValue('--s'));
+  const c=el.cloneNode(true); c.classList.remove('fresh','pairmark'); g.appendChild(c);
+  document.body.appendChild(g);
+  drag={item,fromSd,el,g,x0:e.clientX,y0:e.clientY,moved:false,over:null};
+  moveGhost(e.clientX,e.clientY);
+  window.addEventListener('pointermove',onMove);
+  window.addEventListener('pointerup',onUp);
+  window.addEventListener('pointercancel',endDrag);
+}
+function moveGhost(x,y){if(drag) drag.g.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}
+function onMove(e){
+  if(!drag) return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>6){drag.moved=true; if(drag.fromSd) drag.el.classList.add('dragging')}
+  moveGhost(e.clientX,e.clientY);
+  const over=panAt(e.clientX,e.clientY);
+  if(over!==drag.over){
+    if(drag.over) P[drag.over].classList.remove('target');
+    drag.over=over;
+    if(over&&!drag.fromSd) P[over].classList.add('target');
+  }
+}
+function endDrag(){
+  window.removeEventListener('pointermove',onMove);
+  window.removeEventListener('pointerup',onUp);
+  window.removeEventListener('pointercancel',endDrag);
+  if(!drag) return null;
+  const d=drag; drag=null;
+  d.g.remove(); d.el.classList.remove('dragging');
+  P.L.classList.remove('target'); P.R.classList.remove('target');
+  return d;
+}
+function pieceOp(item,sign){
+  const v=sign<0?item.v.neg():item.v;
+  let d;
+  if(item.key) d=termSide(ATOMS.get(item.key),v);
+  else d=item.kind==='x'?lin(v,Z):lin(Z,v);
+  return {t:'add',d};
+}
+function onUp(){
+  const d=endDrag(); if(!d) return;
+  if(!d.fromSd){
+    if(!d.moved) doOp(pieceOp(d.item,1),modeSides());
+    else if(d.over) doOp(pieceOp(d.item,1),dropSides(d.over));
+  }else if(d.moved&&d.over!==d.fromSd){
+    doOp(pieceOp(d.item,-1),dropSides(d.fromSd));
+  }
+}
+document.querySelectorAll('.piece').forEach(b=>{
+  const item={kind:b.dataset.kind,key:b.dataset.pow?powAtom(+b.dataset.pow).key:'',v:new Q(+b.dataset.n)};
+  b.addEventListener('pointerdown',e=>startDrag(e,b.querySelector('.it'),item,null));
+  b.addEventListener('click',e=>{if(e.detail===0) doOp(pieceOp(item,1),modeSides())});
+});
+
+/* Probe */
+function openProbe(){
+  if(!S.orig) return;
+  const vals=[];
+  for(const b of S.branches){const s=solvedState(b.cur); if(s&&s.val!==undefined&&!vals.some(v=>Math.abs(v-s.val)<1e-9)) vals.push(s.val)}
+  if(S.slider&&(B().tilt||{}).bal&&!vals.some(v=>Math.abs(v-S.xs)<1e-9)) vals.push(S.xs);
+  vals.sort((p,q)=>p-q);
+  const pv=v=>{const f=fmtVal(v,false);return (f.exact&&!f.s.includes('√')?f.s:(f.exact?f.s:String(Math.round(v*1e6)/1e6).replace('.',','))).replace(MINUS,'-')};
+  $('#probeX').value=vals.length?pv(vals[0]):'';
+  $('#probeChips').innerHTML=vals.length>1?vals.map(v=>`<button type="button" class="btn" data-v="${pv(v)}">x = ${fmtVal(v,true).s}</button>`).join(''):'';
+  $('#probeOut').innerHTML='';
+  $('#probe').hidden=false;
+  if(vals.length) runProbe();
+  $('#probeX').focus(); $('#probeX').select();
+}
+function runProbe(){
+  const out=$('#probeOut');
+  let vq;
+  try{vq=parseExpr($('#probeX').value,'Im Feld'); if(!isConstSide(vq)) throw UE('x')}
+  catch(err){out.innerHTML=`<div class="verdict no">Bitte eine Zahl eingeben, zum Beispiel 2, −3,5 oder 5/3.</div>`;return}
+  const v=constVal(vq);
+  const {L,R}=S.orig;
+  const lv=evalSide(L,v), rv=evalSide(R,v);
+  const fv=fmtVal(v,true), vs=v<0?`(${fv.s})`:fv.s;
+  const show=(side,w)=>{
+    if(!isFinite(w)) return substStr(side,vs,true)+' ist nicht definiert';
+    const f=fmtVal(w,true);
+    return isConstSide(side)?f.s:substStr(side,vs,true)+(f.exact?' = ':' ≈ ')+f.s;
+  };
+  let h=`<span class="k">Ausgangsgleichung</span><span class="m">${sideStr(L,true)} = ${sideStr(R,true)}</span>`;
+  h+=`<span class="k">linke Seite</span><span class="m">${show(L,lv)}</span>`;
+  h+=`<span class="k">rechte Seite</span><span class="m">${show(R,rv)}</span>`;
+  const defd=isFinite(lv)&&isFinite(rv), ok=defd&&closeTo0(lv-rv,lv,rv);
+  const fl=fmtVal(lv,true).s, fr=fmtVal(rv,true).s;
+  h+=!defd?`<div class="verdict no">✗ Für <i class="var">x</i> = ${fv.s} ist die Gleichung nicht definiert.</div>`
+    :ok?`<div class="verdict yes">✓ ${fl} = ${fr} ist wahr. <i class="var">x</i> = ${fv.s} ist eine Lösung.</div>`
+       :`<div class="verdict no">✗ ${fl} ≠ ${fr}. <i class="var">x</i> = ${fv.s} ist keine Lösung.</div>`;
+  if(!ok&&S.branches.some(b=>b.steps.some(s=>s.warn))) h+='<div class="hint">Im Rechenweg wurde mindestens einmal nur eine Seite verändert. Deshalb passt die Lösung nicht zur Ausgangsgleichung.</div>';
+  else if(!ok&&S.branches.some(b=>b.steps.some(s=>s.op&&s.op.note))) h+='<div class="hint">Das ist eine Scheinlösung: Sie ist beim Quadrieren oder Kehrwertbilden dazugekommen.</div>';
+  out.innerHTML=h;
+}
+$('#probeForm').addEventListener('submit',e=>{e.preventDefault();runProbe()});
+$('#probeChips').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(b){$('#probeX').value=b.dataset.v;runProbe()}});
+
+/* Fenster */
+function closeOverlays(){document.querySelectorAll('.overlay').forEach(o=>o.hidden=true)}
+document.querySelectorAll('.overlay').forEach(o=>{
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]')) o.hidden=true});
+});
+function toggleFullscreen(){
+  const d=document;
+  try{
+    if(d.fullscreenElement) d.exitFullscreen();
+    else{const p=d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen(); if(p&&p.catch) p.catch(()=>toast('Vollbild geht hier nicht. Versuche die Taste F11.'))}
+  }catch(e){toast('Vollbild geht hier nicht. Versuche die Taste F11.')}
+}
+function applyTheme(t){if(t) document.documentElement.setAttribute('data-theme',t); else document.documentElement.removeAttribute('data-theme')}
+
+/* Knöpfe */
+$('#eqForm').addEventListener('submit',e=>{e.preventDefault(); if(loadEquation(eqInput.value)) eqInput.blur()});
+eqInput.addEventListener('input',clearInputError);
+$('#examples').addEventListener('change',e=>{const v=e.target.value; if(!v) return; eqInput.value=v; loadEquation(v); e.target.value=''; e.target.blur()});
+$('#eqToggle').addEventListener('click',()=>setShowEq(!S.showEq));
+function toggleX(){
+  if(S.nl) return toast('Bei nichtlinearen Gleichungen bleibt der x-Regler an.');
+  S.keepSlider=!S.slider; setSlider(!S.slider); renderLog();
+}
+$('#xToggle').addEventListener('click',toggleX);
+$('#fsBtn').addEventListener('click',toggleFullscreen);
+$('#themeBtn').addEventListener('click',()=>{
+  const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const nt=cur==='dark'?'light':'dark'; applyTheme(nt); save({theme:nt});
+});
+$('#helpBtn').addEventListener('click',()=>{$('#help').hidden=false});
+$('#undoBtn').addEventListener('click',undo);
+$('#newBtn').addEventListener('click',()=>{if(S.text){eqInput.value=S.text;loadEquation(S.text)}});
+$('#probeBtn').addEventListener('click',openProbe);
+document.querySelectorAll('#modeSeg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+document.querySelectorAll('[data-fn]').forEach(b=>b.addEventListener('click',()=>doFn(b.dataset.fn)));
+$('#opXp').addEventListener('click',()=>doOp({t:'add',d:lin(ONE,Z)},modeSides()));
+$('#opXm').addEventListener('click',()=>doOp({t:'add',d:lin(ONE.neg(),Z)},modeSides()));
+$('#opAdd').addEventListener('click',()=>numOp('+'));
+$('#opSub').addEventListener('click',()=>numOp('-'));
+$('#opMul').addEventListener('click',()=>numOp('*'));
+$('#opDiv').addEventListener('click',()=>numOp('/'));
+numEl.addEventListener('input',()=>{buf='';updateOpButtons()});
+numEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();numEl.blur()}});
+xRange.addEventListener('input',()=>{document.body.classList.add('dragx');setX(+xRange.value)});
+xRange.addEventListener('change',()=>document.body.classList.remove('dragx'));
+xField.addEventListener('change',()=>{
+  try{const s=parseExpr(xField.value,'Im Feld'); if(!isConstSide(s)) throw UE('x'); xField.classList.remove('bad'); setX(constVal(s),true)}
+  catch(e){xField.classList.add('bad')}
+});
+xField.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();xField.blur()}});
+$('#xNote').addEventListener('click',()=>{
+  if(!S.read.some(v=>Math.abs(v-S.xs)<1e-9)){S.read.push(S.xs);S.read.sort((p,q)=>p-q)}
+  renderLog();
+});
+
+/* Tastenkürzel */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeOverlays();if(document.activeElement) document.activeElement.blur();return}
+  const tag=document.activeElement&&document.activeElement.tagName;
+  if(tag==='INPUT'&&document.activeElement.type!=='range'||tag==='SELECT'||tag==='TEXTAREA') return;
+  if(!$('#probe').hidden||!$('#help').hidden) return;
+  if(e.metaKey||e.ctrlKey){if(e.key.toLowerCase()==='z'&&!e.shiftKey){e.preventDefault();undo()}return}
+  if(e.altKey) return;
+  const k=e.key;
+  if(/^[0-9]$/.test(k)||k===','||k==='.'){e.preventDefault();typeDigit(k);return}
+  if(S.slider&&(k==='ArrowLeft'||k==='ArrowRight')){
+    e.preventDefault();
+    const st=+xRange.step||0.05, big=e.shiftKey?1:Math.max(st,0.1);
+    setX(Math.max(S.lo,Math.min(S.hi,Math.round((S.xs+(k==='ArrowLeft'?-big:big))/big)*big)));
+    return;
+  }
+  const act={
+    '+':()=>numOp('+'), '-':()=>numOp('-'), '*':()=>numOp('*'), ':':()=>numOp('/'), '/':()=>numOp('/'),
+    'x':()=>doOp({t:'add',d:lin(ONE,Z)},modeSides()), 'X':()=>doOp({t:'add',d:lin(ONE.neg(),Z)},modeSides()),
+    'g':()=>setShowEq(!S.showEq), 'p':openProbe, 'z':undo, 'Backspace':undo, 'n':()=>$('#newBtn').click(),
+    'f':toggleFullscreen, 'e':()=>{eqInput.focus();eqInput.select()}, 'h':()=>{$('#help').hidden=false}, '?':()=>{$('#help').hidden=false},
+    'b':()=>setMode('both'), 'l':()=>setMode('left'), 'r':()=>setMode('right'),
+    'v':toggleX, 'q':()=>{if(S.slider) doFn('square')}, 'w':()=>{if(S.slider) doFn('sqrt')}
+  };
+  const f=act[k]||(k.length===1&&k!=='X'?act[k.toLowerCase()]:null);
+  if(f){e.preventDefault();f()}
+});
+
+/* Start */
+const saved=load();
+if(saved.theme) applyTheme(saved.theme);
+setShowEq(saved.showEq!==false);
+updateOpButtons();
+const start=saved.eq||'3x + 1 = 7';
+eqInput.value=start;
+if(!loadEquation(start)){eqInput.value='3x + 1 = 7';loadEquation('3x + 1 = 7')}
+if(window.ResizeObserver) new ResizeObserver(()=>{if(S.branches.length){layoutAll();drawGraph()}}).observe(scalesEl);
+else window.addEventListener('resize',()=>{layoutAll();drawGraph()});
+})();
+</script>
+<!--ARTIFACT-BODY-END-->
+</body>
+</html>
