@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analysis-Werkstatt · Ableiten, Gleichungen, Kurven</title>
+<style>
+/* Analysis-Werkstatt · Gestaltung wie die Funktionswerkstatt (Stil der Schiller-App).
+   Begleitet das Üben in Q1/E-Phase: Ableiten, h-Methode, Gleichungen, Tangente/Normale, Extrem- und Wendepunkte.
+   Prüft jede Zeile exakt, erkennt typische Fehlvorstellungen und schiebt kurze Übungsschleifen ein.
+   Eigenständig, offline, kein Datenversand; Fortschritt nur im localStorage dieses Browsers. */
+:root{
+  --app:#FBF7F1; --karte:#FFFDF9; --soft:#F1E9DE; --linie:#E7DDD0; --ink:#3E3631; --muted:#8E7F72; --leise:#6E6158;
+  --rot:#D9594F; --gold:#F2B04A; --gold-d:#A86B0C;
+  --f:#3D6A99; --g:#8A5BB8; --h:#3F8A57;
+  --noch-s:#FBEFD9; --noch-d:#8A5A12;
+  --gut-s:#E4F1E7; --fehl-s:#FBE3E0;
+  --font:ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --r:18px; --schatten:0 10px 24px -18px rgba(62,54,49,.55);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--app);color:var(--ink);font:16px/1.4 var(--font)}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+i{font-style:italic}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh}
+.kopf{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--linie)}
+.marke{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;white-space:nowrap}
+.marke svg{width:36px;height:34px}
+.modi{min-width:0;display:flex;gap:3px;background:var(--soft);border-radius:999px;padding:4px;margin:0 auto;overflow-x:auto;max-width:100%}
+.modi button{border:0;background:transparent;border-radius:999px;padding:7px 13px;font-weight:700;color:var(--leise);display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.modi button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modi button:hover{background:rgba(255,255,255,.6)}
+.modi button.on{background:var(--ink);color:#FFF4E6}
+.kopf-platz{width:120px;text-align:right;color:var(--muted);font-size:13px;font-weight:700}
+.inhalt{min-height:0;padding:12px 14px 14px;display:grid;grid-template-columns:minmax(300px,.62fr) minmax(0,1.6fr);gap:12px}
+.links,.rechts{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:2px}
+.karte{background:var(--karte);border-radius:var(--r);box-shadow:var(--schatten);padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:9px}
+.k-kopf{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.k-kopf h2{font-size:16px;margin:0}
+.k-aktionen{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.k-tipp{color:var(--muted);font-size:13px;margin:0;line-height:1.4}
+.titel{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.knopf{border:0;border-radius:999px;padding:7px 14px;font-weight:700;background:var(--soft);color:#5E5249;cursor:pointer;white-space:nowrap}
+.knopf:hover{background:#E9DFD2}
+.knopf.haupt{background:var(--rot);color:#fff;box-shadow:0 8px 16px -12px rgba(217,89,79,.9)}
+.knopf.haupt:hover{background:#C94E45}
+.sichern{border-top:1px solid var(--linie);margin-top:8px;padding-top:12px;display:flex;flex-direction:column;gap:14px}
+.sichern h2{font-size:16px;margin:0}
+.s-teil{display:flex;flex-direction:column;gap:7px;background:var(--app);border-radius:14px;padding:10px 14px}
+textarea.code{font:600 17px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;border:1.5px solid var(--linie);border-radius:12px;padding:8px 12px;background:var(--karte);color:var(--ink);resize:vertical;width:100%;box-sizing:border-box;word-break:break-all}
+textarea.code.klein{font-size:12px;letter-spacing:0}
+.knopf.klein{padding:4px 11px;font-size:14px}
+.knopf.on{background:var(--ink);color:#FFF4E6}
+.knopf:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{border:0;border-radius:999px;padding:6px 12px;background:var(--soft);font-weight:700;font-size:14px;color:var(--leise);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:#FFF4E6}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;line-height:1.15;font-size:.9em}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 .25em .06em}
+.frac>span:last-child{padding:.06em .25em 0}
+sup{font-size:.68em;line-height:0}
+
+/* Kette */
+.kette{display:flex;flex-direction:column;gap:10px}
+.schritt{border-radius:14px;padding:10px 14px;background:var(--app);display:flex;flex-direction:column;gap:7px}
+.schritt.fertig{opacity:.78}
+.schritt.aktiv{border:2px solid var(--linie);background:var(--karte)}
+.s-auftrag{font-size:16px;font-weight:600}
+.zeilenliste{display:flex;flex-direction:column;gap:2px;font-size:22px;line-height:1.6;max-width:100%;overflow-x:auto}
+.zl.start{color:var(--leise)}
+.zl.loes{color:var(--gold-d)}
+.zl.neu{animation:auf .35s ease}
+.haken{color:var(--h);font-weight:800;font-size:.8em}
+.oder{font-size:.7em;font-weight:800;color:var(--gold-d);margin:0 .4em}
+.ausdruck.frage{font-size:21px;line-height:1.6}
+sub{font-size:.68em;line-height:0}
+/* Stufenleiter */
+.leiter{display:flex;flex-direction:column;gap:5px}
+.stufe{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;border:0;background:var(--app);border-radius:12px;padding:7px 10px;text-align:left;cursor:pointer}
+.stufe .nr{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--soft);color:var(--leise)}
+.stufe .nm{font-weight:800;font-size:15px}
+.stufe .kz{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
+.stufe .st{font-size:13px;color:var(--h);font-weight:800}
+.stufe.on{background:var(--ink);color:#FFF4E6}
+.stufe.on .nr{background:var(--rot);color:#fff}
+.stufe.on .kz{color:#D8CBBE}
+.stufe.zu{opacity:.45;cursor:default}
+.serie{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--muted);font-weight:700}
+.serie span.p{width:12px;height:12px;border-radius:50%;background:var(--soft)}
+.serie span.p.v{background:var(--h)}
+.stein{background:var(--noch-s);border-radius:12px;padding:7px 10px;font-size:14px;color:var(--noch-d);font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.stein.fertig{background:var(--gut-s);color:var(--h)}
+.stein small{font-weight:600;white-space:nowrap}
+
+/* Aufgabe */
+.auf{flex:1;gap:12px;padding:16px 20px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:800;background:var(--soft);color:var(--leise)}
+.badge.schleife{background:var(--noch-s);color:var(--noch-d)}
+.badge.stimmt{background:#EDE4F5;color:var(--g)}
+.auftrag{font-size:17px;font-weight:700;margin:0}
+.ausdruck{font-size:30px;line-height:1.5;background:var(--app);border-radius:14px;padding:10px 16px;align-self:flex-start;max-width:100%;overflow-x:auto}
+.ausdruck .op,.zeilen .op{color:var(--gold-d);font-weight:800;font-size:.72em;margin-left:18px;white-space:nowrap}
+.zeilen{display:grid;grid-template-columns:auto auto auto 1fr;gap:4px 10px;align-items:center;font-size:25px;line-height:1.5;background:var(--app);border-radius:14px;padding:10px 16px;align-self:flex-start;max-width:100%;overflow-x:auto}
+.zeilen .l{text-align:right}.zeilen .eq{text-align:center}
+.zeilen .op{margin-left:8px}
+.zeilen .neu{animation:auf .35s ease}
+@keyframes auf{from{opacity:0;transform:translateY(-4px)}to{opacity:1}}
+.eingabe{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.eingabe input{flex:1;min-width:220px;font-size:22px;padding:9px 14px;border:2px solid var(--linie);border-radius:14px;background:#fff}
+.eingabe input:focus{border-color:var(--gold);outline:0}
+.eingabe input.klein{flex:0 0 110px;min-width:0;text-align:center}
+.vorschau{font-size:19px;color:var(--leise);min-height:1.6em}
+.vorschau .lab{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:8px}
+.vorschau .err{color:var(--noch-d);font-size:14px;font-weight:700}
+.tasten{display:flex;gap:5px;flex-wrap:wrap}
+.tasten button{border:0;background:var(--soft);border-radius:10px;min-width:40px;height:36px;font-weight:800;font-size:17px;cursor:pointer;color:var(--leise)}
+.tasten button:hover{background:#E9DFD2}
+.rm{border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.45}
+.rm.gut{background:var(--gut-s);color:#2F6B43}
+.rm.fehl{background:var(--fehl-s);color:#8E2F28}
+.rm.noch{background:var(--noch-s);color:var(--noch-d)}
+.rm.info{background:var(--app);color:var(--ink)}
+.rm b{color:inherit}
+.rm .probe{display:block;margin-top:6px;font-size:15px;color:var(--leise)}
+.meldungen{display:flex;flex-direction:column;gap:6px}
+.meldung{border-radius:12px;padding:7px 12px;font-weight:800;font-size:14px;background:var(--ink);color:#FFF4E6}
+.meldung.zurueck,.meldung.korrektur{background:var(--noch-s);color:var(--noch-d)}
+.meldung.gut{background:var(--gut-s);color:var(--h)}
+.wahl{display:flex;gap:10px;flex-wrap:wrap}
+.wahl .knopf{font-size:18px;padding:10px 22px}
+.erkl{font-size:16px;line-height:1.55}
+.erkl p{margin:.3em 0}
+.bild{align-self:flex-start;max-width:100%}
+/* Pakete */
+.pakete{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;font-size:22px}
+.paket{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--app);border:2px dashed var(--linie);border-radius:14px;padding:8px 10px;min-width:96px}
+.paket .mal{font-size:14px;font-weight:800;color:var(--gold-d)}
+.paket input{width:110px;font-size:19px;padding:5px 8px;text-align:center;border:2px solid var(--linie);border-radius:10px;background:#fff}
+.paket.ok{border-color:var(--h);border-style:solid}
+.paket.falsch{border-color:var(--rot);border-style:solid}
+.paket.vergessen{border-color:var(--gold);border-style:solid;background:var(--noch-s)}
+.trenner{display:flex;align-items:center;font-weight:800;font-size:26px;color:var(--leise);padding:0 4px}
+/* Tabelle */
+table.mt{align-self:flex-start;border-collapse:separate;border-spacing:5px;font-size:21px}
+table.mt th{font-weight:800;padding:6px 10px;background:var(--soft);border-radius:10px;min-width:70px}
+table.mt th.ecke{background:var(--ink);color:#FFF4E6;font-size:18px}
+table.mt td input{width:120px;font-size:19px;padding:6px;text-align:center;border:2px solid var(--linie);border-radius:10px;background:#fff}
+table.mt td input.ok{border-color:var(--h)} table.mt td input.falsch{border-color:var(--rot)}
+.uebersicht{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+table.st{border-collapse:collapse;width:100%;font-size:15px}
+table.st td{padding:6px 6px;border-bottom:1px solid var(--linie)}
+table.st td.z{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+@media (max-width:900px){.app{height:auto}.inhalt{grid-template-columns:1fr}.rechts{order:-1}.links,.rechts{overflow:visible}.kopf{flex-wrap:wrap}.kopf-platz{display:none}.ausdruck{font-size:24px}.zeilen{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="kopf">
+  <div class="marke">
+    <svg viewBox="0 0 36 34" aria-hidden="true">
+      <path d="M18 4v24M10 30h16" stroke="#3E3631" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M5 9h26" stroke="#3E3631" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M5 9 1.5 18h7Z" fill="#F1E9DE" stroke="#3E3631" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M31 9l-3.5 9h7Z" fill="#D9594F" stroke="#3E3631" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="18" cy="5" r="2.6" fill="#F2B04A" stroke="#3E3631" stroke-width="1.6"/>
+    </svg>
+    <span>Analysis-Werkstatt</span>
+  </div>
+  <nav class="modi" role="tablist" aria-label="Bereiche">
+    <button data-tab="ableiten"><svg viewBox="0 0 24 24"><path d="M4 18c4 0 6-12 16-12M12 4l8 4"/></svg>Ableiten</button>
+    <button data-tab="hmethode"><svg viewBox="0 0 24 24"><path d="M4 18L20 6M8 18h8"/></svg>h-Methode</button>
+    <button data-tab="gleichungen"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>Gleichungen</button>
+    <button data-tab="tangente"><svg viewBox="0 0 24 24"><path d="M3 16c5-10 13-10 18 0M3 9h18"/></svg>Tangente</button>
+    <button data-tab="extrema"><svg viewBox="0 0 24 24"><path d="M3 18c3-12 6-12 9-6s6 6 9-6"/></svg>Extrema</button>
+    <button data-tab="gemischt"><svg viewBox="0 0 24 24"><path d="M4 7h4l8 10h4M4 17h4l8-10h4"/></svg>Gemischt</button>
+    <button data-tab="stand"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Mein Stand</button>
+  </nav>
+  <div class="kopf-platz" id="zaehler"></div>
+</header>
+<main class="inhalt">
+  <div class="links">
+    <section class="karte" id="kLeiter">
+      <div class="k-kopf"><h2 id="leiterTitel">Stufen</h2></div>
+      <div class="leiter" id="leiter"></div>
+      <div class="serie" id="serie"></div>
+      <p class="k-tipp">Drei richtige Aufgaben in Folge (ohne Tipp) schalten die nächste Stufe frei. Erreichte Stufen können Sie jederzeit wieder anklicken.</p>
+    </section>
+    <section class="karte">
+      <div class="k-kopf"><h2>Stolpersteine</h2></div>
+      <div id="steine" class="leiter"></div>
+      <p class="k-tipp">Erkennt die Werkstatt einen typischen Fehler, schiebt sie eine kurze Übungsschleife ein und stellt Ihnen danach die Ausgangsaufgabe noch einmal.</p>
+    </section>
+    <section class="karte">
+      <div class="k-kopf"><h2>So tippen Sie</h2></div>
+      <p class="k-tipp" style="font-size:14px;color:var(--leise)">
+        Mal: <b>3x</b> oder <b>3*x</b> · Hoch: <b>x^3</b>, <b>x^(-2)</b>, <b>x²</b><br>
+        Bruch: <b>2/x^3</b>, <b>(x+1)/3</b> · Komma: <b>0,5x</b><br>
+        Wurzel: <b>√x</b> oder <b>sqrt(x)</b> · e: <b>e^(2x)</b> · <b>ln(5)</b>, <b>log_3(5)</b>, <b>π</b> als <b>pi</b><br>
+        Ableitung: <b>f'(x) = 6x</b>, <b>f''(2) = -6</b><br>
+        Gleichungen: <b>x = 0 oder x = 2</b> · Lösungsmenge: <b>L = {-2; 2}</b>, leer: <b>L = { }</b><br>
+        Punkt: <b>H(2 | 23)</b> · Tangente: <b>t(x) = 2x - 1</b><br>
+        Unter dem Eingabefeld sehen Sie, wie die Eingabe gelesen wurde.</p>
+    </section>
+  </div>
+  <div class="rechts">
+    <div class="meldungen" id="meldungen"></div>
+    <section class="karte auf" id="aufgabe"></section>
+  </div>
+</main>
+</div>
+<script>
+/* ===================== Analysis-Werkstatt · Rechenkern Teil 1: Zahlen, Parser, Auswertung ===================== */
+// ---------- Bruchzahlen (exakt, mit Überlaufschutz) ----------
+function ggT(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t}return a||1}
+function kgV(a,b){return Math.abs(a*b)/ggT(a,b)}
+function fehler(m){const e=new Error(m);e.eingabe=true;return e}
+function ueberlauf(){const e=new Error('Überlauf');e.ueberlauf=true;return e}
+function nichtExakt(){const e=new Error('nicht exakt');e.nichtExakt=true;return e}
+function F(n,d){if(d===undefined)d=1;if(d===0)throw fehler('Division durch 0 ist nicht erlaubt.');
+  if(!Number.isSafeInteger(n)||!Number.isSafeInteger(d))throw ueberlauf();
+  if(d<0){n=-n;d=-d}const g=ggT(n,d);return {n:n/g+0,d:d/g}}
+var Fz={
+  add:(a,b)=>F(a.n*b.d+b.n*a.d,a.d*b.d), sub:(a,b)=>F(a.n*b.d-b.n*a.d,a.d*b.d),
+  mul:(a,b)=>F(a.n*b.n,a.d*b.d), div:(a,b)=>{if(b.n===0)throw fehler('Division durch 0 ist nicht erlaubt.');return F(a.n*b.d,a.d*b.n)},
+  neg:a=>F(-a.n,a.d), eq:(a,b)=>a.n===b.n&&a.d===b.d, null:a=>a.n===0, wert:a=>a.n/a.d, ganz:a=>a.d===1,
+  pow(a,k){let r=F(1);const b=k<0?Fz.div(F(1),a):a;for(let i=0;i<Math.abs(k);i++)r=Fz.mul(r,b);return r},
+  wurzel(a,k){// exakte k-te Wurzel einer nichtnegativen Bruchzahl oder null
+    if(a.n<0)return null;const w=x=>{const r=Math.round(Math.pow(x,1/k));for(const c of [r-1,r,r+1])if(c>=0&&Math.pow(c,k)===x)return c;return null};
+    const n=w(a.n),d=w(a.d);return n===null||d===null?null:F(n,d)}
+};
+function zahlStr(f){if(f.d===1)return (f.n<0?'−':'')+Math.abs(f.n);return (f.n<0?'−':'')+Math.abs(f.n)+'/'+f.d}
+
+// ---------- Zerlegen der Eingabe ----------
+var SUP={'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁻':'-'};
+var SUB={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9'};
+var WOERTER=['wurzel','sqrt','sin','cos','tan','exp','log','ln','lg','pi'];
+var FUNKTIONEN={sin:1,cos:1,tan:1,exp:1,ln:1,lg:1,log:1,sqrt:1};
+function zerlege(s,ctx){
+  s=String(s).replace(/[−–—]/g,'-').replace(/[·×⋅∙•]/g,'*').replace(/′/g,"'").replace(/\s+/g,'');
+  const fn=(ctx&&ctx.funktionen)||{};
+  const t=[];let i=0;
+  while(i<s.length){const ch=s[i];
+    if(/[0-9]/.test(ch)||((ch===','||ch==='.')&&/[0-9]/.test(s[i+1]||''))){
+      let j=i;while(j<s.length&&/[0-9.,]/.test(s[j]))j++;
+      let txt=s.slice(i,j);
+      if(/[.,]$/.test(txt)){txt=txt.slice(0,-1);j--}
+      if((txt.match(/[.,]/g)||[]).length>1)throw fehler('Die Zahl „'+txt+'“ hat zu viele Kommas.');
+      t.push({k:'num',txt:txt.replace('.',',')});i=j;continue}
+    if(SUP[ch]!==undefined){let j=i,e='';while(j<s.length&&SUP[s[j]]!==undefined){e+=SUP[s[j]];j++}
+      if(!/^-?[0-9]+$/.test(e))throw fehler('Der hochgestellte Exponent ist unvollständig.');t.push({k:'sup',e:parseInt(e,10)});i=j;continue}
+    if(/[a-zA-Z]/.test(ch)){const rest=s.slice(i).toLowerCase();
+      const w=WOERTER.find(w=>rest.startsWith(w));
+      if(w){i+=w.length;if(w==='pi')t.push({k:'konst',n:'pi'});else t.push({k:'fn',n:w==='wurzel'?'sqrt':w});continue}
+      let name=ch==='E'?'e':ch.toLowerCase();i++;
+      let sub='';while(i<s.length&&SUB[s[i]]!==undefined){sub+=s[i];i++}
+      if(name==='e'&&!sub){t.push({k:'konst',n:'e'});continue}
+      if(!sub&&fn[name]&&s[i]==='('){t.push({k:'call',n:name});continue}
+      t.push({k:'var',txt:name+sub});continue}
+    if(SUB[ch]!==undefined){let j=i,e='';while(j<s.length&&SUB[s[j]]!==undefined){e+=SUB[s[j]];j++}t.push({k:'subnum',txt:e});i=j;continue}
+    if(ch==='π'){t.push({k:'konst',n:'pi'});i++;continue}
+    if(ch==='√'){t.push({k:'fn',n:'sqrt'});i++;continue}
+    if('+-*/:^()[]_'.includes(ch)){t.push({k:ch});i++;continue}
+    if(ch==='=')throw fehler('Hier gehört kein Gleichheitszeichen hin.');
+    if(ch==="'")throw fehler('Der Strich für die Ableitung gehört an den Zeilenanfang, z. B. f\'(x) = …');
+    if('{};'.includes(ch))throw fehler('Mengenklammern und „;“ gehören nur in die Lösungsmenge L = {…}.');
+    throw fehler('Das Zeichen „'+ch+'“ kenne ich nicht.');
+  }
+  return t;
+}
+function zahl(txt){const [g,b]=txt.split(',');if(b===undefined||b==='')return F(parseInt(g||'0',10));return F(parseInt((g||'0')+b,10),Math.pow(10,b.length))}
+
+// ---------- Parser -> Termbaum ----------
+// Knoten: num{v,txt} konst{n:'e'|'pi'} var{n} add{terms:[{s,e}]} neg{e} mul{f,dots} div{a,b} pow{b,e} fn{n,a,basis} call{n,a,def}
+function lies(str,ctx){
+  if(str===undefined||str===null||!String(str).trim())throw fehler('Die Eingabe ist leer.');
+  const toks=zerlege(str,ctx);let p=0;
+  const sieh=()=>toks[p], nimm=()=>toks[p++];
+  const atomStart=tk=>tk&&(tk.k==='num'||tk.k==='var'||tk.k==='konst'||tk.k==='fn'||tk.k==='call'||tk.k==='('||tk.k==='[');
+  function summe(){const terms=[];let s=1;
+    if(sieh()&&(sieh().k==='+'||sieh().k==='-'))s=nimm().k==='-'?-1:1;
+    terms.push({s,e:produkt()});
+    while(sieh()&&(sieh().k==='+'||sieh().k==='-')){const sg=nimm().k==='-'?-1:1;terms.push({s:sg,e:produkt()})}
+    if(terms.length===1&&terms[0].s===1)return terms[0].e;
+    if(terms.length===1)return {t:'neg',e:terms[0].e};
+    return {t:'add',terms};
+  }
+  function mal(a,b,punkt){if(a.t==='mul'&&!a.par)return {t:'mul',f:a.f.concat([b]),dots:a.dots.concat([punkt])};return {t:'mul',f:[a,b],dots:[false,punkt]}}
+  function produkt(){let n=vorz();
+    for(;;){const tk=sieh();if(!tk)break;
+      if(tk.k==='*'){nimm();n=mal(n,vorz(),true)}
+      else if(tk.k==='/'||tk.k===':'){nimm();n={t:'div',a:n,b:vorz()}}
+      else if(atomStart(tk))n=mal(n,potenz(),false);
+      else break}
+    return n}
+  function vorz(){const tk=sieh();if(!tk)throw fehler('Am Ende fehlt noch etwas.');
+    if(tk.k==='-'){nimm();return {t:'neg',e:vorz()}}
+    if(tk.k==='+'){nimm();return vorz()}
+    return potenz()}
+  function hoch(b){// Exponenten hinter einem Grundterm
+    for(;;){const tk=sieh();if(!tk)break;
+      if(tk.k==='sup'){nimm();const e=tk.e<0?{t:'neg',e:numKn(F(-tk.e))}:numKn(F(tk.e));b={t:'pow',b,e}}
+      else if(tk.k==='^'){nimm();b={t:'pow',b,e:exponent()}}
+      else break}
+    return b}
+  function potenz(){return hoch(grund())}
+  function kette(nurEins){// Zahl·Variable ohne Rechenzeichen (Exponent bzw. Argument ohne Klammer)
+    let tk=sieh();if(!tk)throw fehler('Am Ende fehlt noch etwas.');
+    let n=null;
+    if(tk.k==='num'){nimm();n=hochEinfach(numKn(zahl(tk.txt),tk.txt));if(nurEins)return n;tk=sieh()}
+    if(tk&&(tk.k==='var'||(tk.k==='konst'&&(n===null||tk.n==='pi')))){nimm();const a=hochEinfach(tk.k==='var'?{t:'var',n:tk.txt}:{t:'konst',n:tk.n});n=n?{t:'mul',f:[n,a],dots:[false,false]}:a}
+    else if(tk&&tk.k==='fn'&&n===null){n=funktion()}
+    if(!n)throw fehler('An dieser Stelle fehlt eine Zahl oder Variable.');
+    return n}
+  function hochEinfach(b){const tk=sieh();if(tk&&tk.k==='sup'){nimm();return {t:'pow',b,e:tk.e<0?{t:'neg',e:numKn(F(-tk.e))}:numKn(F(tk.e))}}
+    if(tk&&tk.k==='^'){nimm();return {t:'pow',b,e:exponent()}}return b}
+  function exponent(){const tk=sieh();if(!tk)throw fehler('Nach ^ fehlt der Exponent.');
+    if(tk.k==='-'){nimm();return {t:'neg',e:exponent()}}
+    if(tk.k==='+'){nimm();return exponent()}
+    if(tk.k==='('||tk.k==='[')return grund();
+    return kette(false)}
+  function funktion(){const tk=nimm();let basis=null;const n=tk.n;
+    if(n==='log'){const b=sieh();
+      if(b&&b.k==='subnum'){nimm();basis=numKn(zahl(b.txt),b.txt)}
+      else if(b&&b.k==='_'){nimm();const c=sieh();if(c&&c.k==='num'){nimm();basis=numKn(zahl(c.txt),c.txt)}else if(c&&(c.k==='('||c.k==='['))basis=grund();else if(c&&c.k==='konst'){nimm();basis={t:'konst',n:c.n}}else throw fehler('Nach log_ fehlt die Basis, z. B. log_2(8).')}
+      else throw fehler('Geben Sie beim Logarithmus die Basis an, z. B. log_2(8) – oder ln für die Basis e.')}
+    const nx=sieh();
+    if(nx&&(nx.k==='sup'||nx.k==='^'))throw fehler('Schreiben Sie Potenzen von Funktionen mit Klammer, z. B. (sin(x))².');
+    let a;
+    if(nx&&(nx.k==='('||nx.k==='[')){const zu=nx.k==='('?')':']';nimm();if(sieh()&&sieh().k===zu)throw fehler('In der Klammer hinter '+n+' fehlt etwas.');a=summe();const z=nimm();if(!z||z.k!==zu)throw fehler('Eine Klammer wird nicht geschlossen.')}
+    else if(nx&&atomStart(nx))a=kette(n==='sqrt');
+    else throw fehler('Hinter '+(n==='sqrt'?'√':n)+' fehlt das Argument.');
+    const r={t:'fn',n:n==='lg'?'log':n==='exp'?'exp':n,a};
+    if(n==='lg')r.basis=numKn(F(10));else if(basis)r.basis=basis;
+    return r}
+  function grund(){const tk=sieh();if(!tk)throw fehler('Am Ende fehlt noch etwas.');
+    if(tk.k==='num'){nimm();return numKn(zahl(tk.txt),tk.txt)}
+    if(tk.k==='var'){nimm();return {t:'var',n:tk.txt}}
+    if(tk.k==='konst'){nimm();return {t:'konst',n:tk.n}}
+    if(tk.k==='fn')return funktion();
+    if(tk.k==='call'){nimm();const def=ctx.funktionen[tk.n];nimm();const a=summe();const z=nimm();if(!z||z.k!==')')throw fehler('Eine Klammer wird nicht geschlossen.');return {t:'call',n:tk.n,a,def}}
+    if(tk.k==='('||tk.k==='['){nimm();const zu=tk.k==='('?')':']';if(sieh()&&sieh().k===zu)throw fehler('Eine Klammer ist leer.');const e=summe();const z=nimm();if(!z||z.k!==zu)throw fehler('Eine Klammer wird nicht geschlossen.');return Object.assign({},e,{par:tk.k})}
+    if(tk.k===')'||tk.k===']')throw fehler('Hier steht eine Klammer zu viel.');
+    if(tk.k==='sup')throw fehler('Vor dem Exponenten fehlt die Basis.');
+    throw fehler('An dieser Stelle fehlt eine Zahl oder Variable.')}
+  const e=summe();
+  if(p<toks.length)throw fehler(toks[p].k===')'||toks[p].k===']'?'Hier steht eine Klammer zu viel.':'Das kann ich nicht lesen – fehlt ein Rechenzeichen?');
+  return e;
+}
+function numKn(v,txt){return {t:'num',v,txt:txt||zahlStr(v).replace('−','-')}}
+
+// ---------- numerische Auswertung (NaN außerhalb des Definitionsbereichs) ----------
+function wert(n,env){const r=w0(n,env||{});return isFinite(r)?r:NaN}
+function w0(n,env){switch(n.t){
+  case 'num':return n.v.n/n.v.d;
+  case 'konst':return n.n==='e'?Math.E:Math.PI;
+  case 'var':return env[n.n]!==undefined?env[n.n]:NaN;
+  case 'neg':return -w0(n.e,env);
+  case 'add':{let s=0;for(const tm of n.terms)s+=tm.s*w0(tm.e,env);return s}
+  case 'mul':{let s=1;for(const f of n.f)s*=w0(f,env);return s}
+  case 'div':{const b=w0(n.b,env);if(b===0)return NaN;return w0(n.a,env)/b}
+  case 'pow':{const b=w0(n.b,env),e=w0(n.e,env);if(b<0&&!Number.isInteger(e))return NaN;if(b===0&&e<0)return NaN;return Math.pow(b,e)}
+  case 'fn':{const a=w0(n.a,env);switch(n.n){
+    case 'sin':return Math.sin(a);case 'cos':return Math.cos(a);case 'tan':return Math.abs(Math.cos(a))<1e-14?NaN:Math.tan(a);
+    case 'exp':return Math.exp(a);case 'ln':return a>0?Math.log(a):NaN;case 'sqrt':return a>=0?Math.sqrt(a):NaN;
+    case 'log':{const b=w0(n.basis,env);return a>0&&b>0&&b!==1?Math.log(a)/Math.log(b):NaN}}return NaN}
+  case 'call':{const a=w0(n.a,env);const e2=Object.assign({},env);e2[n.def.v]=a;return w0(n.def.baum,e2)}
+}return NaN}
+function variablen(n,s){s=s||new Set();(function g(x){switch(x.t){case 'var':s.add(x.n);break;case 'neg':g(x.e);break;case 'add':x.terms.forEach(t=>g(t.e));break;
+  case 'mul':x.f.forEach(g);break;case 'div':g(x.a);g(x.b);break;case 'pow':g(x.b);g(x.e);break;case 'fn':g(x.a);if(x.basis)g(x.basis);break;
+  case 'call':g(x.a);variablen(x.def.baum).forEach(v=>{if(v!==x.def.v)s.add(v)});break}})(n);return s}
+function haengtAb(n,v){return variablen(n).has(v)}
+// Variable durch Baum ersetzen
+function ersetze(n,v,b){switch(n.t){
+  case 'var':return n.n===v?Object.assign({},b,{par:b.t==='num'||b.t==='var'||b.t==='konst'?undefined:'('}):n;
+  case 'num':case 'konst':return n;
+  case 'neg':return Object.assign({},n,{e:ersetze(n.e,v,b)});
+  case 'add':return Object.assign({},n,{terms:n.terms.map(t=>({s:t.s,e:ersetze(t.e,v,b)}))});
+  case 'mul':return Object.assign({},n,{f:n.f.map(f=>ersetze(f,v,b))});
+  case 'div':return Object.assign({},n,{a:ersetze(n.a,v,b),b:ersetze(n.b,v,b)});
+  case 'pow':return Object.assign({},n,{b:ersetze(n.b,v,b),e:ersetze(n.e,v,b)});
+  case 'fn':{const r=Object.assign({},n,{a:ersetze(n.a,v,b)});if(n.basis)r.basis=ersetze(n.basis,v,b);return r}
+  case 'call':return aufloesen(Object.assign({},n,{a:ersetze(n.a,v,b)}));
+}return n}
+function aufloesen(n){// call-Knoten durch Definition ersetzen
+  if(n.t==='call')return Object.assign(ersetze(n.def.baum,n.def.v,aufloesen(n.a)),{par:'('});
+  switch(n.t){case 'neg':return Object.assign({},n,{e:aufloesen(n.e)});case 'add':return Object.assign({},n,{terms:n.terms.map(t=>({s:t.s,e:aufloesen(t.e)}))});
+    case 'mul':return Object.assign({},n,{f:n.f.map(aufloesen)});case 'div':return Object.assign({},n,{a:aufloesen(n.a),b:aufloesen(n.b)});
+    case 'pow':return Object.assign({},n,{b:aufloesen(n.b),e:aufloesen(n.e)});case 'fn':{const r=Object.assign({},n,{a:aufloesen(n.a)});return r}}
+  return n}
+
+/* ===================== Rechenkern Teil 2: exakte Normalform, Gleichwertigkeit, Ausgabe ===================== */
+// Normalform: Quotient N/D zweier Summen von Monomen.
+// Monom {c:Bruch, f:{atomSchluessel:Exponent(Bruch)}, x:Summe|null}  (x = Exponent eines e-Faktors e^x)
+// Atome: 'v:x' Variable, 'k:e', 'k:pi', undurchsichtige Atome beginnen mit '§' (sin, cos, ln, Wurzel aus Summe, a^x …)
+var ATOME={};
+var EINS=F(1);
+function mSchl(m){const k=Object.keys(m.f).sort().map(a=>a+'^'+m.f[a].n+'/'+m.f[a].d).join('*');return m.x?k+'|E('+sSchl(m.x)+')':k}
+function sSchl(s){return s.map(m=>zahlStr(m.c)+'·'+mSchl(m)).join(' + ')}
+function rSchl(r){return sSchl(r.N)+(istEins(r.D)?'':' / '+sSchl(r.D))}
+function sNorm(ms){const map=new Map();
+  for(const m of ms){if(Fz.null(m.c))continue;const k=mSchl(m);const alt=map.get(k);
+    if(alt)map.set(k,{c:Fz.add(alt.c,m.c),f:alt.f,x:alt.x,k});else map.set(k,{c:m.c,f:m.f,x:m.x,k})}
+  return [...map.values()].filter(m=>!Fz.null(m.c)).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0).map(m=>({c:m.c,f:m.f,x:m.x}))}
+function sKonst(c){return Fz.null(c)?[]:[{c,f:{},x:null}]}
+function sAtom(k,e){const f={};f[k]=e||EINS;return [{c:EINS,f,x:null}]}
+function istEins(s){return s.length===1&&Fz.eq(s[0].c,EINS)&&!Object.keys(s[0].f).length&&!s[0].x}
+function sAdd(a,b){return sNorm(a.concat(b))}
+function sNeg(a){return a.map(m=>({c:Fz.neg(m.c),f:m.f,x:m.x}))}
+function sSub(a,b){return sAdd(a,sNeg(b))}
+function mMul(a,b){const f=Object.assign({},a.f);
+  for(const k in b.f){const e=f[k]?Fz.add(f[k],b.f[k]):b.f[k];if(Fz.null(e))delete f[k];else f[k]=e}
+  let x=a.x&&b.x?sAdd(a.x,b.x):(a.x||b.x);if(x&&!x.length)x=null;
+  return {c:Fz.mul(a.c,b.c),f,x}}
+function sMul(a,b){if(a.length*b.length>600)throw nichtExakt();const r=[];for(const m of a)for(const n of b)r.push(mMul(m,n));return sNorm(r)}
+function mInv(m){if(Fz.null(m.c))throw nichtExakt();const f={};for(const k in m.f)f[k]=Fz.neg(m.f[k]);return {c:Fz.div(EINS,m.c),f,x:m.x?sNeg(m.x):null}}
+function sMulK(s,c){return sNorm(s.map(m=>({c:Fz.mul(m.c,c),f:m.f,x:m.x})))}
+// Quotienten
+function R(N,D){return falte({N,D:D||sKonst(EINS)})}
+function falte(r){if(!r.D.length)throw nichtExakt();
+  if(r.D.length===1&&!istEins(r.D)){return {N:sMul(r.N,[mInv(r.D[0])]),D:sKonst(EINS)}}
+  if(!r.N.length)return {N:[],D:sKonst(EINS)};return r}
+function rAdd(a,b){if(istEins(a.D)&&istEins(b.D))return R(sAdd(a.N,b.N));return R(sAdd(sMul(a.N,b.D),sMul(b.N,a.D)),sMul(a.D,b.D))}
+function rNeg(a){return {N:sNeg(a.N),D:a.D}}
+function rMul(a,b){return R(sMul(a.N,b.N),sMul(a.D,b.D))}
+function rDiv(a,b){if(!b.N.length)throw nichtExakt();return R(sMul(a.N,b.D),sMul(a.D,b.N))}
+function rKonst(r){// rationale Konstante oder null
+  if(!istEins(r.D))return null;if(!r.N.length)return F(0);
+  if(r.N.length===1&&!Object.keys(r.N[0].f).length&&!r.N[0].x)return r.N[0].c;return null}
+function rPowInt(r,k){if(Math.abs(k)>12)throw nichtExakt();let N=sKonst(EINS),D=sKonst(EINS);
+  for(let i=0;i<Math.abs(k);i++){N=sMul(N,r.N);D=sMul(D,r.D)}
+  if(k<0){if(!N.length)throw nichtExakt();return R(D,N)}return R(N,D)}
+function sPowRat(s,q){// s^q, q nicht ganzzahlig
+  if(!s.length){if(q.n>0)return {N:[],D:sKonst(EINS)};throw nichtExakt()}
+  if(s.length===1){const m=s[0];
+    if(m.c.n<0||Math.abs(q.n)>6)throw nichtExakt();
+    const c0=Fz.pow(m.c,q.n),c=Fz.wurzel(c0,q.d);if(c===null)throw nichtExakt();
+    const f={};for(const k in m.f){const a=m.f[k];if(k!=='k:e'&&k!=='k:pi'&&a.n%2===0)throw nichtExakt();f[k]=Fz.mul(a,q)}
+    return R([{c,f,x:m.x?sMulK(m.x,q):null}])}
+  const k='§w('+sSchl(s)+')';ATOME[k]={art:'w',s};return R(sAtom(k,q))}
+function rPow(r,q){if(Fz.ganz(q))return rPowInt(r,q.n);
+  if(istEins(r.D))return sPowRat(r.N,q);return rMul(sPowRat(r.N,q),sPowRat(r.D,Fz.neg(q)))}
+function rExp(a){
+  if(!istEins(a.D)){const k='§exp('+rSchl(a)+')';ATOME[k]={art:'fn',n:'exp',r:a};return R(sAtom(k))}
+  let c=F(0);const rest=[];for(const m of a.N){if(!Object.keys(m.f).length&&!m.x)c=Fz.add(c,m.c);else rest.push(m)}
+  const f={};if(!Fz.null(c))f['k:e']=c;return R([{c:EINS,f,x:rest.length?rest:null}])}
+function rOpak(name,a,basis){const k='§'+name+(basis?'_['+rSchl(basis)+']':'')+'('+rSchl(a)+')';ATOME[k]={art:'fn',n:name,r:a,basis};return R(sAtom(k))}
+function exakt(n){switch(n.t){
+  case 'num':return R(sKonst(n.v));
+  case 'konst':return R(sAtom(n.n==='e'?'k:e':'k:pi'));
+  case 'var':{const k='v:'+n.n;ATOME[k]={art:'v',n:n.n};return R(sAtom(k))}
+  case 'neg':return rNeg(exakt(n.e));
+  case 'add':{let r=R([]);for(const t of n.terms){const e=exakt(t.e);r=rAdd(r,t.s<0?rNeg(e):e)}return r}
+  case 'mul':{let r=R(sKonst(EINS));for(const f of n.f)r=rMul(r,exakt(f));return r}
+  case 'div':return rDiv(exakt(n.a),exakt(n.b));
+  case 'pow':{const E=exakt(n.e),q=rKonst(E);
+    if(q)return rPow(exakt(n.b),q);
+    if(n.b.t==='konst'&&n.b.n==='e')return rExp(E);
+    const B=exakt(n.b);const k='§pw('+rSchl(B)+')^('+rSchl(E)+')';ATOME[k]={art:'pw',b:B,e:E};return R(sAtom(k))}
+  case 'fn':{const A=exakt(n.a);
+    switch(n.n){
+      case 'exp':return rExp(A);
+      case 'sqrt':return rPow(A,F(1,2));
+      case 'ln':{const q=rKonst(A);if(q&&Fz.eq(q,EINS))return R([]);
+        if(istEins(A.D)&&A.N.length===1){const m=A.N[0],ks=Object.keys(m.f);
+          if(Fz.eq(m.c,EINS)&&ks.every(k=>k==='k:e')&&(ks.length||m.x)){let r=R(m.x||[]);if(ks.length)r=rAdd(r,R(sKonst(m.f['k:e'])));return r}}
+        return rOpak('ln',A)}
+      case 'sin':case 'tan':{const q=rKonst(A);if(q&&Fz.null(q))return R([]);return rOpak(n.n,A)}
+      case 'cos':{const q=rKonst(A);if(q&&Fz.null(q))return R(sKonst(EINS));return rOpak('cos',A)}
+      case 'log':return rOpak('log',A,exakt(n.basis));
+    }throw nichtExakt()}
+  case 'call':return exakt(aufloesen(n));
+}throw nichtExakt()}
+function opak(r){return rSchl(r).includes('§')}
+
+// ---------- Gleichwertigkeit ----------
+function gleichExakt(a,b){try{const A=exakt(a),B=exakt(b);
+    const d=sSub(sMul(A.N,B.D),sMul(B.N,A.D));if(!d.length)return true;
+    if(opak(A)||opak(B))return null;return false}
+  catch(e){return null}}
+var STUETZ=[0.37,-1.23,2.71,1.9,-0.6,3.3,0.85,-2.4,1.37,0.13,-3.1,4.2,0.61,2.2,-0.31,1.05,5.3,-1.7,0.93,2.9];
+function stuetzEnv(vars,i){const env={};vars.forEach((v,j)=>{env[v]=STUETZ[(i+7*j)%STUETZ.length]*(1+0.11*j)});return env}
+function nahGleich(a,b){return Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b))}
+function gleichNum(a,b){const vars=[...new Set([...variablen(a),...variablen(b)])];
+  const n=vars.length?STUETZ.length:1;let gueltig=0,nurEins=0;
+  for(let i=0;i<n;i++){const env=stuetzEnv(vars,i);const wa=wert(a,env),wb=wert(b,env);
+    if(isNaN(wa)&&isNaN(wb))continue;if(isNaN(wa)||isNaN(wb)){nurEins++;continue}
+    if(Math.abs(wa)>1e12||Math.abs(wb)>1e12)continue;
+    gueltig++;if(!nahGleich(wa,wb))return {gleich:false,env,wa,wb}}
+  if(!gueltig)return {gleich:false,keineStelle:true};
+  return {gleich:true,nurEins}}
+function gleich(a,b){const e=gleichExakt(a,b);if(e!==null)return {gleich:e,art:'exakt'};const r=gleichNum(a,b);return {gleich:r.gleich,art:'numerisch'}}
+// Probe: „schöne“ Stelle, an der beide definiert und verschieden sind
+function probe(a,b){const vars=[...new Set([...variablen(a),...variablen(b)])];
+  const kand=[1,2,3,-1,-2,0,4,5,-3,10,0.5,1.5,-0.5,2.5];
+  const max=vars.length?kand.length:1;
+  for(let i=0;i<max;i++){const env={};vars.forEach((v,j)=>env[v]=kand[(i+j)%kand.length]);
+    const wa=wert(a,env),wb=wert(b,env);if(isNaN(wa)||isNaN(wb))continue;if(!nahGleich(wa,wb))return {env,wa,wb}}
+  const r=gleichNum(a,b);if(!r.gleich&&r.env)return {env:r.env,wa:r.wa,wb:r.wb};return null}
+
+// ---------- Ausgabe eines Termbaums (lesbar und wieder einlesbar) ----------
+var HOCH={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function hochZahl(k){return String(k).split('').map(c=>HOCH[c]).join('')}
+function numTxt(n){if(n.txt&&!/^-/.test(n.txt)&&Fz.eq(zahl(n.txt),n.v))return n.txt;return zahlStr(n.v)}
+function numEinfach(n){return n.t==='num'&&n.v.n>=0&&(n.v.d===1||/,/.test(numTxt(n)))}
+function atomar(n){return n.t==='var'||n.t==='konst'||numEinfach(n)||n.t==='call'||(n.t==='fn'&&n.n!=='sqrt')}
+function txt(n){switch(n.t){
+  case 'num':return numTxt(n);
+  case 'konst':return n.n==='e'?'e':'π';
+  case 'var':return n.n;
+  case 'call':return n.n+'('+txt(n.a)+')';
+  case 'neg':{const s=txt(n.e);return '−'+(n.e.t==='add'||n.e.t==='neg'||(n.e.t==='num'&&n.e.v.n<0)?'('+s+')':s)}
+  case 'add':return n.terms.map((t,i)=>{let s=txt(t.e);const innenMinus=t.e.t==='neg'||(t.e.t==='num'&&t.e.v.n<0);
+      if(i===0)return t.s<0?'−'+(t.e.t==='add'||innenMinus?'('+s+')':s):s;
+      if(innenMinus||t.e.t==='add')s='('+s+')';return (t.s<0?' − ':' + ')+s}).join('');
+  case 'mul':{let out='';n.f.forEach((f,i)=>{let s=txt(f);
+      const klammer=f.t==='add'||f.t==='div'||(i>0&&(f.t==='neg'||(f.t==='num'&&!numEinfach(f))))||(f.t==='num'&&f.v.d!==1&&i<n.f.length-1&&false);
+      if(klammer)s='('+s+')';
+      if(i>0){const l=n.f[i-1];const ziffer=/^[0-9]/.test(s);
+        const ohne=!ziffer&&!(n.dots&&n.dots[i])&&(numEinfach(l)||(einfachVar(l)&&einfachVar(f))||(numEinfach(l)||einfachVar(l))&&klammer);
+        out+=ohne?'':'·'}
+      out+=s});return out}
+  case 'div':{let a=txt(n.a),b=txt(n.b);if(n.a.t==='add'||n.a.t==='neg')a='('+a+')';
+      if(!(atomar(n.b)||(n.b.t==='fn'&&n.b.n==='sqrt')||(n.b.t==='pow'&&atomar(n.b.b))))b='('+b+')';return a+'/'+b}
+  case 'pow':{let b=txt(n.b);if(!(n.b.t==='var'||n.b.t==='konst'||(numEinfach(n.b)&&n.b.v.d===1)))b='('+b+')';
+      if(n.e.t==='num'&&n.e.v.d===1&&n.e.v.n>=0)return b+hochZahl(n.e.v.n);
+      const e=txt(n.e);if(n.e.t==='var')return b+'^'+e;return b+'^('+e+')'}
+  case 'fn':{const a=txt(n.a);
+      if(n.n==='sqrt')return '√'+(n.a.t==='var'||(numEinfach(n.a)&&n.a.v.d===1)?a:'('+a+')');
+      if(n.n==='exp')return 'e^('+a+')';
+      if(n.n==='log'){const b=n.basis;const bs=b.t==='num'&&b.v.d===1?String(b.v.n):'('+txt(b)+')';return (bs==='10'?'lg':'log_'+bs)+'('+a+')'}
+      return n.n+'('+a+')'}
+}return '?'}
+function einfachVar(n){return n.t==='var'||n.t==='konst'||(n.t==='pow'&&(n.b.t==='var'||n.b.t==='konst')&&n.e.t==='num'&&n.e.v.d===1&&n.e.v.n>=0)}
+
+// ---------- Normalform als Text ----------
+function expoTxt(e){if(Fz.eq(e,EINS))return '';if(Fz.ganz(e)&&e.n>0)return hochZahl(e.n);return '^('+zahlStr(e)+')'}
+function atomTxt(k,e){
+  if(k==='k:pi')return 'π'+expoTxt(e);
+  if(k==='k:e')return 'e'+(Fz.eq(e,EINS)?'':'^('+zahlStr(e)+')');
+  const A=ATOME[k];
+  if(A.art==='v')return A.n+expoTxt(e);
+  if(A.art==='w'){const s=sumText(A.s);if(Fz.eq(e,F(1,2)))return '√('+s+')';return '('+s+')'+(Fz.eq(e,EINS)?'':Fz.ganz(e)&&e.n>0?hochZahl(e.n):'^('+zahlStr(e)+')')}
+  let s;
+  if(A.art==='pw'){const bt=exaktText(A.b),et=exaktText(A.e);s=(/^[0-9]+$/.test(bt)?bt:'('+bt+')')+'^'+(/^[a-z]$/.test(et)?et:'('+et+')')}
+  else if(A.n==='exp')s='e^('+exaktText(A.r)+')';
+  else if(A.n==='log'){const bt=exaktText(A.basis);s=(bt==='10'?'lg':'log_'+(/^[0-9]+$/.test(bt)?bt:'('+bt+')'))+'('+exaktText(A.r)+')'}
+  else s=A.n+'('+exaktText(A.r)+')';
+  if(Fz.eq(e,EINS))return s;return '('+s+')'+(Fz.ganz(e)&&e.n>0?hochZahl(e.n):'^('+zahlStr(e)+')')}
+function atomRang(k){return k==='k:pi'?0:k==='k:e'?1:k.startsWith('v:')?2:3}
+function monoText(m){// ohne e-Faktor; Vorzeichen inklusive
+  const ks=Object.keys(m.f).sort((a,b)=>atomRang(a)-atomRang(b)||(a<b?-1:1));
+  const neg=m.c.n<0,c=F(Math.abs(m.c.n),m.c.d);
+  let s='';let vor='';
+  if(!ks.length)s=zahlStr(c);else{if(!Fz.eq(c,EINS))s=zahlStr(c);
+    ks.forEach(k=>{const t=atomTxt(k,m.f[k]);const opak=k.startsWith('§');
+      if(s&&(opak||vor==='opak')&&vor!=='zahl'&&vor!=='')s+='·';
+      if(s&&/^[0-9]/.test(t))s+='·';
+      s+=t;vor=opak?'opak':'atom'});
+    if(!Fz.eq(c,EINS)&&!ks.length)vor='zahl'}
+  return (neg?'−':'')+s}
+function grad(m,v){const e=m.f['v:'+v];return e?e.n/e.d:0}
+function polyOrdnung(a,b){const gx=grad(b,'x')-grad(a,'x');if(gx)return gx;
+  const ga=Object.keys(a.f).filter(k=>k.startsWith('v:')).reduce((s,k)=>s+a.f[k].n/a.f[k].d,0),gb=Object.keys(b.f).filter(k=>k.startsWith('v:')).reduce((s,k)=>s+b.f[k].n/b.f[k].d,0);
+  if(gb!==ga)return gb-ga;const ka=mSchl(a),kb=mSchl(b);return ka<kb?-1:ka>kb?1:0}
+function verbinde(teile){return teile.map((t,i)=>i===0?t:t.startsWith('−')?' − '+t.slice(1):' + '+t).join('')}
+function polyText(ms){return ms.slice().sort(polyOrdnung).map(monoText)}
+function sumText(s){if(!s.length)return '0';
+  const gruppen=new Map();
+  for(const m of s){const k=m.x?sSchl(m.x):'';if(!gruppen.has(k))gruppen.set(k,{x:m.x,ms:[]});gruppen.get(k).ms.push(m)}
+  const teile=[];
+  const keys=[...gruppen.keys()].sort((a,b)=>(a===''?1:0)-(b===''?1:0)||(a<b?-1:1));
+  for(const k of keys){const g=gruppen.get(k);
+    if(!g.x){teile.push(...polyText(g.ms));continue}
+    let ms=g.ms.map(m=>({c:m.c,f:m.f,x:null}));let ex=g.x;
+    const ce=ms.map(m=>m.f['k:e']?zahlStr(m.f['k:e']):'0');
+    if(ce.every(c=>c===ce[0])&&ce[0]!=='0'){const c=ms[0].f['k:e'];ex=sAdd(ex,sKonst(c));ms=ms.map(m=>{const f=Object.assign({},m.f);delete f['k:e'];return {c:m.c,f,x:null}})}
+    const et=sumText(ex);const eTxt='e^'+(/^[a-z]$/.test(et)?et:'('+et+')');
+    if(ms.length===1){const m=ms[0];const nur=!Object.keys(m.f).length;
+      if(nur){const neg=m.c.n<0,c=F(Math.abs(m.c.n),m.c.d);teile.push((neg?'−':'')+(Fz.eq(c,EINS)?'':zahlStr(c))+eTxt)}
+      else teile.push(monoText(m)+'·'+eTxt)}
+    else teile.push('('+verbinde(polyText(ms))+')·'+eTxt)}
+  return verbinde(teile)}
+function exaktText(r){const n=sumText(r.N);if(istEins(r.D))return n;
+  const d=sumText(r.D);const nk=r.N.length>1||(r.N.length===1&&r.N[0].x)?'('+n+')':n;return nk+'/('+d+')'}
+
+/* ===================== Rechenkern Teil 3: Ableiten ===================== */
+var mk={
+  num:v=>numKn(typeof v==='number'?F(v):v),
+  neg:e=>e.t==='num'?mk.num(Fz.neg(e.v)):e.t==='neg'?e.e:{t:'neg',e},
+  add(...ts){const terms=[];for(const t of ts){if(t.e.t==='num'&&Fz.null(t.e.v))continue;terms.push(t)}
+    if(!terms.length)return mk.num(0);if(terms.length===1)return terms[0].s<0?mk.neg(terms[0].e):terms[0].e;return {t:'add',terms}},
+  mul(...fs){const f=[];let c=F(1);
+    for(const x of fs){if(x.t==='num'){c=Fz.mul(c,x.v);continue}if(x.t==='neg'){c=Fz.neg(c);if(x.e.t==='num')c=Fz.mul(c,x.e.v);else f.push(x.e);continue}
+      if(x.t==='mul')f.push(...x.f);else f.push(x)}
+    if(Fz.null(c))return mk.num(0);
+    let r;if(!f.length)return mk.num(c);
+    if(Fz.eq(c,F(1)))r=f.length===1?f[0]:{t:'mul',f,dots:f.map(()=>false)};
+    else if(Fz.eq(c,F(-1)))return mk.neg(f.length===1?f[0]:{t:'mul',f,dots:f.map(()=>false)});
+    else if(c.n<0)return mk.neg(mk.mul(mk.num(Fz.neg(c)),...f));
+    else r={t:'mul',f:[mk.num(c)].concat(f),dots:[false].concat(f.map(()=>false))};
+    return r},
+  div:(a,b)=>b.t==='num'&&Fz.eq(b.v,F(1))?a:{t:'div',a,b},
+  pow:(b,e)=>e.t==='num'&&Fz.eq(e.v,F(1))?b:e.t==='num'&&Fz.null(e.v)?mk.num(1):{t:'pow',b,e},
+  fn:(n,a,basis)=>basis?{t:'fn',n,a,basis}:{t:'fn',n,a}
+};
+function konstNach(n,v){return !haengtAb(n,v)}
+function ableiten(n,v){
+  if(n.t==='call')return ableiten(aufloesen(n),v);
+  if(konstNach(n,v))return mk.num(0);
+  switch(n.t){
+    case 'var':return mk.num(1);
+    case 'neg':return mk.neg(ableiten(n.e,v));
+    case 'add':return mk.add(...n.terms.map(t=>({s:t.s,e:ableiten(t.e,v)})));
+    case 'mul':{const ts=[];n.f.forEach((f,i)=>{if(konstNach(f,v))return;const d=ableiten(f,v);
+        ts.push({s:1,e:mk.mul(...n.f.map((g,j)=>j===i?d:g))})});return mk.add(...ts)}
+    case 'div':{if(konstNach(n.b,v))return mk.div(ableiten(n.a,v),n.b);
+      const da=ableiten(n.a,v),db=ableiten(n.b,v);
+      return mk.div(mk.add({s:1,e:mk.mul(da,n.b)},{s:-1,e:mk.mul(n.a,db)}),mk.pow(n.b,mk.num(2)))}
+    case 'pow':{const b=n.b,e=n.e;
+      if(konstNach(e,v)){const db=ableiten(b,v);
+        const e1=e.t==='num'?mk.num(Fz.sub(e.v,F(1))):e.t==='neg'&&e.e.t==='num'?mk.num(Fz.sub(Fz.neg(e.e.v),F(1))):mk.add({s:1,e},{s:-1,e:mk.num(1)});
+        const ef=e.t==='neg'&&e.e.t==='num'?mk.num(Fz.neg(e.e.v)):e;
+        return mk.mul(ef,mk.pow(b,e1),db)}
+      const de=ableiten(e,v);
+      if(b.t==='konst'&&b.n==='e')return mk.mul(de,n);
+      if(konstNach(b,v))return mk.mul(de,mk.fn('ln',b),n);
+      const db=ableiten(b,v);
+      return mk.mul(n,mk.add({s:1,e:mk.mul(de,mk.fn('ln',b))},{s:1,e:mk.div(mk.mul(e,db),b)}))}
+    case 'fn':{const a=n.a,da=ableiten(a,v);switch(n.n){
+      case 'sin':return mk.mul(da,mk.fn('cos',a));
+      case 'cos':return mk.neg(mk.mul(da,mk.fn('sin',a)));
+      case 'tan':return mk.div(da,mk.pow(mk.fn('cos',a),mk.num(2)));
+      case 'exp':return mk.mul(da,n);
+      case 'ln':return mk.div(da,a);
+      case 'sqrt':return mk.div(da,mk.mul(mk.num(2),n));
+      case 'log':return mk.div(da,mk.mul(a,mk.fn('ln',n.basis)))}}
+  }
+  throw fehler('Diese Funktion kann ich nicht ableiten.');
+}
+function ableitungText(n,v){const d=ableiten(n,v||'x');try{return exaktText(exakt(d))}catch(e){return txt(d)}}
+
+/* ===================== Gleichungen: Zeilenarten, Lösungsmengen, Mengen-Eingabe ===================== */
+// ---------- Zeilen lesen ----------
+function liesZeile(s){
+  s=String(s).replace(/′/g,"'").replace(/[−–—]/g,'-').trim();
+  if(!s)throw fehler('Die Zeile ist leer.');
+  let m=s.match(/^([a-zA-Z])('*)\s*\(\s*([a-z])\s*\)\s*=(.*)$/);
+  if(m){if(!m[4].trim())throw fehler('Rechts vom Gleichheitszeichen fehlt der Term.');
+    if(m[4].includes('='))throw fehler('In einer Zeile darf nur ein Gleichheitszeichen stehen.');
+    return {art:'funktion',name:m[1],strich:m[2].length,var:m[3],baum:lies(m[4])}}
+  m=s.match(/^([a-zA-Z])('*)\s*\(([^)]+)\)\s*=(.*)$/);
+  if(m&&!/[a-z]/i.test(m[3].replace(/pi|π|e/g,''))){
+    if(m[4].includes('='))throw fehler('In einer Zeile darf nur ein Gleichheitszeichen stehen.');
+    return {art:'wert',name:m[1],strich:m[2].length,stelle:lies(m[3]),baum:lies(m[4])}}
+  if(/^L\s*=/.test(s)||/^[{∅]/.test(s))return Object.assign({art:'menge'},liesMenge(s));
+  const teile=s.split(/\s*(?:\boder\b|∨|;)\s*/i).filter(x=>x.trim());
+  const gl=teile.map(t=>{const z=t.split('=');
+    if(z.length<2)throw fehler('In der Zeile fehlt das Gleichheitszeichen.');
+    if(z.length>2)throw fehler('In einer Gleichung darf nur ein Gleichheitszeichen stehen – schreiben Sie jeden Schritt in eine neue Zeile.');
+    let l=lies(z[0]);const r=lies(z[1]);
+    if(l.t==='var'&&/^[a-z][₀-₉]+$/.test(l.n))l={t:'var',n:l.n[0]};
+    return {l,r}});
+  return {art:'gleichung',gl};
+}
+function glTerm(g){return mk.add({s:1,e:g.l},{s:-1,e:g.r})}
+
+// ---------- Zahlen als Text ----------
+var PI_NENNER=[1,2,3,4,6,8,12,18,24,36];
+function zahlText(w){
+  if(!isFinite(w))return '?';
+  const sg=w<0?'−':'',a=Math.abs(w);const eps=1e-9*Math.max(1,a);
+  if(Math.abs(a-Math.round(a))<eps)return Math.round(a)===0?'0':sg+Math.round(a);
+  for(let d=2;d<=24;d++){const n=Math.round(a*d);if(n&&Math.abs(a*d-n)<eps*d&&ggT(n,d)===1)return sg+n+'/'+d}
+  for(const d of PI_NENNER){const k=Math.round(a*d/Math.PI);if(k&&Math.abs(a*d/Math.PI-k)<eps*d){const g=ggT(k,d);const kk=k/g,dd=d/g;return sg+(kk===1?'':kk)+'π'+(dd===1?'':'/'+dd)}}
+  for(let k=1;k<=4;k++)if(Math.abs(a-Math.pow(Math.E,k))<eps)return sg+'e'+(k>1?hochZahl(k):'');
+  for(let r=2;r<=50;r++){if(Fz.wurzel(F(r),2))continue;let qf=false;for(let p=2;p*p<=r;p++)if(r%(p*p)===0)qf=true;if(qf)continue;
+    const q=a/Math.sqrt(r);for(let d=1;d<=12;d++){const n=Math.round(q*d);if(n&&Math.abs(q*d-n)<eps*d){const g=ggT(n,d);const qs=n/g===1&&d/g===1?'':zahlStr(F(n/g,d/g));return sg+qs+'√'+r}}}
+  for(let q=2;q<=30;q++)if(Math.abs(a-Math.log(q))<eps)return sg+'ln('+q+')';
+  return '≈ '+sg+String(Math.round(a*1e4)/1e4).replace('.',',');
+}
+function zahlExakt(w){return !zahlText(w).startsWith('≈')}
+
+// ---------- numerische Nullstellensuche ----------
+function nullstellenNum(fn,a,b){
+  const N=6000,h=(b-a)/N,xs=[],ys=[];
+  for(let i=0;i<=N;i++){const x=a+i*h;xs.push(x);ys.push(fn(x))}
+  const out=[];const skala=Math.max(1,...ys.filter(isFinite).map(Math.abs).slice(0,1));
+  const tol=x=>{const y=fn(x);return isFinite(y)&&Math.abs(y)<1e-8*Math.max(1,Math.abs(x))};
+  const neu=x=>{if(!out.some(y=>Math.abs(y-x)<1e-6))out.push(x)};
+  if(isFinite(ys[0])&&Math.abs(ys[0])<1e-10)neu(a);
+  if(isFinite(ys[N])&&Math.abs(ys[N])<1e-10)neu(b);
+  for(let i=0;i<N;i++){const y0=ys[i],y1=ys[i+1];if(!isFinite(y0)||!isFinite(y1))continue;
+    if(y0===0){neu(xs[i]);continue}
+    if(y0*y1<0){let l=xs[i],r=xs[i+1],fl=y0;for(let k=0;k<90;k++){const m=(l+r)/2,fm=fn(m);if(!isFinite(fm))break;if(fm===0){l=r=m;break}if(fl*fm<0)r=m;else{l=m;fl=fm}}
+      const x=(l+r)/2;if(tol(x))neu(x)}}
+  for(let i=1;i<N;i++){const y0=Math.abs(ys[i-1]),y1=Math.abs(ys[i]),y2=Math.abs(ys[i+1]);
+    if(!(isFinite(y0)&&isFinite(y1)&&isFinite(y2)))continue;
+    if(y1<=y0&&y1<=y2&&y1<1e-2*Math.max(1,skala)&&ys[i-1]*ys[i+1]>0){let l=xs[i-1],r=xs[i+1];
+      for(let k=0;k<200;k++){const m1=l+(r-l)/3,m2=r-(r-l)/3;if(Math.abs(fn(m1))<Math.abs(fn(m2)))r=m2;else l=m1}
+      const x=(l+r)/2;if(isFinite(fn(x))&&Math.abs(fn(x))<1e-10)neu(x)}}
+  return out.sort((p,q)=>p-q).map(x=>{// auf „schöne“ Werte einrasten
+    const t=zahlText(x);if(t.startsWith('≈'))return x;const w=wert(lies(t.replace(/ /g,'')),{});return isFinite(w)&&Math.abs(w-x)<1e-6&&tol(w)?w:x});
+}
+
+// ---------- exakte Lösung von Polynomgleichungen ----------
+function teiler(n){n=Math.abs(n);const r=[];for(let i=1;i*i<=n;i++)if(n%i===0){r.push(i);if(i*i!==n)r.push(n/i)}return r}
+function polyWert(k,x){let s=F(0);for(let i=k.length-1;i>=0;i--)s=Fz.add(Fz.mul(s,x),k[i]);return s}
+function polyDiv(k,x){// durch (X − x), k[i] = Koeffizient von X^i
+  const n=k.length-1,q=new Array(n);let r=k[n];for(let i=n-1;i>=0;i--){q[i]=r;r=Fz.add(Fz.mul(r,x),k[i])}return q}
+function quadratWurzelText(p,q,r){// p + q√r als Text (q≠0, r quadratfrei>1)
+  const qa=F(Math.abs(q.n),q.d);const qs=(Fz.eq(qa,EINS)?'':zahlStr(qa))+'√'+r;
+  if(Fz.null(p))return (q.n<0?'−':'')+qs;return zahlStr(p)+(q.n<0?' − ':' + ')+qs}
+function quadratfrei(n){let s=1,r=n;for(let p=2;p*p<=r;p++)while(r%(p*p)===0){r/=p*p;s*=p}return {s,r}}
+function loesePoly(k){// k: Array von Brüchen (Index = Grad). Ergebnis {loes:[{w,text}], exakt}
+  k=k.slice();while(k.length&&Fz.null(k[k.length-1]))k.pop();
+  const loes=[];let exakt=true;
+  if(k.length<=1)return {loes,exakt,alle:k.length===0};
+  while(k.length>1&&Fz.null(k[0])){k.shift();loes.push({w:0,text:'0'})}
+  // ganzzahlig machen
+  let L=1;for(const c of k)L=kgV(L,c.d);k=k.map(c=>Fz.mul(c,F(L)));
+  const rationale=()=>{if(k.length<=1)return false;const a0=k[0].n,an=k[k.length-1].n;if(Math.abs(a0)>1e6||Math.abs(an)>1e6)return false;
+    for(const p of teiler(a0))for(const q of teiler(an))for(const s of [1,-1]){const x=F(s*p,q);
+      if(Fz.null(polyWert(k,x))){k=polyDiv(k,x);loes.push({w:Fz.wert(x),text:zahlStr(x)});return true}}return false};
+  try{while(rationale()){}}catch(e){if(!e.ueberlauf)throw e;exakt=false}
+  const g=k.length-1;
+  if(g===2&&exakt){const [c,b,a]=k;const D=Fz.sub(Fz.mul(b,b),Fz.mul(F(4),Fz.mul(a,c)));
+    if(D.n>=0){const Di=D.n*D.d;const {s,r}=quadratfrei(Di);// √D = s√r / D.d
+      const p=Fz.div(Fz.neg(b),Fz.mul(F(2),a)),q=Fz.div(F(s,D.d),Fz.mul(F(2),a));
+      if(r===1){for(const sg of [-1,1]){const x=Fz.add(p,Fz.mul(F(sg),q));loes.push({w:Fz.wert(x),text:zahlStr(x)})}}
+      else for(const sg of [-1,1]){const qq=Fz.mul(F(sg),q);loes.push({w:Fz.wert(p)+Fz.wert(qq)*Math.sqrt(r),text:quadratWurzelText(p,qq,r)})}}}
+  else if(g>=1){// biquadratisch o. ä. oder numerisch
+    const kw=k.map(Fz.wert),fn=x=>kw.reduceRight((s,c)=>s*x+c,0);
+    const B=1+Math.max(...kw.slice(0,-1).map(c=>Math.abs(c/kw[g])));
+    for(const x of nullstellenNum(fn,-B-1,B+1))loes.push({w:x,text:zahlText(x)});
+    if(g>2||!exakt)exakt=loes.every(l=>zahlExakt(l.w));}
+  return {loes,exakt};
+}
+
+// ---------- Lösungsmenge ----------
+function sortiereLoes(ls){const r=[];ls.sort((a,b)=>a.w-b.w);for(const l of ls)if(!r.some(x=>Math.abs(x.w-l.w)<1e-9*Math.max(1,Math.abs(l.w))))r.push(l);return r}
+function loeseExakt(d,v){// null = nicht exakt lösbar
+  let Rr;try{Rr=exakt(d)}catch(e){return null}
+  if(opak(Rr))return null;
+  const N=Rr.N;if(!N.length)return {alle:true,loes:[],exakt:true};
+  for(const m of N)for(const k in m.f)if(k!=='v:'+v&&k!=='k:e')return null;
+  const ek=m=>m.x?sSchl(m.x):'';
+  const gruppen=[...new Set(N.map(ek))];
+  let P=N;
+  if(gruppen.length===1&&gruppen[0]!==''){// gemeinsamer e-Faktor ≠ 0
+    const ce=N.map(m=>m.f['k:e']?zahlStr(m.f['k:e']):'');if(!ce.every(c=>c===ce[0]))return null;
+    P=N.map(m=>{const f=Object.assign({},m.f);delete f['k:e'];return {c:m.c,f,x:null}})}
+  else if(gruppen.length===2&&gruppen.includes('')){// a·e^(P) + b = 0
+    const mit=N.filter(m=>m.x),ohne=N.filter(m=>!m.x);
+    if(mit.length!==1||ohne.some(m=>Object.keys(m.f).length))return null;
+    const m=mit[0];if(Object.keys(m.f).some(k=>k!=='k:e'))return null;
+    const b=ohne.reduce((s,m)=>Fz.add(s,m.c),F(0));const q=Fz.div(Fz.neg(b),m.c);
+    if(q.n<=0)return {loes:[],exakt:true};
+    // Exponent linear: k·x + c0
+    let kx=null,c0=m.f['k:e']||F(0);
+    for(const t of m.x){const ks=Object.keys(t.f);if(!ks.length&&!t.x)c0=Fz.add(c0,t.c);else if(ks.length===1&&ks[0]==='v:'+v&&Fz.eq(t.f[ks[0]],EINS)&&!t.x)kx=t.c;else return null}
+    if(!kx)return null;
+    const w=(Math.log(Fz.wert(q))-Fz.wert(c0))/Fz.wert(kx);
+    let text;if(Fz.eq(q,EINS))text=zahlStr(Fz.div(Fz.neg(c0),kx));
+    else{let z='ln('+zahlStr(q)+')';const mitC=!Fz.null(c0);if(mitC)z+=(c0.n<0?' + ':' − ')+zahlStr(F(Math.abs(c0.n),c0.d));
+      if(Fz.eq(kx,EINS))text=z;else if(Fz.eq(kx,F(-1)))text=mitC?'−('+z+')':'−'+z;
+      else{const nk=kx.n<0?'−':'';const ka=F(Math.abs(kx.n),kx.d);const zz=mitC?'('+z+')':z;text=nk+zz+'/'+(ka.d===1?ka.n:'('+zahlStr(ka)+')')}}
+    return {loes:[{w,text}],exakt:true}}
+  else if(gruppen.length>1)return null;
+  // Polynom (evtl. Laurent, evtl. gebrochene Exponenten)
+  let Lnen=1,min=Infinity;
+  for(const m of P){const e=m.f['v:'+v]||F(0);Lnen=kgV(Lnen,e.d)}
+  const grade=P.map(m=>{const e=m.f['v:'+v]||F(0);return Fz.wert(Fz.mul(e,F(Lnen)))});
+  min=Math.min(...grade);const max=Math.max(...grade)-min;if(max>40)return null;
+  const k=new Array(max+1).fill(null).map(()=>F(0));
+  P.forEach((m,i)=>{const g=grade[i]-min;k[g]=Fz.add(k[g],m.c)});
+  const r=loesePoly(k);if(r.alle)return {alle:true,loes:[],exakt:true};
+  let loes=r.loes;if(min>0)loes=loes.concat([{w:0,text:'0'}]);
+  if(Lnen>1)loes=loes.filter(l=>l.w>=0).map(l=>{const w=Math.pow(l.w,Lnen);const m=l.text.match(/^(\d+)(?:\/(\d+))?$/);
+    return {w,text:m?zahlStr(Fz.pow(F(parseInt(m[1],10),parseInt(m[2]||'1',10)),Lnen)):zahlText(w)}});
+  return {loes,exakt:r.exakt&&loes.every(l=>!l.text.startsWith('≈'))};
+}
+function loesungsmenge(gl,v,opt){opt=opt||{};v=v||'x';
+  let alle=[],exakt=true;
+  for(const g of gl){const d=glTerm(g);
+    for(const x of variablen(d))if(x!==v)throw fehler('In der Gleichung kommt außer '+v+' noch '+x+' vor.');
+    const fn=x=>{const e={};e[v]=x;const l=wert(g.l,e),r=wert(g.r,e);return isFinite(l)&&isFinite(r)?l-r:NaN};
+    let r=loeseExakt(d,v);
+    if(r&&r.alle){exakt=false;alle.push({w:NaN,text:'alle'});continue}
+    const ber=opt.bereich;
+    if(r&&ber)r.loes=r.loes.filter(l=>l.w>=ber[0]-1e-12&&l.w<=ber[1]+1e-12);
+    if(!r){const trig=/§(sin|cos|tan)/.test((()=>{try{return rSchl(exakt(d))}catch(e){return ''}})());
+      const b=ber||(trig?[0,2*Math.PI]:[-10,10]);
+      r={loes:nullstellenNum(fn,b[0],b[1]).map(w=>({w,text:zahlText(w)})),exakt:false,bereich:b}}
+    // Probe im Original (Definitionsbereich)
+    r.loes=r.loes.filter(l=>{const y=fn(l.w);return isFinite(y)&&Math.abs(y)<1e-7*Math.max(1,Math.abs(wert(g.l,{[v]:l.w})))});
+    if(!r.exakt)exakt=false;alle=alle.concat(r.loes)}
+  const ls=sortiereLoes(alle.filter(l=>isFinite(l.w)));
+  return {werte:ls.map(l=>l.w),texte:ls.map(l=>l.text),exakt,alleX:alle.some(l=>l.text==='alle')};
+}
+
+// ---------- Eingabe einer Lösungsmenge ----------
+function liesMenge(s){s=String(s).trim().replace(/^L\s*=\s*/,'').trim();
+  if(s==='∅'||s==='{}'||/^\{\s*\}$/.test(s))return {werte:[],elemente:[]};
+  if(!/^\{.*\}$/.test(s))throw fehler('Schreiben Sie die Lösungsmenge in geschweifte Klammern, z. B. L = {1; 2}.');
+  const innen=s.slice(1,-1).trim();
+  if(innen.includes('∅'))throw fehler('Die leere Menge schreibt man L = { } oder L = ∅ – nicht {∅}.');
+  if(!innen.includes(';')&&/,\s/.test(innen))throw fehler('Trennen Sie die Elemente mit Semikolon „;“ – das Komma ist das Dezimalkomma.');
+  const elemente=innen.split(';').map(x=>x.trim()).filter(x=>x).map(x=>{const b=lies(x);
+    if(variablen(b).size)throw fehler('In der Lösungsmenge stehen Zahlen, keine Variable.');
+    const w=wert(b,{});if(!isFinite(w))throw fehler('„'+x+'“ ist keine Zahl.');return {baum:b,wert:w,dezimal:/[0-9][,.][0-9]/.test(x)}});
+  const ws=[];for(const w of elemente.map(e=>e.wert).sort((a,b)=>a-b))if(!ws.some(x=>nahGleich(x,w)))ws.push(w);
+  return {werte:ws,elemente};
+}
+function mengeGleich(a,b){const u=x=>{const r=[];for(const w of x.slice().sort((p,q)=>p-q))if(!r.some(y=>nahGleich(y,w)))r.push(w);return r};
+  const A=u(a),B=u(b);return A.length===B.length&&A.every((x,i)=>nahGleich(x,B[i]))}
+function differenz(a,b){return a.filter(x=>!b.some(y=>nahGleich(x,y)))}
+function gleichwertigGl(gl1,gl2,v,opt){const a=loesungsmenge(gl1,v,opt).werte,b=loesungsmenge(gl2,v,opt).werte;
+  return {gleich:mengeGleich(a,b),fehlend:differenz(a,b),zusaetzlich:differenz(b,a)}}
+
+// ---------- Substitution z = x^k ----------
+function substitutionsMenge(gl,v,k){if(gl.length!==1)return null;let Rr;try{Rr=exakt(glTerm(gl[0]))}catch(e){return null}
+  if(opak(Rr)||!istEins(Rr.D))return null;const ko=[];
+  for(const m of Rr.N){const ks=Object.keys(m.f);if(m.x||ks.some(x=>x!=='v:'+v))return null;const e=m.f['v:'+v]||F(0);
+    if(!Fz.ganz(e)||e.n<0||e.n%k!==0||e.n/k>2)return null;const g=e.n/k;while(ko.length<=g)ko.push(F(0));ko[g]=Fz.add(ko[g],m.c)}
+  if(ko.length<3)return null;const r=loesePoly(ko);const ls=sortiereLoes(r.loes);return {werte:ls.map(l=>l.w),texte:ls.map(l=>l.text)}}
+
+/* ===================== Diagnose: Fehlvorstellungen erkennen ===================== */
+// Prinzip: Die Fehlvorstellung wird als „falsche Regel“ nachgebaut. Stimmt die Eingabe mit dem Ergebnis
+// der falschen Regel überein (und nicht mit dem richtigen), ist die Fehlvorstellung erkannt.
+
+// ---------- Ableiten mit genau einer falschen Regel ----------
+var FV_ABLEITUNG=['expoNichtVerringert','konstBleibt','negExpo','imNenner','produktGliedweise','innereFehlt','innereFehltX','expoAlsPotenz','expoAbgeleitet','trigVorzeichen','wurzelHalb','wurzelOhne2','faktorWeg'];
+var FV_TAG={innereFehltX:'innereFehlt',wurzelHalb:'wurzel',wurzelOhne2:'wurzel'};
+function ableitenFV(n,v,fv){
+  const A=x=>ableitenFV(x,v,fv);
+  if(n.t==='call')return A(aufloesen(n));
+  if(!haengtAb(n,v))return fv==='konstBleibt'?n:mk.num(0);
+  const innen=(d,a)=>fv==='innereFehlt'||fv==='innereFehltX'?mk.num(1):d;   // innere Ableitung
+  const arg=a=>fv==='innereFehltX'?{t:'var',n:v}:a;
+  switch(n.t){
+    case 'var':return mk.num(1);
+    case 'neg':return mk.neg(A(n.e));
+    case 'add':return mk.add(...n.terms.map(t=>({s:t.s,e:A(t.e)})));
+    case 'mul':{
+      const var_=n.f.filter(f=>haengtAb(f,v)),konst=n.f.filter(f=>!haengtAb(f,v));
+      if(fv==='produktGliedweise'&&var_.length>=2)return mk.mul(...konst,...var_.map(f=>ableiten(f,v)));
+      if(fv==='faktorWeg'&&konst.length&&var_.length)return var_.length===1?A(var_[0]):A({t:'mul',f:var_,dots:var_.map(()=>false)});
+      const ts=[];n.f.forEach((f,i)=>{if(!haengtAb(f,v))return;const d=A(f);ts.push({s:1,e:mk.mul(...n.f.map((g,j)=>j===i?d:g))})});return mk.add(...ts)}
+    case 'div':{if(!haengtAb(n.b,v))return mk.div(A(n.a),n.b);
+      if(fv==='imNenner'&&!haengtAb(n.a,v))return mk.div(n.a,A(n.b));
+      const da=A(n.a),db=A(n.b);return mk.div(mk.add({s:1,e:mk.mul(da,n.b)},{s:-1,e:mk.mul(n.a,db)}),mk.pow(n.b,mk.num(2)))}
+    case 'pow':{const b=n.b,e=n.e;
+      if(!haengtAb(e,v)){const db=innen(ableiten(b,v));const ew=wert(e,{});
+        let e1=mk.add({s:1,e},{s:-1,e:mk.num(1)});
+        if(fv==='expoNichtVerringert')e1=e;
+        if(fv==='negExpo'&&ew<0)e1=mk.add({s:1,e},{s:1,e:mk.num(1)});
+        return mk.mul(e,mk.pow(arg(b),e1),db)}
+      if(b.t==='konst'&&b.n==='e'){
+        if(fv==='expoAlsPotenz')return mk.mul(e,n);
+        if(fv==='expoAbgeleitet')return mk.pow(b,ableiten(e,v));
+        return mk.mul(innen(ableiten(e,v)),mk.pow(b,arg(e)))}
+      return ableiten(n,v)}
+    case 'fn':{const a=n.a,da=innen(ableiten(a,v)),x=arg(a);switch(n.n){
+      case 'sin':return mk.mul(da,mk.fn('cos',x));
+      case 'cos':return fv==='trigVorzeichen'?mk.mul(da,mk.fn('sin',x)):mk.neg(mk.mul(da,mk.fn('sin',x)));
+      case 'exp':
+        if(fv==='expoAlsPotenz')return mk.mul(a,n);
+        if(fv==='expoAbgeleitet')return mk.fn('exp',ableiten(a,v));
+        return mk.mul(da,mk.fn('exp',x));
+      case 'ln':return mk.div(da,x);
+      case 'sqrt':
+        if(fv==='wurzelHalb')return mk.mul(da,mk.div(mk.fn('sqrt',x),mk.num(2)));
+        if(fv==='wurzelOhne2')return mk.mul(da,mk.div(mk.num(1),mk.fn('sqrt',x)));
+        return mk.div(da,mk.mul(mk.num(2),mk.fn('sqrt',x)));
+      default:return ableiten(n,v)}}
+  }
+  return ableiten(n,v);
+}
+function diagnoseAbleitung(f,s,v){v=v||'x';
+  const richtig=ableiten(f,v);if(gleich(richtig,s).gleich)return null;
+  const tags=[];
+  for(const fv of FV_ABLEITUNG){let d;try{d=ableitenFV(f,v,fv)}catch(e){continue}
+    if(gleich(d,richtig).gleich)continue;                      // falsche Regel wirkt hier nicht
+    if(gleich(d,s).gleich){const t=FV_TAG[fv]||fv;if(!tags.includes(t))tags.push(t)}}
+  return tags.length?tags:null;
+}
+
+// ---------- Lösungsmengen ----------
+function teilmenge(a,b){return a.every(x=>b.some(y=>nahGleich(x,y)))}
+function diagnoseMenge(s,k,opt){opt=opt||{};
+  const fehlend=differenz(k,s),zusaetzlich=differenz(s,k);
+  if(mengeGleich(s,k))return {gleich:true,tags:[],fehlend,zusaetzlich};
+  const tags=[];const tag=t=>{if(!tags.includes(t))tags.push(t)};
+  for(const va of opt.varianten||[])if(mengeGleich(s,va.werte))tag(va.tag);
+  if(!tags.length){
+    if(s.length&&mengeGleich(s,k.map(x=>x*180/Math.PI)))tag('gradmass');
+    else if(s.length===k.length&&s.slice().sort((a,b)=>a-b).every((x,i)=>{const y=k.slice().sort((a,b)=>a-b)[i];return Math.abs(x-y)<=0.006*Math.max(1,Math.abs(y))}))tag('gerundet');
+    else if(k.some(x=>x===0)&&mengeGleich(s,k.filter(x=>x!==0)))tag('nullVerloren');
+    else if(k.some(x=>x<0&&k.some(y=>nahGleich(y,-x)))&&mengeGleich(s,k.filter(x=>x>0)))tag('nurPositiv');
+    else if(s.length&&teilmenge(s,k))tag('loesungFehlt');
+    else if(teilmenge(k,s))tag('zuViel');}
+  return {gleich:false,tags,fehlend,zusaetzlich};
+}
+
+// ---------- Satz vom Nullprodukt bei „Produkt = c ≠ 0“ ----------
+function nullproduktFalsch(A,gl){
+  const c=wert(A.r,{});if(!isFinite(c)||c===0||variablen(A.r).size)return false;
+  if(A.l.t!=='mul')return false;const fak=A.l.f.filter(f=>variablen(f).size);
+  if(fak.length<2||gl.length!==fak.length)return false;
+  return gl.every(g=>gleich(g.r,A.r).gleich&&fak.some(f=>gleich(f,g.l).gleich));
+}
+
+// ---------- Umformungszeilen ----------
+function abbilden(n,fn){// fn auf alle Knoten anwenden (von innen nach außen)
+  let r;switch(n.t){
+    case 'neg':r=Object.assign({},n,{e:abbilden(n.e,fn)});break;
+    case 'add':r=Object.assign({},n,{terms:n.terms.map(t=>({s:t.s,e:abbilden(t.e,fn)}))});break;
+    case 'mul':r=Object.assign({},n,{f:n.f.map(f=>abbilden(f,fn))});break;
+    case 'div':r=Object.assign({},n,{a:abbilden(n.a,fn),b:abbilden(n.b,fn)});break;
+    case 'pow':r=Object.assign({},n,{b:abbilden(n.b,fn),e:abbilden(n.e,fn)});break;
+    case 'fn':r=Object.assign({},n,{a:abbilden(n.a,fn)});break;
+    default:r=n}
+  return fn(r)}
+function plusTerm(t){return t.s<0?mk.neg(t.e):t.e}
+var FV_UMFORMUNG={
+  binom:[a=>abbilden(a,n=>{if(n.t==='pow'&&n.b.t==='add'&&n.e.t==='num'&&n.e.v.d===1&&n.e.v.n>=2)
+      return {t:'add',terms:n.b.terms.map(t=>({s:t.s<0&&n.e.v.n%2===1?-1:1,e:mk.pow(t.e,n.e)}))};return n})],
+  distributiv:[a=>abbilden(a,n=>{if(n.t!=='mul')return n;const i=n.f.findIndex(f=>f.t==='add');if(i<0)return n;
+      const rest=n.f.filter((_,j)=>j!==i);const s=n.f[i];
+      return {t:'add',terms:s.terms.map((t,k)=>({s:t.s,e:k===0?mk.mul(...rest,t.e):t.e}))}})],
+  kuerzenEinSummand:[0,1,2,3].map(idx=>a=>abbilden(a,n=>{if(n.t!=='div'||n.a.t!=='add'||!variablen(n.b).size||idx>=n.a.terms.length)return n;
+      return {t:'add',terms:n.a.terms.map((t,k)=>({s:t.s,e:k===idx?mk.div(t.e,n.b):t.e}))}})),
+  minusklammer:[a=>abbilden(a,n=>{if(n.t!=='add')return n;const terms=[];
+      for(const t of n.terms){
+        if(t.s<0&&t.e.t==='add'){t.e.terms.forEach((u,k)=>terms.push({s:k===0?-u.s:u.s,e:u.e}));continue}
+        if(t.s<0&&t.e.t==='mul'){const i=t.e.f.findIndex(f=>f.t==='add');if(i>=0){const rest=t.e.f.filter((_,j)=>j!==i);
+          t.e.f[i].terms.forEach((u,k)=>terms.push({s:k===0?-u.s:u.s,e:mk.mul(u.e,...rest)}));continue}}
+        terms.push(t)}
+      return {t:'add',terms}})]
+};
+function diagnoseUmformung(a,b){
+  if(gleich(a,b).gleich)return null;const tags=[];
+  for(const tag in FV_UMFORMUNG)for(const fn of FV_UMFORMUNG[tag]){let f;try{f=fn(a)}catch(e){continue}
+    if(gleich(f,a).gleich)continue;
+    if(gleich(f,b).gleich&&!tags.includes(tag))tags.push(tag)}
+  return tags.length?tags:null;
+}
+
+// ---------- h-Methode ----------
+function nennerNullBeiH0(n,h){h=h||'h';let null_=false;
+  abbilden(n,k=>{if(k.t==='div'&&haengtAb(k.b,h)){const env={};variablen(k.b).forEach(x=>env[x]=x===h?0:1.37);if(wert(k.b,env)===0)null_=true}return k});
+  return null_}
+function grenzwertH(n,h){h=h||'h';let Rr;try{Rr=exakt(n)}catch(e){return null}
+  const setze0=s=>{const out=[];for(const m of s){const e=m.f['v:'+h];if(!e){out.push(m);continue}if(e.n<0)throw nichtExakt()}return sNorm(out)};
+  try{const N0=setze0(Rr.N),D0=setze0(Rr.D);if(!D0.length)return null;const r=R(N0,D0);return {r,text:exaktText(r)}}catch(e){return null}
+}
+
+/* ===================== Analysis-Werkstatt: Hilfen und Stufen ===================== */
+var zz=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+var nz=(a,b)=>{let x;do{x=zz(a,b)}while(x===0);return x};
+var wahl=a=>a[Math.floor(Math.random()*a.length)];
+var mischen=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+var rund=x=>Math.round(x*1e6)/1e6;
+function cstr(c){if(typeof c==='object')return zahlStr(c).replace('−','-');return String(rund(c)).replace('.',',')}
+function kv(c,v){const s=cstr(c);if(v===undefined||v==='')return s;if(s==='0')return '0';if(s==='1')return v;if(s==='-1')return '-'+v;return s+v}
+function Su(...t){let s='';for(let x of t){x=String(x);if(x==='0'||x==='')continue;if(s===''){s=x;continue}s+=x.startsWith('-')?' - '+x.slice(1):' + '+x}return s||'0'}
+function kl(x){x=String(x);return /^-|[+-]/.test(x.trim())?'('+x+')':x}   // Klammer, wenn Summe oder negativ
+function lin(k,c){return Su(kv(k,'x'),c||0)}                                  // k·x + c
+function ziehe(gen,max){for(let i=0;i<(max||200);i++){let s=null;try{s=gen()}catch(e){s=null}if(s)return s}return null}
+function ganzQ(x){return Math.abs(x-Math.round(x))<1e-9}
+
+var BEREICHE=['ableiten','hmethode','gleichungen','tangente','extrema'];
+var NAMEN={ableiten:'Ableiten',hmethode:'h-Methode',gleichungen:'Gleichungen',tangente:'Tangente',extrema:'Extrema'};
+var STUFEN={
+  ableiten:[
+    {name:'Potenzen',kurz:'Potenz-, Faktor-, Summenregel'},
+    {name:'Brüche, negative Exponenten',kurz:'½x⁴, 3x⁻²'},
+    {name:'Erst umschreiben',kurz:'2/x³, √x, 1/√x, x√x'},
+    {name:'Erst ausmultiplizieren',kurz:'(x + 1)², x²(3x − 2)'},
+    {name:'e, sin, cos',kurz:'Kettenregel, innen linear'},
+    {name:'Kettenregel allgemein',kurz:'e^(x²), (x² + 1)³, √(x² + 1)'},
+    {name:'Produktregel mit e',kurz:'(ax + b)·e^(kx), ausklammern'},
+    {name:'Höhere Ableitungen',kurz:'f″ und f‴'}],
+  hmethode:[
+    {name:'ax² + b an einer Stelle',kurz:'(x₀ + h)² ausmultiplizieren'},
+    {name:'ax² + bx + c',kurz:'h ausklammern und kürzen'},
+    {name:'an der Stelle x',kurz:'Ableitungsfunktion'},
+    {name:'x³ und 1/x',kurz:'(x + h)³, Hauptnenner'}],
+  gleichungen:[
+    {name:'x² = a',kurz:'beide Lösungen, L = { }'},
+    {name:'Ausklammern',kurz:'Satz vom Nullprodukt'},
+    {name:'Quadratische Gleichungen',kurz:'pq- bzw. abc-Formel'},
+    {name:'Biquadratisch',kurz:'Substitution z = x²'},
+    {name:'e-Gleichungen',kurz:'Ergebnis mit ln'},
+    {name:'a·bˣ = c',kurz:'Ergebnis mit log_b'},
+    {name:'Nullprodukt mit e-Faktor',kurz:'e^(…) ≠ 0'},
+    {name:'Trigonometrisch',kurz:'alle Lösungen in [0; 2π]'}],
+  tangente:[
+    {name:'Tangente',kurz:'ganzrational, x = a'},
+    {name:'Normale',kurz:'m_n = −1/m'},
+    {name:'e- und sin-Funktionen',kurz:'exakte Werte'},
+    {name:'Rückwärts',kurz:'Stelle mit Steigung m'}],
+  extrema:[
+    {name:'Extrempunkte Grad 3',kurz:'die Kette kennenlernen'},
+    {name:'Mit Ausklammern',kurz:'f′(x) = 0 anspruchsvoller'},
+    {name:'Wendepunkte',kurz:'f″ und f‴'},
+    {name:'(ax + b)·e^(kx)',kurz:'Extrem- oder Wendepunkt'},
+    {name:'a·sin(bx) + d',kurz:'in [0; 2π]'}]
+};
+
+/* ===================== Reiter 1 · Ableiten: Generatoren ===================== */
+// Polynome als Koeffizienten-Array (Index = Grad), ganzzahlig
+function pTxt(p,v){v=v||'x';const t=[];for(let i=p.length-1;i>=0;i--){const c=p[i];if(!c)continue;t.push(i===0?cstr(c):kv(c,i===1?v:v+'^'+i))}return Su(...t)}
+function pAbl(p){return p.slice(1).map((c,i)=>c*(i+1))}
+function pAdd(a,b){const r=[];for(let i=0;i<Math.max(a.length,b.length);i++)r.push((a[i]||0)+(b[i]||0));while(r.length>1&&!r[r.length-1])r.pop();return r}
+function pSkal(p,k){return p.map(c=>c*k)}
+// c·x^n als Text (c Zahl oder Bruch)
+function mono(c,n,v){v=v||'x';const fr=typeof c==='object';const cs=cstr(c);if(cs==='0')return '0';
+  const pot=n===0?'':n===1?v:n<0?v+'^('+n+')':v+'^'+n;if(!pot)return cs;
+  if(cs==='1')return pot;if(cs==='-1')return '-'+pot;return fr&&c.d!==1?cs+'·'+pot:cs+pot}
+function eTxt(k,c){const in_=lin(k,c||0);return /^[a-z]$/.test(in_)?'e^'+in_:'e^('+in_+')'}
+// p(x)·e^(kx) als Text, e-Faktor ausgeklammert
+function peTxt(p,k){const s=pTxt(p);const e=eTxt(k);if(s==='0')return '0';
+  if(p.filter(c=>c).length===1&&!p.slice(1).some(c=>c)){return s==='1'?e:s==='-1'?'-'+e:s+e}
+  if(p.filter(c=>c).length===1){return s+'·'+e}
+  return '('+s+')·'+e}
+function peAbl(p,k){return pAdd(pAbl(p),pSkal(p,k))}                 // (p·e^(kx))' = (p' + k·p)·e^(kx)
+
+function aufgabeAbl(f,sollTexte,opt){opt=opt||{};
+  const schritte=[];let von=f;
+  sollTexte.forEach((s,i)=>{const k=i+1;schritte.push({typ:'abl',k,von,soll:s,form:opt.form||null});von=s});
+  return {art:'kette',bereich:'ableiten',f,text:opt.text||(sollTexte.length===1?'Bestimmen Sie die Ableitung.':'Bestimmen Sie die Ableitungen.'),schritte,hinweis:opt.hinweis||''}}
+function ablText(f){return ableitungText(lies(f),'x')}
+
+var GEN_ABL=[
+  // 1 Potenzen
+  ()=>{const n=zz(3,6),m=zz(1,n-1);const a=nz(-6,6),b=nz(-9,9),c=zz(-9,9);
+    const f=Su(kv(a,'x^'+n),kv(b,m===1?'x':'x^'+m),c);
+    const p=[];p[n]=a;p[m]=(p[m]||0)+b;p[0]=c;for(let i=0;i<p.length;i++)p[i]=p[i]||0;
+    return aufgabeAbl(f,[pTxt(pAbl(p))])},
+  // 2 Brüche, negative Exponenten
+  ()=>{if(Math.random()<.5){const n=zz(3,6),d=wahl([2,3,4]),z=nz(-5,5);const m=zz(1,n-1),b=nz(-9,9);
+      const fz=F(z,d);if(fz.d===1)return null;
+      return aufgabeAbl(Su(mono(fz,n),mono(b,m)),[Su(mono(Fz.mul(fz,F(n)),n-1),mono(b*m,m-1))])}
+    const n=zz(1,4),a=nz(-6,6),b=nz(-5,5),m=zz(2,4);
+    return aufgabeAbl(Su(mono(a,-n),mono(b,m)),[Su(mono(-a*n,-n-1),mono(b*m,m-1))])},
+  // 3 Erst umschreiben
+  ()=>{const art=zz(0,4);let f,s,h;
+    if(art===0){const c=zz(1,6),n=zz(1,4);f=c+'/x^'+n;if(n===1)f=c+'/x';s=kv(-c*n,'x^(-'+(n+1)+')');h='Schreiben Sie '+c+'/x'+(n>1?hochZahl(n):'')+' als Potenz mit negativem Exponenten.'}
+    else if(art===1){const c=zz(2,5);f='1/('+c+'x)';s='-1/('+c+'x^2)';h='1/('+c+'x) = '+'1/'+c+'·x⁻¹'}
+    else if(art===2){const a=wahl([1,2,3,4,6]);f=kv(a,'√x');s=a===1?'1/(2√x)':(a%2===0?(a/2===1?'1/√x':(a/2)+'/√x'):a+'/(2√x)');h='√x = x^(1/2)'}
+    else if(art===3){const a=wahl([1,2,4]);f=a+'/√x';s=a===1?'-1/(2x√x)':(a===2?'-1/(x√x)':'-2/(x√x)');h='1/√x = x^(−1/2)'}
+    else{const a=wahl([1,2,4]);f=kv(a,'x√x');s=a===1?'3/2·√x':a===2?'3√x':'6√x';h='x·√x = x^(3/2)'}
+    if(Math.random()<.5&&art!==1){const b=nz(-5,5);f=Su(f,kv(b,'x^2'));s=Su(s,kv(2*b,'x'))}
+    return aufgabeAbl(f,[s],{hinweis:h})},
+  // 4 Erst ausmultiplizieren
+  ()=>{const art=zz(0,2);let f,p;
+    if(art===0){const a=wahl([1,1,2,3]),b=nz(-5,5);f='('+lin(a,b)+')^2';p=[b*b,2*a*b,a*a]}
+    else if(art===1){const c=nz(-4,4),d=nz(-6,6),n=zz(1,2);f=(n===1?'x':'x^2')+'('+lin(c,d)+')';p=n===1?[0,d,c]:[0,0,d,c]}
+    else{const a=nz(-5,5),b=nz(-5,5);f='(x '+(a<0?'- '+(-a):'+ '+a)+')(x '+(b<0?'- '+(-b):'+ '+b)+')';p=[a*b,a+b,1]}
+    return aufgabeAbl(f,[pTxt(pAbl(p))],{hinweis:'Erst ausmultiplizieren, dann ableiten.'})},
+  // 5 e, sin, cos – innere Funktion linear
+  ()=>{const art=zz(0,2);let f,s;
+    if(art===0){const a=wahl([1,2,3,-1,-2,5]),k=wahl([2,3,-1,-2,0.5,4]),c=wahl([0,0,1,-1,2,-3]);
+      const e=eTxt(k,c);f=a===1?e:a===-1?'-'+e:a+e;s=(a*k===1?'':a*k===-1?'-':cstr(a*k))+e}
+    else if(art===1){const a=wahl([1,2,3,-2,4]),b=wahl([2,3,4,0.5]);const arg=kv(b,'x');f=kv(a,'sin('+arg+')');s=kv(a*b,'cos('+arg+')')}
+    else{const a=wahl([1,2,3,-2]),b=wahl([2,3,0.5]),c=wahl([1,2,3]),d=nz(-4,4);const arg=cstr(b)+'(x - '+c+')';
+      f=Su(kv(a,'cos('+arg+')'),d);s=kv(-a*b,'sin('+arg+')')}
+    return aufgabeAbl(f,[s])},
+  // 5b Kettenregel allgemein
+  ()=>{const art=zz(0,4);let f,s;
+    if(art===0){const a=wahl([1,2,-1,3]);f=a===1?'e^(x^2)':kv(a,'e^(x^2)');s=kv(2*a,'x')+'·e^(x^2)'}
+    else if(art===1){const a=wahl([1,2,3]);f=kv(a,'sin(x^2)');s=kv(2*a,'x')+'·cos(x^2)'}
+    else if(art===2){const n=wahl([2,3,4]),c=nz(-3,4);const in_=Su('x^2',c);f='('+in_+')^'+n;s=kv(2*n,'x')+'('+in_+')'+(n-1===1?'':'^'+(n-1))}
+    else if(art===3){const c=zz(1,9);f='√(x^2 + '+c+')';s='x/√(x^2 + '+c+')'}
+    else{const g=wahl(['sin','cos']);f='e^('+g+'(x))';s=(g==='sin'?'cos(x)':'-sin(x)')+'·e^('+g+'(x))'}
+    return aufgabeAbl(f,[s])},
+  // 6 Produktregel mit e – Ergebnis mit ausgeklammertem e-Faktor
+  ()=>{const k=wahl([1,-1,2,-2,0.5,3]);let p;
+    if(Math.random()<.6){const a=nz(-4,4),b=nz(-5,5);p=[b,a]}else p=[0,0,wahl([1,1,2,-1])];
+    if(!Number.isInteger(k)&&p.some(c=>c%2))return null;
+    const f=peTxt(p,k);return aufgabeAbl(f,[peTxt(peAbl(p,k),k)],{form:'eAus',hinweis:'Produktregel; klammern Sie den e-Faktor aus.'})},
+  // 7 höhere Ableitungen
+  ()=>{const k=wahl([1,-1,2,-2]);let p;if(Math.random()<.6){const a=nz(-3,3),b=nz(-4,4);p=[b,a]}else p=[0,0,1];
+    const p1=peAbl(p,k),p2=peAbl(p1,k),p3=peAbl(p2,k);if(Math.max(...p3.map(Math.abs))>99)return null;
+    return aufgabeAbl(peTxt(p,k),[peTxt(p1,k),peTxt(p2,k),peTxt(p3,k)],{form:'eAus',text:'Bestimmen Sie f′(x), f″(x) und f‴(x).'})}
+];
+function genAbleiten(stufe){return ziehe(GEN_ABL[stufe-1])}
+
+/* ===================== Reiter 3 · Gleichungen: Generatoren ===================== */
+function mengeTxt(ts){return ts.length?'L = {'+ts.join('; ')+'}':'L = { }'}
+function bruchTxt(z,n){const f=F(z,n);return f.d===1?String(f.n):(f.n<0?'-':'')+Math.abs(f.n)+'/'+f.d}
+function aufgabeGl(gl,loes,opt){opt=opt||{};
+  const L=loesungsmenge(liesZeile(gl).gl,'x',{bereich:opt.bereich||undefined}).werte;
+  opt.varianten=(opt.varianten||[]).filter((v,i,a)=>!mengeGleich(v.werte,L)&&a.findIndex(w=>mengeGleich(w.werte,v.werte))===i);
+  return {art:'kette',bereich:'gleichungen',text:opt.text||'Lösen Sie die Gleichung.',kopf:gl,
+    schritte:[{typ:'menge',gl,bereich:opt.bereich||null,varianten:opt.varianten||[],loes,form:opt.form||null}]}}
+function quadfrei(n){return [2,3,5,6,7,10,11,13,14,15].includes(n)}
+function lnDurchK(l,k){return k===1?l:k===-1?'-'+l:k===0.5?'2'+l:k<0?'-'+l+'/'+(-k):l+'/'+k}
+var GEN_GL=[
+  // 1 x² = a, ax² + b = 0
+  ()=>{const art=zz(0,2);
+    if(art===0){const q=zz(1,12),a=q*q;return aufgabeGl('x^2 = '+a,['x = -'+q+' oder x = '+q,mengeTxt(['-'+q,String(q)])],{varianten:[{tag:'nurPositiv',werte:[q]}]})}
+    if(art===1){const r=wahl([2,3,5,6,7,10,11]);return aufgabeGl('x^2 = '+r,['x = -√'+r+' oder x = √'+r,mengeTxt(['-√'+r,'√'+r])],{varianten:[{tag:'nurPositiv',werte:[Math.sqrt(r)]}]})}
+    const a=wahl([2,3,4,5,-2,-3]),q=zz(1,6),leer=Math.random()<.25;const b=leer?a*q*q:-a*q*q;
+    const gl=Su(kv(a,'x^2'),b)+' = 0';
+    return leer?aufgabeGl(gl,[kv(a,'x^2')+' = '+(-b),'x^2 = '+(-b/a),mengeTxt([])])
+      :aufgabeGl(gl,[kv(a,'x^2')+' = '+(-b),'x^2 = '+q*q,mengeTxt(['-'+q,String(q)])],{varianten:[{tag:'nurPositiv',werte:[q]}]})},
+  // 2 Ausklammern, Satz vom Nullprodukt
+  ()=>{if(Math.random()<.6){const a=nz(-4,4),r=nz(-6,6),n=wahl([1,2]);const b=-a*r;
+      const gl=Su(kv(a,'x^'+(n+1)),kv(b,n===1?'x':'x^2'))+' = 0';
+      return aufgabeGl(gl,[(n===1?'x':'x^2')+'('+lin(a,b)+') = 0','x = 0 oder '+lin(a,b)+' = 0',mengeTxt([0,r].sort((p,q)=>p-q).map(String))])}
+    const q=zz(1,5);const gl='x^4 - '+q*q+'x^2 = 0';
+    return aufgabeGl(gl,['x^2(x^2 - '+q*q+') = 0','x = 0 oder x^2 = '+q*q,mengeTxt(['-'+q,'0',String(q)])],{varianten:[{tag:'nurPositiv',werte:[0,q]}]})},
+  // 3 quadratisch (pq/abc), auch nach Ausklammern
+  ()=>{const art=zz(0,2);
+    if(art===2){const p2=nz(-4,4),d=wahl([2,3,5,6,7]);const p=2*p2,q=p2*p2-d;// x = -p2 ± √d
+      const gl=Su('x^2',kv(p,'x'),q)+' = 0';const m=-p2;
+      return aufgabeGl(gl,['x = '+m+' ± √('+(p2*p2)+' - ('+q+'))',mengeTxt([(m?m+' - ':'-')+'√'+d,(m?m+' + ':'')+'√'+d])])}
+    let r1=nz(-7,7),r2=nz(-7,7);if(r1===r2)return null;if(r1>r2)[r1,r2]=[r2,r1];const a=wahl([1,1,1,2,-1,3]);
+    const p=[a*r1*r2,-a*(r1+r2),a];
+    if(art===1){const gl=Su(kv(a,'x^3'),kv(p[1],'x^2'),kv(p[0],'x'))+' = 0';const ls=[0,r1,r2];if(ls.includes(0)&&r1*r2===0)return null;
+      return aufgabeGl(gl,['x('+pTxt(p)+') = 0','x = 0 oder '+pTxt(p)+' = 0',mengeTxt(ls.sort((u,v)=>u-v).map(String))])}
+    return aufgabeGl(pTxt(p)+' = 0',['x = '+r1+' oder x = '+r2,mengeTxt([r1,r2].map(String))])},
+  // 4 biquadratisch, Substitution z = x²
+  ()=>{const z1=wahl([1,4,9,16]);let z2=wahl([1,4,9,16,25,-1,-4,-9]);if(z1===z2||z1+z2===0)return null;
+    const gl=Su('x^4',kv(-(z1+z2),'x^2'),z1*z2)+' = 0';
+    const xs=[z1,z2].filter(z=>z>0).flatMap(z=>[-Math.sqrt(z),Math.sqrt(z)]).sort((a,b)=>a-b);
+    const var_=[{tag:'rueckSubVergessen',werte:[z1,z2]}];
+    if(z2<0)var_.push({tag:'wurzelAusNegativ',werte:[z1,-z2].flatMap(z=>[-Math.sqrt(z),Math.sqrt(z)])});
+    return aufgabeGl(gl,['z = x²:  '+Su('z^2',kv(-(z1+z2),'z'),z1*z2)+' = 0','z = '+Math.min(z1,z2)+' oder z = '+Math.max(z1,z2),
+      ...(z2<0?['x² = '+z2+' hat keine Lösung']:[]),mengeTxt(xs.map(x=>String(x)))],{varianten:var_})},
+  // 5 e-Gleichungen, Ergebnis mit ln
+  ()=>{const k=wahl([1,2,3,-1,-2,0.5]),a=wahl([2,3,5,7,10]);
+    if(Math.random()<.5){const gl=eTxt(k)+' = '+a;const ks=cstr(k);
+      return aufgabeGl(gl,[kv(k,'x')+' = ln('+a+')','x = '+(lnDurchK('ln('+a+')',k)),mengeTxt([lnDurchK('ln('+a+')',k)])],
+        {varianten:[{tag:'lnFalsch',werte:[Math.log(a)-k]},{tag:'lnFalsch',werte:[Math.log(a)*k]}]})}
+    const c=wahl([2,3,4,-2]),b=nz(-9,9),leer=Math.random()<.2;const rhs=leer?b-c*a:b+c*a;
+    const gl=Su(kv(c,eTxt(k)),b)+' = '+rhs;const q=(rhs-b)/c;
+    if(q<=0)return aufgabeGl(gl,[kv(c,eTxt(k))+' = '+(rhs-b),eTxt(k)+' = '+q,mengeTxt([])],{varianten:[]});
+    const ks=cstr(k);const xl=lnDurchK('ln('+q+')',k);
+    return aufgabeGl(gl,[kv(c,eTxt(k))+' = '+(rhs-b),eTxt(k)+' = '+q,'x = '+xl,mengeTxt([xl])],{varianten:[{tag:'lnFalsch',werte:[Math.log(q)-k]},{tag:'lnFalsch',werte:[Math.log(q)*k]}]})},
+  // 5b a·b^x = c, auch log_b
+  ()=>{const b=wahl([2,3,5]);
+    if(Math.random()<.5){const a=wahl([2,3,4,5]),n=zz(1,b===2?5:3);const c=a*Math.pow(b,n);
+      return aufgabeGl(a+'·'+b+'^x = '+c,[b+'^x = '+c/a,'x = '+n,mengeTxt([String(n)])],{varianten:[{tag:'basisMal',werte:[Math.log(c)/Math.log(a*b)]}]})}
+    const c=wahl({2:[3,5,6,7,10],3:[2,5,7,10],5:[2,3,7,10]}[b]);
+    return aufgabeGl(b+'^x = '+c,['x = log_'+b+'('+c+')',mengeTxt(['log_'+b+'('+c+')'])],
+      {varianten:[{tag:'logFalsch',werte:[c/b]},{tag:'logFalsch',werte:[Math.log(b)/Math.log(c)]}]})},
+  // 6 Nullprodukt mit e-Faktor
+  ()=>{const art=zz(0,2),k=wahl([1,-1,2,-2,0.5]);
+    if(art===0){const a=nz(-3,3),r=nz(-6,6);const b=-a*r;return aufgabeGl('('+lin(a,b)+')·'+eTxt(k)+' = 0',[lin(a,b)+' = 0   (denn '+eTxt(k)+' ≠ 0)',mengeTxt([String(r)])])}
+    if(art===1){const q=zz(1,5);return aufgabeGl('(x^2 - '+q*q+')·'+eTxt(k)+' = 0',['x^2 - '+q*q+' = 0   (denn '+eTxt(k)+' ≠ 0)',mengeTxt(['-'+q,String(q)])],{varianten:[{tag:'nurPositiv',werte:[q]}]})}
+    const c=nz(-5,5);return aufgabeGl('('+Su('x^2',kv(-c,'x'))+')·'+eTxt(k)+' = 0',['x('+lin(1,-c)+') = 0   (denn '+eTxt(k)+' ≠ 0)',mengeTxt([0,c].sort((p,q)=>p-q).map(String))])},
+  // 7 trigonometrisch in [0; 2π]
+  ()=>{const fn=wahl(['sin','cos']),b=wahl([1,1,2]);
+    const c=wahl(['0','1/2','-1/2','1/2·√2','-1/2·√2','1/2·√3','-1/2·√3','1','-1']);
+    const arg=b===1?'x':b+'x';const gl=fn+'('+arg+') = '+c;
+    const B=[0,2*Math.PI];const L=loesungsmenge(liesZeile(gl).gl,'x',{bereich:B});
+    if(!L.werte.length)return null;
+    const var_=[];
+    if(L.werte.length>1)var_.push({tag:'trigEine',werte:[L.werte[0]]});
+    if(b>1){const L1=loesungsmenge(liesZeile(fn+'(x) = '+c).gl,'x',{bereich:B});var_.push({tag:'periodeB',werte:L1.werte.map(w=>w/b)})}
+    return aufgabeGl(gl,[...(b>1?['u = '+arg+', u ∈ [0; '+2*b+'π]']:[]),mengeTxt(L.texte)],{bereich:B,text:'Lösen Sie die Gleichung im Intervall [0; 2π].',varianten:var_})}
+];
+function genGleichungen(stufe){return ziehe(GEN_GL[stufe-1])}
+
+/* ===================== Reiter 5 · Extrem- und Wendestellen: Generatoren ===================== */
+// Kette: f′, f″ (f‴) → notwendige Bedingung (Lösungsmenge) → je Kandidat: hinreichende Bedingung (Wert) → Punkt
+function eWert(c,n){if(!c)return '0';if(n===0)return cstr(c);const e=n===1?'e':'e^'+(n<0?'('+n+')':n);return kv(c,e)}
+function exStufe(f,abl,kand,opt){opt=opt||{};
+  // abl: Texte f′, f″(, f‴); kand: [{x, xt, h:Text f″(x₀) bzw. f‴, hw:Zahl, y:Text, yw, art:'H'|'T'|'W', fs:Text f′(x₀) (für Varianten)}]
+  const s=[];let von=f;abl.forEach((t,i)=>{s.push({typ:'abl',k:i+1,von,soll:t,form:opt.form||null});von=t});
+  const wende=opt.wende;const k=wende?2:1;
+  s.push({typ:'menge',gl:abl[k-1]+' = 0',bed:wende?'wende':'extrem',bereich:opt.bereich||null,varianten:opt.varianten||[],loes:opt.loesN||[mengeTxt(kand.map(c=>c.xt))]});
+  for(const c of kand){
+    s.push({typ:'wert',name:'f',strich:k+1,stelle:c.xt,soll:c.h,loes:['f'+"'".repeat(k+1)+'('+c.xt+') = '+c.h+(wende?'  ≠ 0':c.hw<0?'  < 0':'  > 0')]});
+    s.push({typ:'punkt',buchstabe:c.art,x:c.xt,y:c.y,f,abl,loes:[c.art+'('+c.xt+' | '+c.y+')']})}
+  return {art:'kette',bereich:'extrema',f,text:opt.text||(wende?'Bestimmen Sie die Wendepunkte von f.':'Bestimmen Sie die Extrempunkte von f.'),
+    bereichText:opt.bereich?'im Intervall [0; 2π]':'',schritte:s}}
+function polyWertI(p,x){let s=0;for(let i=p.length-1;i>=0;i--)s=s*x+(p[i]||0);return s}
+function kandidat(p,x,k,art){// p: Polynom f; k: 1 = Extrem (f″), 2 = Wende (f‴)
+  const d=k===1?pAbl(pAbl(p)):pAbl(pAbl(pAbl(p)));const hw=polyWertI(d,x),yw=polyWertI(p,x);
+  return {x,xt:String(x),h:cstr(hw),hw,y:cstr(yw),yw,art:art||(k===2?'W':hw<0?'H':'T')}}
+var GEN_EX=[
+  // 1 Grad 3, zwei ganzzahlige Extremstellen
+  ()=>{let r1=nz(-4,4),r2=zz(-4,4);if(r1===r2)return null;if(r1>r2)[r1,r2]=[r2,r1];const a=wahl([1,-1,2,-2]);
+    if((3*a*(r1+r2))%2)return null;const d=zz(-5,5);
+    const p=[d,3*a*r1*r2,-3*a*(r1+r2)/2,a];if(p.slice(1).some(c=>Math.abs(c)>40))return null;
+    const ks=[r1,r2].map(x=>kandidat(p,x,1));if(ks.some(c=>Math.abs(c.yw)>200))return null;
+    return exStufe(pTxt(p),[pTxt(pAbl(p)),pTxt(pAbl(pAbl(p)))],ks)},
+  // 2 mit Ausklammern bzw. biquadratisch
+  ()=>{if(Math.random()<.5){const a=wahl([1,-1,2,-2]),r=nz(-3,3);// f′ = 3a·x(x − r)
+      if((3*a*r)%2)return null;const p=[zz(-4,4),0,-3*a*r/2,a];const ks=[0,r].sort((u,v)=>u-v).map(x=>kandidat(p,x,1));
+      return exStufe(pTxt(p),[pTxt(pAbl(p)),pTxt(pAbl(pAbl(p)))],ks)}
+    const a=wahl([1,-1]),q=zz(1,2);// f′ = 4a·x(x² − q²)
+    const p=[zz(-3,3),0,-2*a*q*q,0,a];const ks=[-q,0,q].map(x=>kandidat(p,x,1));
+    return exStufe(pTxt(p),[pTxt(pAbl(p)),pTxt(pAbl(pAbl(p)))],ks)},
+  // 3 Wendepunkte ganzrational
+  ()=>{if(Math.random()<.5){const a=wahl([1,-1,2,-2]),w=nz(-3,3);// f″ = 6a(x − w)
+      const p=[zz(-5,5),nz(-6,6),-3*a*w,a];const ks=[kandidat(p,w,2)];if(Math.abs(ks[0].yw)>150)return null;
+      return exStufe(pTxt(p),[pTxt(pAbl(p)),pTxt(pAbl(pAbl(p))),pTxt(pAbl(pAbl(pAbl(p))))],ks,{wende:true})}
+    const a=wahl([1,-1]),q=zz(1,2);// f″ = 12a(x² − q²): f = a x⁴ − 6a q² x² + …
+    const p=[zz(-4,4),nz(-4,4),-6*a*q*q,0,a];const ks=[-q,q].map(x=>kandidat(p,x,2));
+    return exStufe(pTxt(p),[pTxt(pAbl(p)),pTxt(pAbl(pAbl(p))),pTxt(pAbl(pAbl(pAbl(p))))],ks,{wende:true})},
+  // 4 (ax + b)·e^(kx): Extrem- oder Wendepunkt
+  ()=>{const k=wahl([1,-1]),a=nz(-3,3),x0=zz(-2,2);const b=-a*x0-a*k;const p=[b,a];
+    const p1=peAbl(p,k),p2=peAbl(p1,k),p3=peAbl(p2,k);const wende=Math.random()<.4;
+    const x=wende?x0-k:x0;const kk=wende?p3:p2;
+    const hw=polyWertI(kk,x)*Math.exp(k*x),yw=polyWertI(p,x)*Math.exp(k*x);
+    const c={x,xt:String(x),h:eWert(polyWertI(kk,x),k*x),hw,y:eWert(polyWertI(p,x),k*x),yw,art:wende?'W':hw<0?'H':'T'};
+    const abl=[peTxt(p1,k),peTxt(p2,k)];if(wende)abl.push(peTxt(p3,k));
+    return exStufe(peTxt(p,k),abl,[c],{wende,form:'eAus',loesN:[(wende?pTxt(p2):pTxt(p1))+' = 0   (denn '+eTxt(k)+' ≠ 0)',mengeTxt([String(x)])]})},
+  // 5 a·sin(x) + d in [0; 2π]
+  ()=>{const a=wahl([1,2,3,-1,-2]),d=zz(-3,3);const f=Su(kv(a,'sin(x)'),d);
+    const ks=[{x:Math.PI/2,xt:'π/2',h:cstr(-a),hw:-a,y:cstr(a+d),yw:a+d,art:-a<0?'H':'T'},{x:3*Math.PI/2,xt:'3π/2',h:cstr(a),hw:a,y:cstr(-a+d),yw:-a+d,art:a<0?'H':'T'}];
+    return exStufe(f,[kv(a,'cos(x)'),kv(-a,'sin(x)')],ks,{bereich:[0,2*Math.PI],text:'Bestimmen Sie die Extrempunkte von f im Intervall [0; 2π].',varianten:[{tag:'trigEine',werte:[Math.PI/2]},{tag:'gradmass',werte:[90,270]}]})}
+];
+function genExtrema(stufe){return ziehe(GEN_EX[stufe-1])}
+
+/* ===================== Reiter 2 · h-Methode und Reiter 4 · Tangente: Generatoren ===================== */
+function plusH(x0){return x0==='x'?'x + h':(x0<0?x0+' + h':x0+' + h')}
+function aufgabeH(f,x0,sollF,dqLoes){// x0: Zahl oder 'x'; sollF: Text f′(x0) bzw. f′(x)
+  const st=x0==='x'?'x':String(x0);
+  return {art:'kette',bereich:'hmethode',f,
+    text:x0==='x'?'Bestimmen Sie f′(x) mit der h-Methode.':'Bestimmen Sie f′('+st+') mit der h-Methode.',
+    schritte:[{typ:'dq',f,x0:st,soll:sollF,loes:dqLoes}]}}
+function dqLinien(f,p,x0){// Musterlösung für Polynome bis Grad 3
+  const st=x0==='x'?'x':String(x0);const a='('+plusH(x0)+')';
+  const z1='(f('+plusH(x0)+') - f('+st+'))/h';
+  const ein=pTxt(p).replace(/x/g,a);
+  return [z1,'('+ein+' - ('+(x0==='x'?pTxt(p):cstr(polyWertI(p,x0)))+'))/h']}
+var GEN_H=[
+  // 1 a·x² + b an einer Stelle
+  ()=>{const a=nz(-4,4),b=zz(-6,6),x0=nz(-3,3);const p=[b,0,a];
+    const z=dqLinien(pTxt(p),p,x0);const m=2*a*x0;
+    return aufgabeH(pTxt(p),x0,cstr(m),z.concat(['('+Su(kv(m,'h'),kv(a,'h^2'))+')/h',Su(m,kv(a,'h')),"f'("+x0+') = '+m]))},
+  // 2 ax² + bx + c
+  ()=>{const a=nz(-3,3),b=nz(-5,5),c=zz(-5,5),x0=nz(-3,3);const p=[c,b,a];const m=2*a*x0+b;
+    const z=dqLinien(pTxt(p),p,x0);
+    return aufgabeH(pTxt(p),x0,cstr(m),z.concat(['('+Su(kv(m,'h'),kv(a,'h^2'))+')/h',Su(m,kv(a,'h')),"f'("+x0+') = '+m]))},
+  // 3 an der Stelle x
+  ()=>{const a=nz(-3,3),b=zz(-5,5),c=zz(-5,5);const p=[c,b,a];const s=pTxt(pAbl(p));
+    const z=dqLinien(pTxt(p),p,'x');
+    return aufgabeH(pTxt(p),'x',s,z.concat(['('+Su(kv(2*a,'xh'),kv(b,'h'),kv(a,'h^2'))+')/h',Su(kv(2*a,'x'),b,kv(a,'h')),"f'(x) = "+s]))},
+  // 4 x³ bzw. 1/x
+  ()=>{const st=Math.random()<.5?'x':nz(-2,3);
+    if(Math.random()<.5){const a=wahl([1,2,-1]);const p=[0,0,0,a];
+      const s=st==='x'?kv(3*a,'x^2'):cstr(3*a*st*st);
+      return aufgabeH(pTxt(p),st,s,dqLinien(pTxt(p),p,st).concat([st==='x'?Su(kv(3*a,'x^2'),kv(3*a,'xh'),kv(a,'h^2')):Su(3*a*st*st,kv(3*a*st,'h'),kv(a,'h^2')),"f'("+st+') = '+s]))}
+    const a=wahl([1,2,3,-1]);const f=a+'/x';if(st===0)return null;
+    const s=st==='x'?(-a)+'/x^2':cstr(F(-a,st*st));
+    return aufgabeH(f,st,s,['(f('+plusH(st)+') - f('+st+'))/h',
+      st==='x'?'('+a+'/(x + h) - '+a+'/x)/h':'('+a+'/('+plusH(st)+') - '+cstr(F(a,st))+')/h',
+      st==='x'?(-a)+'/(x(x + h))':(-a)+'/('+st+'('+plusH(st)+'))',"f'("+st+') = '+s])}
+];
+function genHmethode(stufe){return ziehe(GEN_H[stufe-1])}
+
+/* ----- Tangente und Normale ----- */
+function aufgabeT(f,abl,a,at,m,mt,y,yt,normal,opt){opt=opt||{};
+  const name=normal?'n':'t';
+  const s=[{typ:'abl',k:1,von:f,soll:abl},
+    {typ:'wert',name:'f',strich:1,stelle:at,soll:mt,loes:["f'("+at+') = '+mt]},
+    {typ:'wert',name:'f',strich:0,stelle:at,soll:yt,loes:['f('+at+') = '+yt]}];
+  // Ergebnis als Punkt-Steigungs-Form
+  const ms=normal?'-1/'+kl(mt):mt;
+  const tt=(normal?'('+ms+')':kl(mt))+'·(x - '+kl(at)+') + '+kl(yt);
+  s.push({typ:'term',name,soll:tt,a:at,m:mt,y:yt,normal:!!normal,f,abl,loes:[name+'(x) = '+tt]});
+  return {art:'kette',bereich:'tangente',f,text:opt.text||('Bestimmen Sie die Gleichung der '+(normal?'Normalen':'Tangente')+' an den Graphen von f an der Stelle x = '+at+'.'),schritte:s}}
+var GEN_T=[
+  // 1 Tangente ganzrational
+  ()=>{const p=[zz(-4,4),zz(-4,4),nz(-3,3),wahl([0,0,1,-1])];while(p.length>1&&!p[p.length-1])p.pop();const a=nz(-2,3);
+    const m=polyWertI(pAbl(p),a),y=polyWertI(p,a);if(m===0)return null;
+    return aufgabeT(pTxt(p),pTxt(pAbl(p)),a,String(a),m,cstr(m),y,cstr(y),false)},
+  // 2 Normale
+  ()=>{const p=[zz(-4,4),zz(-4,4),nz(-2,2)];const a=nz(-2,3);const m=polyWertI(pAbl(p),a),y=polyWertI(p,a);if(m===0||Math.abs(m)>9)return null;
+    return aufgabeT(pTxt(p),pTxt(pAbl(p)),a,String(a),m,cstr(m),y,cstr(y),true)},
+  // 3 e- bzw. sin-Funktion, exakte Werte
+  ()=>{const art=zz(0,2);
+    if(art===0){const c=wahl([1,2,3,-1]),k=wahl([1,2,-1,-2]);const f=kv(c,eTxt(k));return aufgabeT(f,kv(c*k,eTxt(k)),0,'0',c*k,cstr(c*k),c,cstr(c),false)}
+    if(art===1){const f='e^x';const a=1;return aufgabeT(f,'e^x',1,'1',Math.E,'e',Math.E,'e',false)}
+    const c=wahl([1,2,-1]);const at=wahl(['0','π']);const m=at==='0'?c:-c;
+    return aufgabeT(kv(c,'sin(x)'),kv(c,'cos(x)'),at==='0'?0:Math.PI,at,m,cstr(m),0,'0',false)},
+  // 4 rückwärts: Stelle mit Steigung m
+  ()=>{const a=wahl([1,-1]),r=zz(1,3);const p=[zz(-3,3),0,0,a];const m=3*a*r*r;// f′(x) = 3a·x² = m
+    const f=pTxt(p),abl=pTxt(pAbl(p));
+    return {art:'kette',bereich:'tangente',f,text:'An welchen Stellen hat der Graph von f die Steigung '+m+'?',
+      schritte:[{typ:'abl',k:1,von:f,soll:abl},{typ:'menge',gl:abl+' = '+m,varianten:[{tag:'nurPositiv',werte:[r]}],loes:[kv(3*a,'x^2')+' = '+m,'x^2 = '+r*r,mengeTxt(['-'+r,String(r)])]}]}}
+];
+function genTangente(stufe){return ziehe(GEN_T[stufe-1])}
+
+/* ===================== Zeilenprüfung je Schritt (ohne DOM) ===================== */
+// Ergebnis: {status:'ok'|'fertig'|'falsch'|'unlesbar', meldung, tags:[], baum?}
+// zustand: {zeilen:[{text,baum}]} – bisher angenommene Zeilen dieses Schritts
+function striche(k){return "'".repeat(k)}
+function strichTxt(k){return ['','′','″','‴'][k]!==undefined?['','′','″','‴'][k]:'^('+k+')'}
+function zahlZeigen(w){const t=zahlText(w);return t.startsWith('≈')?t:t}
+function eFaktoren(n){let z=0;(function g(x){if(!x)return;if((x.t==='pow'&&x.b.t==='konst'&&x.b.n==='e')||(x.t==='fn'&&x.n==='exp')){z++;return}
+  switch(x.t){case 'neg':g(x.e);break;case 'add':x.terms.forEach(t=>g(t.e));break;case 'mul':x.f.forEach(g);break;case 'div':g(x.a);g(x.b);break;case 'pow':g(x.b);g(x.e);break;case 'fn':g(x.a)}})(n);return z}
+function ausgeklammert(n){return eFaktoren(n)<=1}
+function probeText(soll,ist,v){const p=probe(soll,ist);if(!p)return '';const st=Object.keys(p.env).map(k=>k+' = '+zahlText(p.env[k]).replace('≈ ','')).join(', ');
+  return ' Probe mit '+st+': richtig wäre '+zahlZeigen(p.wa)+', Ihre Zeile ergibt '+zahlZeigen(p.wb)+'.'}
+function fehlerText(e){return e&&e.eingabe?e.message:'Diese Zeile kann ich nicht lesen.'}
+function letzterBaum(zustand,start){const z=zustand&&zustand.zeilen||[];for(let i=z.length-1;i>=0;i--)if(z[i].baum)return z[i].baum;return start}
+function nahRel(a,b,tol){return Math.abs(a-b)<=tol*Math.max(1,Math.abs(b))}
+
+function pruefe(s,zeile,zustand){zustand=zustand||{zeilen:[]};
+  zeile=String(zeile||'').trim();if(!zeile)return {status:'unlesbar',meldung:'Die Zeile ist leer.',tags:[]};
+  try{switch(s.typ){
+    case 'abl':return pAbl_(s,zeile,zustand);
+    case 'menge':return pMenge(s,zeile,zustand);
+    case 'wert':return pWert(s,zeile,zustand);
+    case 'punkt':return pPunkt(s,zeile);
+    case 'term':return pTerm(s,zeile,zustand);
+    case 'dq':return pDq(s,zeile,zustand)}
+  }catch(e){if(e&&e.eingabe)return {status:'unlesbar',meldung:e.message,tags:[]};throw e}
+  return {status:'unlesbar',meldung:'Unbekannter Schritt.',tags:[]}}
+
+/* ---------- Ableitung ---------- */
+function pAbl_(s,zeile,zustand){
+  let strich=s.k,baum;
+  if(zeile.startsWith('=')){baum=lies(zeile.slice(1));strich=zustand.letzterStrich===undefined?s.k:zustand.letzterStrich}
+  else if(!zeile.includes('='))baum=lies(zeile);
+  else{const z=liesZeile(zeile);
+    if(z.art!=='funktion')return {status:'unlesbar',meldung:'Schreiben Sie die Zeile in der Form f'+strichTxt(s.k)+'(x) = …',tags:[]};
+    if(z.var!=='x')return {status:'unlesbar',meldung:'Die Variable heißt hier x.',tags:[]};
+    strich=z.strich;baum=z.baum}
+  const von=lies(s.von);
+  if(strich===s.k-1){// Umschreibzeile
+    if(gleich(von,baum).gleich)return {status:'ok',meldung:'Richtig umgeschrieben.',tags:[],baum,strich};
+    const tags=diagnoseUmformung(letzterBaum(zustand,von),baum)||[];
+    return {status:'falsch',meldung:'Diese Umschreibung ändert den Term.'+probeText(von,baum),tags}}
+  if(strich!==s.k)return {status:'unlesbar',meldung:'Gesucht ist hier f'+strichTxt(s.k)+'(x).',tags:[]};
+  const richtig=ableiten(von,'x');
+  if(gleich(richtig,baum).gleich){
+    if(s.form==='eAus'&&!ausgeklammert(baum))return {status:'ok',meldung:'Richtig. Klammern Sie noch den e-Faktor aus.',tags:[],baum,strich};
+    return {status:'fertig',meldung:'Richtig.',tags:[],baum,strich}}
+  let tags=diagnoseAbleitung(von,baum,'x')||[];
+  const vor=zustand.zeilen.length?letzterBaum(zustand,null):null;
+  if(!tags.length&&vor&&gleich(vor,richtig).gleich)tags=diagnoseUmformung(vor,baum)||[];
+  return {status:'falsch',meldung:'Das ist nicht f'+strichTxt(s.k)+'(x).'+probeText(richtig,baum),tags}}
+
+/* ---------- Lösungsmenge ---------- */
+function sollMenge(s){const g=liesZeile(s.gl).gl;return loesungsmenge(g,'x',{bereich:s.bereich||undefined})}
+function pMenge(s,zeile,zustand){
+  const L=sollMenge(s);const orig=liesZeile(s.gl).gl;
+  zeile=String(zeile).replace(/^\s*(?:Substitution:?\s*)?[zu]\s*=\s*[^:]+:\s*/i,'');
+  {const i=zeile.search(/\(\s*(denn|da|weil)\b/);if(i>0)zeile=zeile.slice(0,i).trim()}
+  if(/^\s*[zu]\s*=\s*[^=,;]*x[^=,;]*(,.*)?$/.test(zeile)&&!/oder/.test(zeile))return {status:'ok',meldung:'Substitution notiert. Lösen Sie jetzt nach der neuen Variablen'+(s.bereich?' – im neuen Intervall':'')+'.',tags:[]};
+  {const m=zeile.match(/^(.*?=.*?)\s*(?:hat\s+|:\s*|→\s*|⇒\s*)?keine\s+(reelle\s+)?Lösung/i);
+    if(m){let g;try{g=liesZeile(m[1]).gl}catch(e){return {status:'unlesbar',meldung:'Schreiben Sie die Gleichung vor „keine Lösung“ so, dass ich sie lesen kann.',tags:[]}}
+      const Lz=loesungsmenge(g,'x',{bereich:s.bereich||undefined});
+      return Lz.werte&&Lz.werte.length?{status:'falsch',meldung:'Diese Gleichung hat doch Lösungen, z. B. x = '+Lz.texte[0]+'.',tags:[]}:{status:'ok',meldung:'Richtig – dieser Zweig liefert keine Lösung.',tags:[]}}}
+  {const m=zeile.match(/^(\s*x\s*=\s*)(.+?)\s*±\s*(.+)$/);if(m)zeile=m[1]+m[2]+' - ('+m[3]+') oder x = '+m[2]+' + ('+m[3]+')'}
+  const z=liesZeile(zeile);
+  if(z.art==='menge'){
+    const d=diagnoseMenge(z.werte,L.werte,{varianten:s.varianten||[]});
+    if(d.gleich){
+      if(z.elemente.some(e=>e.dezimal&&e.baum.t==='num'&&!zahlExakt(e.wert)))
+        return {status:'falsch',meldung:'Die Werte stimmen ungefähr – geben Sie sie exakt an.',tags:['gerundet']};
+      return {status:'fertig',meldung:'Richtig.',tags:[]}}
+    const tags=d.tags.filter(t=>t!=='loesungFehlt'&&t!=='zuViel');
+    let m='Die Lösungsmenge stimmt nicht.';
+    if(d.fehlend.length&&!d.zusaetzlich.length)m='Es fehlt '+(d.fehlend.length===1?'eine Lösung.':d.fehlend.length+' Lösungen.');
+    else if(d.zusaetzlich.length){const w=d.zusaetzlich[0];m=zahlText(w).replace('≈ ','')+' ist keine Lösung'+(s.bereich&&(w<s.bereich[0]||w>s.bereich[1])?' im Intervall':'')+'.'+(d.fehlend.length?' Und es fehlt noch etwas.':'')}
+    return {status:'falsch',meldung:m,tags}}
+  if(z.art!=='gleichung')return {status:'unlesbar',meldung:'Schreiben Sie eine Gleichung (z. B. x = 2 oder x = 0 oder x = 3) oder die Lösungsmenge L = {…}.',tags:[]};
+  const gl=z.gl;const vars=new Set();gl.forEach(g=>{variablen(g.l,vars);variablen(g.r,vars)});
+  // Substitution notieren: z = x², u = 2x
+  if(gl.length===1&&gl[0].l.t==='var'&&gl[0].l.n!=='x'&&vars.has('x'))return {status:'ok',meldung:'Substitution notiert.',tags:[],sub:gl[0].l.n};
+  if(!vars.has('x')&&vars.size===1){const v=[...vars][0];
+    if(v==='z'){const zs=substitutionsMenge(orig,'x',2);const ist=loesungsmenge(gl,'z').werte;
+      if(zs&&mengeGleich(zs.werte,ist))return {status:'ok',meldung:'Richtig (in z). Denken Sie an die Rücksubstitution.',tags:[]};
+      return {status:'falsch',meldung:'Diese Gleichung in z passt nicht zur Substitution z = x².',tags:[]}}
+    if(v==='u'&&s.bereich){const b=(()=>{const m=s.gl.match(/\(([0-9]+)x\)/);return m?+m[1]:1})();
+      const ist=loesungsmenge(gl,'u',{bereich:[0,2*Math.PI*b]}).werte;
+      if(mengeGleich(ist,L.werte.map(w=>w*b)))return {status:'ok',meldung:'Richtig (in u). Rechnen Sie zurück auf x.',tags:[]};
+      return {status:'falsch',meldung:'Diese Zeile in u passt nicht. Beachten Sie: u läuft von 0 bis '+2*b+'π.',tags:[]}}
+    return {status:'unlesbar',meldung:'Rechnen Sie mit x (oder z = x² bzw. u bei der Substitution).',tags:[]}}
+  let eNull=gl.some(g=>(eFaktoren(g.l)===1&&!variablen(g.r).size&&wert(g.r,{})===0&&(g.l.t==='pow'||g.l.t==='fn')));
+  const w=gleichwertigGl(orig,gl,'x',{bereich:s.bereich||undefined});
+  if(w.gleich)return {status:'ok',meldung:eNull?'e^(…) = 0 hat keine Lösung, denn e^(…) > 0 für alle x.':'Gleichwertig.',tags:[]};
+  // Diagnose
+  const vorZ=zustand.zeilen.filter(x=>x.gl);const vor=vorZ.length?vorZ[vorZ.length-1].gl:orig;
+  const tags=[];
+  if(vor.length===1&&nullproduktFalsch(vor[0],gl))tags.push('nullproduktC');
+  else{const ist=loesungsmenge(gl,'x',{bereich:s.bereich||undefined}).werte;
+    const d=diagnoseMenge(ist,L.werte,{varianten:s.varianten||[]});d.tags.filter(t=>t!=='loesungFehlt'&&t!=='zuViel').forEach(t=>tags.push(t))}
+  let m='Diese Zeile ist nicht gleichwertig zur Ausgangsgleichung.';
+  if(w.fehlend.length&&!w.zusaetzlich.length)m='Dabei geht '+(w.fehlend.length===1?'die Lösung '+zahlText(w.fehlend[0]).replace('≈ ','')+' verloren.':'mehr als eine Lösung verloren.');
+  else if(w.zusaetzlich.length)m='Dabei kommt '+zahlText(w.zusaetzlich[0]).replace('≈ ','')+' als Lösung hinzu – das passt nicht.';
+  return {status:'falsch',meldung:m,tags}}
+function glVon(zeile){try{const z=liesZeile(zeile);return z.art==='gleichung'?z.gl:null}catch(e){return null}}
+
+/* ---------- Wert an einer Stelle ---------- */
+function pWert(s,zeile,zustand){
+  zeile=zeile.replace(/\s*(<|>|≠|!=)\s*0\b.*$/,'').replace(/\s*[→⇒;].*$/,'').trim();
+  const soll=wert(lies(s.soll),{});let baum;
+  if(zeile.startsWith('='))baum=lies(zeile.slice(1));
+  else if(!zeile.includes('='))baum=lies(zeile);
+  else{const z=liesZeile(zeile);
+    if(z.art==='funktion'){const tags=s.name==='f'&&s.strich===1&&zustand.bereich==='tangente'?['steigungFunktion']:[];
+      return {status:'falsch',meldung:'Gesucht ist eine Zahl: setzen Sie x = '+s.stelle+' ein.',tags}}
+    if(z.art!=='wert')return {status:'unlesbar',meldung:'Schreiben Sie '+s.name+strichTxt(s.strich)+'('+s.stelle+') = …',tags:[]};
+    if(z.strich!==s.strich)return {status:'unlesbar',meldung:'Gesucht ist '+s.name+strichTxt(s.strich)+'('+s.stelle+').',tags:[]};
+    if(!nahGleich(wert(z.stelle,{}),wert(lies(s.stelle),{})))return {status:'falsch',meldung:'Setzen Sie die Stelle x = '+s.stelle+' ein.',tags:[]};
+    baum=z.baum}
+  if(variablen(baum).size)return {status:'falsch',meldung:'Hier gehört eine Zahl hin, kein Term mit '+[...variablen(baum)][0]+'.',tags:zustand.bereich==='tangente'&&s.strich===1?['steigungFunktion']:[]};
+  const w=wert(baum,{});
+  if(!isFinite(w))return {status:'falsch',meldung:'Dieser Ausdruck hat keinen Wert.',tags:[]};
+  if(nahGleich(w,soll))return {status:'fertig',meldung:'Richtig.',tags:[]};
+  if(nahRel(w,soll,0.006)&&!zahlExakt(w))return {status:'falsch',meldung:'Gerundet – bleiben Sie exakt.',tags:['gerundet']};
+  let m='Der Wert stimmt nicht.';
+  if(zustand.f){let g=lies(zustand.f);const xs=wert(lies(s.stelle),{});
+    for(let j=0;j<=3;j++){if(j!==s.strich&&nahGleich(w,wert(g,{x:xs}))){m='Das ist f'+strichTxt(j)+'('+s.stelle+'). Gesucht ist '+s.name+strichTxt(s.strich)+'('+s.stelle+').';break}g=ableiten(g,'x')}}
+  return {status:'falsch',meldung:m,tags:[]}}
+
+/* ---------- Punkt H(…|…) ---------- */
+function pPunkt(s,zeile){
+  const m=zeile.replace(/\s+/g,'').match(/^([A-Za-z]?)\((.+)[|;](.+)\)$/);
+  const xs=wert(lies(s.x),{}),ys=wert(lies(s.y),{});
+  if(!m){let b=null;try{const t=zeile.replace(/^x\s*=\s*/,'').replace(/^x_?[eEwW0₀]\s*=\s*/,'');b=lies(t)}catch(e){}
+    if(b&&!variablen(b).size&&nahGleich(wert(b,{}),xs))return {status:'falsch',meldung:'Das ist die Stelle. Gesucht ist der Punkt mit y-Wert: '+s.buchstabe+'(… | …).',tags:['yFehlt']};
+    return {status:'unlesbar',meldung:'Schreiben Sie den Punkt so: '+s.buchstabe+'(x | y), z. B. '+s.buchstabe+'(1 | 3).',tags:[]}}
+  const bx=lies(m[2]),by=lies(m[3]);const wx=wert(bx,{}),wy=wert(by,{});
+  if(!nahGleich(wx,xs))return {status:'falsch',meldung:'Die x-Koordinate passt nicht zu diesem Kandidaten (x = '+s.x+').',tags:[]};
+  if(!nahGleich(wy,ys)){
+    const tags=[];const fx=lies(s.f);
+    const a1=ableiten(fx,'x'),a2=ableiten(a1,'x');
+    if(nahGleich(wy,wert(a1,{x:xs}))||nahGleich(wy,wert(a2,{x:xs})))tags.push('yMitAbleitung');
+    else if(nahRel(wy,ys,0.006))tags.push('gerundet');
+    return {status:'falsch',meldung:tags[0]==='gerundet'?'Gerundet – bleiben Sie exakt.':'Der y-Wert stimmt nicht. Er ist f('+s.x+').',tags}}
+  const B=(m[1]||'').toUpperCase();
+  if(!B)return {status:'falsch',meldung:'Koordinaten richtig. Schreiben Sie noch die Art davor: '+(s.buchstabe==='W'?'W(… | …)':'H(… | …) für Hochpunkt, T(… | …) für Tiefpunkt')+'.',tags:[]};
+  if(B!==s.buchstabe){const tags=(B==='H'||B==='T')&&(s.buchstabe==='H'||s.buchstabe==='T')?['hochTief']:[];
+    return {status:'falsch',meldung:tags.length?'Koordinaten richtig, aber die Art nicht. Schauen Sie auf das Vorzeichen von f″(x₀).':'Die Art des Punktes stimmt nicht.',tags}}
+  return {status:'fertig',meldung:'Richtig.',tags:[]}}
+
+/* ---------- Term t(x) = …, n(x) = … ---------- */
+function pTerm(s,zeile,zustand){
+  let baum;
+  if(zeile.startsWith('='))baum=lies(zeile.slice(1));
+  else if(!zeile.includes('='))baum=lies(zeile);
+  else{const z=liesZeile(zeile);if(z.art!=='funktion')return {status:'unlesbar',meldung:'Schreiben Sie '+s.name+'(x) = …',tags:[]};baum=z.baum}
+  const soll=lies(s.soll);
+  if(gleich(soll,baum).gleich)return {status:'fertig',meldung:'Richtig.',tags:[]};
+  const tags=[];const a=kl(s.a),m=kl(s.m),y=kl(s.y);
+  const V=[['steigungFunktion','('+s.abl+')·(x - '+a+') + '+y],['fAVergessen',m+'·x'],['fAVergessen',m+'·(x - '+a+')'],['fAVergessen',m+'·x + '+y]];
+  if(s.normal){V.length=0;V.push(['normaleFalsch','(1/'+m+')·(x - '+a+') + '+y],['normaleFalsch','(-'+m+')·(x - '+a+') + '+y],['normaleFalsch',m+'·(x - '+a+') + '+y],['fAVergessen','(-1/'+m+')·x'])}
+  for(const [tag,t] of V){try{if(gleich(lies(t),baum).gleich&&!tags.includes(tag))tags.push(tag)}catch(e){}}
+  return {status:'falsch',meldung:'Das ist noch nicht die '+(s.normal?'Normale':'Tangente')+'.'+(variablen(baum).size?probeText(soll,baum):''),tags}}
+
+/* ---------- h-Methode ---------- */
+function dqBaum(s){const ctx={funktionen:{f:{v:'x',baum:lies(s.f)}}};const x0=s.x0;
+  return aufloesen(lies('(f('+(x0==='x'?'x':'('+x0+')')+' + h) - f('+x0+'))/h',ctx))}
+function pDq(s,zeile,zustand){
+  const ctx={funktionen:{f:{v:'x',baum:lies(s.f)}}};const DQ=dqBaum(s);
+  const fertigZ=/^f\s*['′]\s*\(/.test(zeile);
+  if(fertigZ){const z=liesZeile(zeile);
+    const B=z.baum;
+    if(variablen(B).has('h'))return {status:'falsch',meldung:'Rechts steht noch h. Das ist der Differenzenquotient (Sekantensteigung). Lassen Sie h gegen 0 gehen.',tags:['sekante']};
+    const soll=lies(s.soll);
+    const ok=s.x0==='x'?(z.art==='funktion'&&gleich(soll,B).gleich):(z.art==='wert'&&nahGleich(wert(z.stelle,{}),wert(lies(s.x0),{}))&&gleich(soll,B).gleich);
+    const letzte=letzterBaum(zustand,null);
+    if(!letzte)return {status:'falsch',meldung:'Schreiben Sie zuerst den Differenzenquotienten auf und formen Sie ihn um.',tags:[]};
+    if(nennerNullBeiH0(letzte,'h'))return {status:'falsch',meldung:'Im Nenner steht noch h. Bei h = 0 entstünde 0/0. Kürzen Sie zuerst h.',tags:['hZuFrueh']};
+    const gw=grenzwertH(letzte,'h');
+    if(ok)return {status:'fertig',meldung:'Richtig.',tags:[]};
+    if(gw&&gleich(B,lies(gw.text)).gleich)return {status:'falsch',meldung:'Der Grenzwert Ihrer letzten Zeile stimmt, aber eine Zeile vorher ist falsch.',tags:[]};
+    return {status:'falsch',meldung:'Der Grenzwert stimmt nicht. Setzen Sie in der gekürzten Zeile h = 0.',tags:[]}}
+  const t=zeile.replace(/^=\s*/,'');if(t.includes('='))return {status:'unlesbar',meldung:'Schreiben Sie jeden Umformungsschritt in eine neue Zeile, ohne „=“ in der Mitte. Am Ende: f′('+s.x0+') = …',tags:[]};
+  const baum=aufloesen(lies(t,ctx));
+  if(!variablen(baum).has('h')&&zustand.zeilen.length){const L=letzterBaum(zustand,DQ);
+    if(nennerNullBeiH0(L,'h'))return {status:'falsch',meldung:'Hier wurde h = 0 eingesetzt, bevor h gekürzt war (0/0). Kürzen Sie zuerst.',tags:['hZuFrueh']};
+    const gw=grenzwertH(L,'h');if(gw&&gleich(baum,gw.r?lies(gw.text):baum).gleich)return {status:'falsch',meldung:'Das ist der Grenzwert. Schreiben Sie ihn als f′('+s.x0+') = …',tags:[]}}
+  if(gleich(DQ,baum).gleich)return {status:'ok',meldung:'Richtig umgeformt.',tags:[],baum};
+  const vor=letzterBaum(zustand,DQ);
+  const tags=diagnoseUmformung(vor,baum)||[];
+  return {status:'falsch',meldung:'Diese Zeile ist nicht gleich dem Differenzenquotienten.'+probeText(DQ,baum),tags}}
+
+/* ===================== Fehlvorstellungen: Texte, „Stimmt das?“, Übungen ===================== */
+var FV={
+  // Ableiten
+  expoNichtVerringert:{titel:'Potenzregel: Exponent um 1 verringern',kurz:'(xⁿ)′ = n·xⁿ⁻¹: Der Exponent wandert als Faktor nach vorn <b>und</b> wird um 1 kleiner.',
+    lang:'<p>Steigung von x² an der Stelle 3: Der Differenzenquotient ((3 + h)² − 9)/h = 6 + h geht gegen 6 = 2·3¹, nicht gegen 2·3² = 18.</p><p>Probe mit dem Grad: Eine Ableitung ist „eine Stufe flacher“ – aus einer Parabel wird eine Gerade.</p>'},
+  konstBleibt:{titel:'Konstanten fallen weg',kurz:'Ein konstanter Summand verschiebt den Graphen nur nach oben oder unten; die Steigung ändert er nicht. Seine Ableitung ist 0.',
+    lang:'<p>f(x) = x² + 5 und g(x) = x² haben an jeder Stelle dieselbe Steigung – der Graph von f ist nur um 5 nach oben verschoben.</p>'},
+  negExpo:{titel:'Negative Exponenten',kurz:'Auch bei negativen Exponenten wird um 1 <b>verringert</b>: (x⁻²)′ = −2·x⁻³, nicht −2·x⁻¹.',
+    lang:'<p>−2 − 1 = −3. Der Betrag des Exponenten wird also größer.</p><p>Probe: 1/x² fällt für x > 0 – die Ableitung −2/x³ ist dort negativ.</p>'},
+  imNenner:{titel:'Erst umschreiben, dann ableiten',kurz:'Man darf nicht „den Nenner ableiten“. Schreiben Sie 2/x³ zuerst als 2x⁻³ und leiten Sie dann mit der Potenzregel ab.',
+    lang:'<p>2/x³ = 2·x⁻³, also f′(x) = −6·x⁻⁴ = −6/x⁴.</p><p>(1/x³)′ ist <b>nicht</b> 1/(3x²): Der Kehrwert verträgt sich nicht mit dem Ableiten.</p>'},
+  produktGliedweise:{titel:'Produkt: nicht faktorweise ableiten',kurz:'(u·v)′ ist <b>nicht</b> u′·v′. Entweder erst ausmultiplizieren oder die Produktregel u′·v + u·v′ verwenden.',
+    lang:'<p>Gegenbeispiel: x·x = x² hat die Ableitung 2x. Faktorweise käme 1·1 = 1 heraus.</p>'},
+  innereFehlt:{titel:'Kettenregel: innere Ableitung',kurz:'Bei verketteten Funktionen kommt die Ableitung der inneren Funktion als Faktor dazu: (e^(3x))′ = 3·e^(3x).',
+    lang:'<p>e^(3x) läuft dreimal so schnell wie e^x – der Graph ist in x-Richtung um den Faktor 3 gestaucht, die Steigungen werden dreimal so groß.</p><p>Allgemein: (g(h(x)))′ = g′(h(x))·h′(x). Fragen Sie sich: Was steht innen? Was ist dessen Ableitung?</p>'},
+  expoAlsPotenz:{titel:'e-Funktion ist keine Potenzfunktion',kurz:'Bei e^(…) steht x im <b>Exponenten</b>. Die Potenzregel gilt hier nicht: (e^(2x))′ = 2e^(2x), nicht 2x·e^(2x).',
+    lang:'<p>Bei xⁿ ist der Exponent fest, die Basis variabel. Bei e^x ist es umgekehrt. Deshalb gilt (e^x)′ = e^x – und mit Kettenregel (e^(kx))′ = k·e^(kx).</p>'},
+  expoAbgeleitet:{titel:'Der Exponent wird nicht abgeleitet',kurz:'e^(x²) wird nicht zu e^(2x). Die e-Funktion bleibt stehen, die innere Ableitung kommt als Faktor davor: 2x·e^(x²).',
+    lang:'<p>Kettenregel: äußere Funktion e^(…) bleibt e^(…), innere Ableitung (x²)′ = 2x als Faktor.</p>'},
+  trigVorzeichen:{titel:'Ableitung von cos',kurz:'(sin x)′ = cos x, aber (cos x)′ = <b>−</b>sin x.',
+    lang:'<p>Bei x = π/2 fällt der Kosinus (von 1 nach −1). Dort ist sin(π/2) = 1 – die Steigung muss also −1 sein, nicht +1.</p>'},
+  wurzel:{titel:'Ableitung der Wurzel',kurz:'√x = x^(1/2), also (√x)′ = ½·x^(−1/2) = 1/(2√x).',
+    lang:'<p>Exponent ½ nach vorn, dann ½ − 1 = −½. Der Faktor ½ und die Wurzel im Nenner gehören beide dazu.</p>'},
+  faktorWeg:{titel:'Faktorregel: der Faktor bleibt',kurz:'Ein konstanter Faktor bleibt beim Ableiten stehen: (5x³)′ = 5·3x² = 15x².',
+    lang:'<p>5x³ ist überall fünfmal so steil wie x³ – der Graph ist um 5 in y-Richtung gestreckt.</p>'},
+  binom:{titel:'Binomische Formel',kurz:'(a + b)² = a² + 2ab + b² – der Mischterm 2ab gehört dazu.',
+    lang:'<p>(x₀ + h)² = x₀² + 2x₀h + h². Ohne den Mischterm fehlt in der h-Methode genau der Teil, aus dem die Steigung entsteht.</p>'},
+  distributiv:{titel:'Klammer: jeder Summand',kurz:'Der Faktor vor der Klammer multipliziert jeden Summanden in der Klammer.',lang:'<p>3(x + 2) = 3x + 6, nicht 3x + 2.</p>'},
+  minusklammer:{titel:'Minus vor der Klammer',kurz:'Ein Minus vor der Klammer dreht alle Vorzeichen in der Klammer um.',lang:'<p>−(x² − 4) = −x² + 4. Gerade beim Differenzenquotienten: f(x₀ + h) <b>−</b> f(x₀) mit Klammer schreiben.</p>'},
+  kuerzenEinSummand:{titel:'Kürzen nur aus Produkten',kurz:'h kürzen geht nur, wenn h aus <b>jedem</b> Summanden des Zählers ausgeklammert ist.',
+    lang:'<p>(6h + h²)/h = h(6 + h)/h = 6 + h. Falsch wäre 6 + h², denn dann wurde nur im ersten Summanden gekürzt.</p>'},
+  hZuFrueh:{titel:'h = 0 erst nach dem Kürzen',kurz:'Setzen Sie h = 0 erst ein, wenn kein h mehr im Nenner steht – sonst entsteht 0/0.',
+    lang:'<p>Der Differenzenquotient ist für h = 0 gar nicht definiert. Erst kürzen, dann den Grenzwert h → 0 bilden.</p>'},
+  sekante:{titel:'Sekante oder Tangente?',kurz:'6 + h ist die Steigung einer Sekante. Die Tangentensteigung ist der Grenzwert für h → 0: f′(x₀) = 6.',
+    lang:'<p>Für jedes h ≠ 0 verbindet die Sekante zwei Punkte des Graphen. Erst im Grenzwert wird daraus die Tangente.</p>'},
+  // Gleichungen
+  nurPositiv:{titel:'x² = a hat zwei Lösungen',kurz:'x² = 4 gilt für x = 2 <b>und</b> x = −2, denn (−2)² = 4.',lang:'<p>Die Parabel y = x² schneidet die Gerade y = 4 an zwei Stellen. √4 = 2 ist nur die positive Lösung.</p>'},
+  nullVerloren:{titel:'Nicht durch x teilen',kurz:'Teilen durch x setzt x ≠ 0 voraus – dabei geht die Lösung x = 0 verloren. Klammern Sie x aus und verwenden Sie den Satz vom Nullprodukt.',
+    lang:'<p>x³ − 2x² = 0 ⇔ x²(x − 2) = 0 ⇔ x = 0 oder x = 2.</p>'},
+  rueckSubVergessen:{titel:'Rücksubstitution',kurz:'Die Lösungen für z sind noch nicht die Lösungen für x. Lösen Sie anschließend x² = z.',lang:'<p>z = 4 bedeutet x² = 4, also x = −2 oder x = 2.</p>'},
+  wurzelAusNegativ:{titel:'x² = negative Zahl',kurz:'x² = −4 hat keine Lösung, denn ein Quadrat ist nie negativ.',lang:'<p>Bei der Rücksubstitution fallen negative z-Werte weg.</p>'},
+  nullproduktC:{titel:'Satz vom Nullprodukt nur bei „= 0“',kurz:'Aus a·b = 0 folgt a = 0 oder b = 0. Aus a·b = 5 folgt <b>nicht</b> a = 5 oder b = 5.',
+    lang:'<p>Bringen Sie erst alles auf eine Seite und fassen Sie zusammen: x(x − 2) = 3 ⇔ x² − 2x − 3 = 0.</p>'},
+  lnFalsch:{titel:'ln richtig anwenden',kurz:'Aus e^(2x) = 5 folgt 2x = ln 5, also x = ln(5)/2. Es wird geteilt, nicht subtrahiert.',
+    lang:'<p>ln ist die Umkehrfunktion von e^(…): ln(e^(2x)) = 2x. Danach ist 2x = ln 5 eine lineare Gleichung.</p>'},
+  basisMal:{titel:'a·bˣ ist nicht (a·b)ˣ',kurz:'3·2ˣ = 24: Erst durch 3 teilen (2ˣ = 8), dann logarithmieren. 3·2ˣ ist nicht 6ˣ.',lang:'<p>Potenz vor Punkt: Nur die 2 wird potenziert.</p>'},
+  logFalsch:{titel:'Logarithmus zur Basis b',kurz:'bˣ = c ⇔ x = log_b(c) = ln(c)/ln(b).',lang:'<p>log_b(c) fragt: „b hoch wie viel ergibt c?“</p>'},
+  trigEine:{titel:'Alle Lösungen im Intervall',kurz:'sin(x) = ½ hat in [0; 2π] zwei Lösungen: π/6 und π − π/6 = 5π/6.',lang:'<p>Am Einheitskreis: Zwei Punkte haben die y-Koordinate ½. Die Symmetrie liefert die zweite Lösung.</p>'},
+  gradmass:{titel:'Bogenmaß',kurz:'In der Analysis wird im Bogenmaß gerechnet: 30° entspricht π/6.',lang:'<p>Die Ableitung (sin x)′ = cos x gilt nur im Bogenmaß.</p>'},
+  periodeB:{titel:'sin(bx): Periode 2π/b',kurz:'Mit u = bx läuft u von 0 bis 2πb. Bestimmen Sie alle u-Lösungen und teilen Sie dann durch b.',lang:'<p>cos(2x) = ½ hat in [0; 2π] vier Lösungen, nicht zwei.</p>'},
+  gerundet:{titel:'Exakt angeben',kurz:'Geben Sie exakte Werte an: ln(5)/2 statt 0,8047, √3 statt 1,73.',lang:'<p>Rundungsfehler pflanzen sich fort – beim y-Wert oder in der Tangentengleichung.</p>'},
+  // Tangente, Extrema
+  steigungFunktion:{titel:'Steigung ist eine Zahl',kurz:'m = f′(a) ist eine Zahl. Setzen Sie die Stelle a in f′ ein – nicht f′(x) in die Gleichung.',lang:'<p>t(x) = f′(a)·(x − a) + f(a). Die Tangente ist eine Gerade, also kommt x nur linear vor.</p>'},
+  fAVergessen:{titel:'Punkt der Tangente',kurz:'Die Tangente geht durch den Punkt (a | f(a)). Nutzen Sie t(x) = m·(x − a) + f(a).',lang:'<p>Probe: t(a) muss f(a) ergeben.</p>'},
+  normaleFalsch:{titel:'Steigung der Normalen',kurz:'Normale ⊥ Tangente: m_n = −1/m. Weder 1/m noch −m.',lang:'<p>Zwei Geraden sind orthogonal, wenn m₁·m₂ = −1.</p>'},
+  yFehlt:{titel:'Punkt mit y-Wert',kurz:'Ein Extrempunkt hat zwei Koordinaten. Berechnen Sie den y-Wert mit f – nicht mit f′ oder f″.',lang:'<p>H(x₀ | f(x₀)).</p>'},
+  yMitAbleitung:{titel:'y-Wert aus f',kurz:'Der y-Wert eines Punktes auf dem Graphen ist f(x₀). f′(x₀) ist dort 0, f″(x₀) entscheidet nur über die Art.',lang:'<p></p>'},
+  hochTief:{titel:'Hoch oder tief?',kurz:'f″(x₀) < 0: Rechtskurve → Hochpunkt. f″(x₀) > 0: Linkskurve → Tiefpunkt.',lang:'<p>Denken Sie an x²: f″ = 2 > 0, und der Scheitel ist ein Tiefpunkt.</p>'},
+  fzweiNull:{titel:'f″(x₀) = 0 – keine Entscheidung',kurz:'Wenn f′(x₀) = 0 und f″(x₀) = 0, entscheidet das hinreichende Kriterium nicht. Dann hilft der Vorzeichenwechsel von f′.',
+    lang:'<p>x⁴ hat bei 0 einen Tiefpunkt, obwohl f″(0) = 0. x³ hat bei 0 keinen Extrempunkt (Sattelpunkt).</p>'}
+};
+var TAG_BEREICH={expoNichtVerringert:'ableiten',konstBleibt:'ableiten',negExpo:'ableiten',imNenner:'ableiten',produktGliedweise:'ableiten',innereFehlt:'ableiten',expoAlsPotenz:'ableiten',
+  expoAbgeleitet:'ableiten',trigVorzeichen:'ableiten',wurzel:'ableiten',faktorWeg:'ableiten',distributiv:'ableiten',minusklammer:'hmethode',binom:'hmethode',kuerzenEinSummand:'hmethode',
+  hZuFrueh:'hmethode',sekante:'hmethode',nurPositiv:'gleichungen',nullVerloren:'gleichungen',rueckSubVergessen:'gleichungen',wurzelAusNegativ:'gleichungen',nullproduktC:'gleichungen',
+  lnFalsch:'gleichungen',basisMal:'gleichungen',logFalsch:'gleichungen',trigEine:'gleichungen',gradmass:'gleichungen',periodeB:'gleichungen',gerundet:'gleichungen',
+  steigungFunktion:'tangente',fAVergessen:'tangente',normaleFalsch:'tangente',yFehlt:'extrema',yMitAbleitung:'extrema',hochTief:'extrema',fzweiNull:'extrema'};
+var TAGS_STUFE={
+  ableiten:[['expoNichtVerringert','konstBleibt','faktorWeg'],['negExpo'],['imNenner','wurzel'],['produktGliedweise'],['innereFehlt','trigVorzeichen','expoAlsPotenz'],['innereFehlt','expoAbgeleitet'],['produktGliedweise','expoAlsPotenz'],['produktGliedweise','innereFehlt']],
+  hmethode:[['binom','hZuFrueh'],['kuerzenEinSummand','sekante'],['binom','minusklammer'],['hZuFrueh','sekante']],
+  gleichungen:[['nurPositiv'],['nullVerloren'],['nullproduktC'],['rueckSubVergessen','wurzelAusNegativ'],['lnFalsch'],['basisMal','logFalsch'],['nullVerloren'],['trigEine','periodeB']],
+  tangente:[['steigungFunktion','fAVergessen'],['normaleFalsch'],['fAVergessen'],['nurPositiv']],
+  extrema:[['yFehlt','hochTief'],['nullVerloren','fzweiNull'],['fzweiNull'],['yMitAbleitung'],['trigEine']]};
+
+/* ---------- „Stimmt das?“: Paar aus Aufgabe und Behauptung; Wahrheit prüft die Engine ---------- */
+// typ 'abl': vor = f(x), nach = behauptetes f′(x); 'menge': vor = Gleichung, nach = L; 'term': vor = Term, nach = Term;
+// 'tangente': vor = f, a; nach = t(x); 'satz': Aussage mit festem Wahrheitswert
+function stimmtWahr(p){switch(p.typ){
+  case 'abl':return gleich(ableiten(lies(p.vor),'x'),lies(p.nach)).gleich;
+  case 'menge':{const L=loesungsmenge(liesZeile(p.vor).gl,'x',{bereich:p.bereich||undefined});return mengeGleich(L.werte,liesMenge(p.nach).werte)}
+  case 'term':return gleich(lies(p.vor),lies(p.nach)).gleich;
+  case 'grenz':{const g=grenzwertH(lies(p.vor),'h');return !!g&&gleich(lies(g.text),lies(p.nach)).gleich}
+  case 'tangente':{const f=lies(p.f),a=wert(lies(p.a),{});const m=wert(ableiten(f,'x'),{x:a}),y=wert(f,{x:a});
+    const t=lies(p.nach);const mm=p.normal?-1/m:m;return [0,1,-2,3].every(x=>nahGleich(wert(t,{x}),mm*(x-a)+y))}
+  case 'satz':return p.wahr}}
+function stimmtPaar0(tag,richtig){
+  const a=zz(2,6),b=zz(2,9),c=zz(2,5),n=zz(3,6),k=wahl([2,3,4,5]);
+  const A=(vor,r,f)=>({typ:'abl',vor,nach:richtig?r:f,frage:'f(x) = '+vor+'. Stimmt f′(x) = '+(richtig?r:f)+'?'});
+  const M=(vor,r,f,bereich)=>({typ:'menge',vor,nach:richtig?r:f,bereich,frage:vor+(bereich?' in [0; 2π]':'')+'. Stimmt '+(richtig?r:f)+'?'});
+  switch(tag){
+    case 'expoNichtVerringert':return A(kv(a,'x^'+n),kv(a*n,'x^'+(n-1)),kv(a*n,'x^'+n));
+    case 'konstBleibt':return A(Su(kv(a,'x^2'),b),kv(2*a,'x'),Su(kv(2*a,'x'),b));
+    case 'faktorWeg':return A(kv(a,'x^'+n),kv(a*n,'x^'+(n-1)),kv(n,'x^'+(n-1)));
+    case 'negExpo':return A(kv(a,'x^(-'+c+')'),kv(-a*c,'x^(-'+(c+1)+')'),kv(-a*c,c===2?'x^(-1)':'x^(-'+(c-1)+')'));
+    case 'imNenner':return A('1/x^'+c,'-'+c+'/x^'+(c+1),'1/('+c+'x^'+(c-1)+')');
+    case 'wurzel':return A(kv(2*a,'√x'),a+'/√x',kv(a,'√x'));
+    case 'produktGliedweise':return A('x^2·e^x','(x^2 + 2x)·e^x','2x·e^x');
+    case 'innereFehlt':return wahl([()=>A('e^('+k+'x)',k+'e^('+k+'x)','e^('+k+'x)'),()=>A('(x^2 + '+b+')^3','6x(x^2 + '+b+')^2','3(x^2 + '+b+')^2'),()=>A('sin('+k+'x)',k+'cos('+k+'x)','cos('+k+'x)'),()=>A('sin('+k+'x)',k+'cos('+k+'x)','cos(x)')])();
+    case 'trigVorzeichen':return A(kv(a,'cos(x)'),kv(-a,'sin(x)'),kv(a,'sin(x)'));
+    case 'expoAlsPotenz':return A('e^('+k+'x)',k+'e^('+k+'x)',k+'x·e^('+k+'x)');
+    case 'expoAbgeleitet':return A('e^(x^2)','2x·e^(x^2)','e^(2x)');
+    case 'binom':return {typ:'term',vor:'('+b+' + h)^2',nach:richtig?Su(b*b,kv(2*b,'h'),'h^2'):Su(b*b,'h^2'),frage:'Stimmt ('+b+' + h)² = '+(richtig?Su(b*b,kv(2*b,'h'),'h^2'):Su(b*b,'h^2'))+'?'};
+    case 'minusklammer':{const v='('+Su(kv(a,'x^2'),b)+')';const r=Su(kv(-a,'x^2'),-b),f=Su(kv(-a,'x^2'),b);return {typ:'term',vor:'-'+v,nach:richtig?r:f,frage:'Stimmt −'+v+' = '+(richtig?r:f)+'?'}}
+    case 'kuerzenEinSummand':{const r=Su(2*b,'h'),f=Su(2*b,'h^2');return {typ:'term',vor:'('+kv(2*b,'h')+' + h^2)/h',nach:richtig?r:f,frage:'Stimmt ('+kv(2*b,'h')+' + h²)/h = '+(richtig?r:f)+'?'}}
+    case 'hZuFrueh':return {typ:'satz',wahr:false,frage:'Im Differenzenquotienten ((3 + h)² − 9)/h darf man sofort h = 0 einsetzen und erhält f′(3) = 0.'};
+    case 'sekante':{const r=String(2*b),f=Su(2*b,'h');return {typ:'grenz',vor:Su(2*b,'h'),nach:richtig?r:f,frage:'Der Differenzenquotient ist '+Su(2*b,'h')+'. Stimmt f′(x₀) = '+(richtig?r:f)+'?'}}
+    case 'nurPositiv':return M('x^2 = '+b*b,'L = {-'+b+'; '+b+'}','L = {'+b+'}');
+    case 'nullVerloren':return M('x^3 = '+b+'x^2','L = {0; '+b+'}','L = {'+b+'}');
+    case 'nullproduktC':return M('x(x - 2) = 3','L = {-1; 3}','L = {3; 5}');
+    case 'rueckSubVergessen':return M('x^4 - 5x^2 + 4 = 0','L = {-2; -1; 1; 2}','L = {1; 4}');
+    case 'wurzelAusNegativ':return M('x^4 - 3x^2 - 4 = 0','L = {-2; 2}','L = {-2; -1; 1; 2}');
+    case 'lnFalsch':return M('e^('+c+'x) = '+b,'L = {ln('+b+')/'+c+'}','L = {ln('+b+') - '+c+'}');
+    case 'basisMal':return M('3·2^x = 24','L = {3}','L = {log_6(24)}');
+    case 'logFalsch':return M(c+'^x = '+(c===b?b+1:b),'L = {log_'+c+'('+(c===b?b+1:b)+')}','L = {'+(c===b?b+1:b)+'/'+c+'}');
+    case 'trigEine':return M('sin(x) = 1/2','L = {π/6; 5π/6}','L = {π/6}',[0,2*Math.PI]);
+    case 'gradmass':return M('cos(x) = 1/2','L = {π/3; 5π/3}','L = {60; 300}',[0,2*Math.PI]);
+    case 'periodeB':return M('sin(2x) = 0','L = {0; π/2; π; 3π/2; 2π}','L = {0; π; 2π}',[0,2*Math.PI]);
+    case 'gerundet':return {typ:'satz',wahr:false,frage:'Die Lösung von e^(2x) = 5 ist x = 0,8.'};
+    case 'steigungFunktion':return {typ:'tangente',f:'x^2',a:String(c),nach:richtig?Su(kv(2*c,'x'),-c*c):'2x(x - '+c+') + '+c*c,frage:'f(x) = x². Stimmt: Die Tangente an der Stelle '+c+' ist t(x) = '+(richtig?Su(kv(2*c,'x'),-c*c):'2x(x - '+c+') + '+c*c)+'?'};
+    case 'fAVergessen':return {typ:'tangente',f:'x^2',a:String(c),nach:richtig?Su(kv(2*c,'x'),-c*c):kv(2*c,'x'),frage:'f(x) = x². Stimmt: Die Tangente an der Stelle '+c+' ist t(x) = '+(richtig?Su(kv(2*c,'x'),-c*c):kv(2*c,'x'))+'?'};
+    case 'normaleFalsch':{const r='-1/'+(2*c)+'·(x - '+c+') + '+c*c,f='1/'+(2*c)+'·(x - '+c+') + '+c*c;
+      return {typ:'tangente',normal:true,f:'x^2',a:String(c),nach:richtig?r:f,frage:'f(x) = x². Stimmt: Die Normale an der Stelle '+c+' ist n(x) = '+(richtig?r:f)+'?'}}
+    case 'yFehlt':return {typ:'satz',wahr:false,frage:'f(x) = x³ − 3x. Der Hochpunkt ist H(−1).'};
+    case 'yMitAbleitung':return {typ:'satz',wahr:richtig,frage:richtig?'f(x) = x³ − 3x hat den Hochpunkt H(−1 | 2).':'f(x) = x³ − 3x hat den Hochpunkt H(−1 | −6), denn f″(−1) = −6.'};
+    case 'hochTief':return {typ:'satz',wahr:richtig,frage:richtig?'f″(x₀) = −4 < 0 und f′(x₀) = 0: Bei x₀ liegt ein Hochpunkt.':'f″(x₀) = −4 < 0 und f′(x₀) = 0: Bei x₀ liegt ein Tiefpunkt.'};
+    case 'fzweiNull':return wahl([{typ:'satz',wahr:false,frage:'f(x) = x⁴: f′(0) = 0 und f″(0) = 0. Also hat f bei 0 keinen Extrempunkt.'},
+      {typ:'satz',wahr:true,frage:'f(x) = x⁴: f′(0) = 0 und f″(0) = 0. f′ wechselt bei 0 das Vorzeichen von − nach +, also liegt bei 0 ein Tiefpunkt.'},
+      {typ:'satz',wahr:true,frage:'f(x) = x³: f′(0) = 0, aber f′ wechselt bei 0 das Vorzeichen nicht. Also liegt bei 0 kein Extrempunkt.'}]);
+    case 'distributiv':{const r=Su(kv(a,'x^2'),a*b),f=Su(kv(a,'x^2'),b);return {typ:'term',vor:a+'(x^2 + '+b+')',nach:richtig?r:f,frage:'Stimmt '+a+'(x² + '+b+') = '+(richtig?r:f)+'?'}}
+  }}
+function stimmtPaar(tag,richtig){for(let i=0;i<20;i++){const p=stimmtPaar0(tag,richtig);if(!p)return null;
+    const w=stimmtWahr(p);if(p.typ==='satz'||w===richtig){p.wahr=w;p.tag=tag;return p}}
+  return null}
+
+/* ---------- Übung je Fehlvorstellung: eine passende Aufgabe aus den Generatoren ---------- */
+var UEBUNG={expoNichtVerringert:['ableiten',1],konstBleibt:['ableiten',1],faktorWeg:['ableiten',1],negExpo:['ableiten',2],imNenner:['ableiten',3],wurzel:['ableiten',3],
+  produktGliedweise:['ableiten',7],innereFehlt:['ableiten',5],trigVorzeichen:['ableiten',5],expoAlsPotenz:['ableiten',5],expoAbgeleitet:['ableiten',6],distributiv:['ableiten',4],
+  binom:['hmethode',1],minusklammer:['hmethode',2],kuerzenEinSummand:['hmethode',2],hZuFrueh:['hmethode',1],sekante:['hmethode',1],
+  nurPositiv:['gleichungen',1],nullVerloren:['gleichungen',2],rueckSubVergessen:['gleichungen',4],wurzelAusNegativ:['gleichungen',4],nullproduktC:['gleichungen',3],
+  lnFalsch:['gleichungen',5],basisMal:['gleichungen',6],logFalsch:['gleichungen',6],trigEine:['gleichungen',8],gradmass:['gleichungen',8],periodeB:['gleichungen',8],gerundet:['gleichungen',5],
+  steigungFunktion:['tangente',1],fAVergessen:['tangente',1],normaleFalsch:['tangente',2],yFehlt:['extrema',1],yMitAbleitung:['extrema',1],hochTief:['extrema',1],fzweiNull:['extrema',3]};
+var GEN={ableiten:s=>genAbleiten(s),hmethode:s=>genHmethode(s),gleichungen:s=>genGleichungen(s),tangente:s=>genTangente(s),extrema:s=>genExtrema(s)};
+function uebung(tag){const u=UEBUNG[tag];if(!u)return null;
+  let t;if(tag==='periodeB')t=ziehe(()=>{const x=GEN_GL[7]();return x&&/\(2x\)/.test(x.kopf)?x:null},300);
+  else t=GEN[u[0]](u[1]);
+  if(!t)return null;t.bereich=u[0];t.stufe=u[1];t.tag=tag;t.frage=FV[tag].kurz.replace(/<[^>]+>/g,'');return t}
+
+/* ===================== Steuerung: Stufenleiter, Übungsschleifen (ohne DOM) ===================== */
+var AUFSTIEG=3;   // richtige in Folge (ohne Hilfe, ohne erkannte FV) bis zur nächsten Stufe
+var ABSTIEG=2;    // Fehlversuche ohne erkannte Ursache bis zur Stufe darunter
+function leer5(w){const o={};BEREICHE.forEach(b=>o[b]=typeof w==='function'?w():w);return o}
+function neuerStand(){return {v:1,modus:'ableiten',stufe:leer5(1),serie:leer5(0),ohne:leer5(0),max:leer5(1),
+  tags:{},queue:[],zaehler:0,richtig:0,mixWechsel:0,id:Math.floor(Math.random()*1073741823)+1,stat:leer5(()=>({a:0,r:0,h:0}))}}
+function bereichVon(t){return t.bereich||TAG_BEREICH[t.tag]||'ableiten'}
+function neueAufgabe(st,bereich){const s=Math.min(st.stufe[bereich],STUFEN[bereich].length);
+  const t=GEN[bereich](s);if(!t)return null;t.bereich=bereich;t.stufe=s;return t}
+function naechste(st){
+  if(st.queue.length)return st.queue.shift();
+  st.zaehler++;
+  let bereich=st.modus;if(bereich==='gemischt'){st.mixWechsel++;bereich=BEREICHE[st.mixWechsel%BEREICHE.length]}
+  // jede 5. Aufgabe: „Stimmt das?“ – zu einer offenen Fehlvorstellung oder zur aktuellen Stufe
+  if(st.zaehler%5===0){const offen=Object.keys(st.tags).filter(t=>TAG_BEREICH[t]===bereich&&st.tags[t].offen>0);
+    const kand=offen.length?offen:TAGS_STUFE[bereich][Math.min(st.stufe[bereich],STUFEN[bereich].length)-1];
+    const p=stimmtPaar(wahl(kand),Math.random()<.4);
+    if(p)return Object.assign({art:'stimmt',bereich,stufe:st.stufe[bereich]},p)}
+  return neueAufgabe(st,bereich)}
+function korrekturfolge(tag,original,wieOft){
+  const f=[{art:'info',tag}];
+  const p=stimmtPaar(tag,false);if(p)f.push(Object.assign({art:'stimmt',korrektur:true},p));
+  const u=uebung(tag);if(u){u.korrektur=true;f.push(u)}
+  if(wieOft>=2){const u2=uebung(tag);if(u2){u2.korrektur=true;f.push(u2)}}
+  if(original&&original.schritte)f.push(Object.assign(JSON.parse(JSON.stringify(original)),{nochmal:true,korrektur:false}));
+  f.forEach(x=>{x.bereich=x.bereich||TAG_BEREICH[tag]||(original&&original.bereich)});
+  return f}
+// e: {richtig:bool, tags:[...], hilfe:bool}
+function melde(st,t,e){
+  const b=bereichVon(t);const msg=[];
+  if(t.art==='info')return msg;
+  const s=st.stat[b];if(s){s.a++;if(e.richtig&&!e.hilfe&&!e.tags.length)s.r++;if(e.hilfe)s.h++}
+  if(e.richtig){st.richtig++;
+    if(t.tag&&st.tags[t.tag]&&t.korrektur){st.tags[t.tag].offen=Math.max(0,st.tags[t.tag].offen-1);if(!st.tags[t.tag].offen)msg.push({art:'gut',text:'„'+FV[t.tag].titel+'“ – das sitzt jetzt besser.'})}
+    if(!t.korrektur&&!e.hilfe&&!e.tags.length&&b in st.serie){st.serie[b]++;st.ohne[b]=0;
+      if(st.serie[b]>=AUFSTIEG&&st.stufe[b]<STUFEN[b].length){st.stufe[b]++;st.max[b]=Math.max(st.max[b],st.stufe[b]);st.serie[b]=0;
+        msg.push({art:'stufe',text:'Stufe '+st.stufe[b]+' erreicht: '+STUFEN[b][st.stufe[b]-1].name})}}
+  }else if(b in st.serie)st.serie[b]=0;
+  if(e.tags.length){const tag=e.tags.find(x=>FV[x]);
+    if(tag){const x=st.tags[tag]||(st.tags[tag]={n:0,offen:0});x.n++;x.offen=Math.min(3,x.offen+2);
+      if(!t.korrektur){st.queue=korrekturfolge(tag,t.art==='stimmt'||t.nochmal?null:t,x.n).concat(st.queue);msg.push({art:'korrektur',text:'Kurze Übungsschleife zu: '+FV[tag].titel})}}}
+  else if(!e.richtig&&!t.korrektur&&b in st.ohne){st.ohne[b]++;
+    if(st.ohne[b]>=ABSTIEG&&st.stufe[b]>1){st.stufe[b]--;st.ohne[b]=0;msg.push({art:'zurueck',text:'Wir üben kurz auf Stufe '+st.stufe[b]+': '+STUFEN[b][st.stufe[b]-1].name})}}
+  return msg}
+function setzeStufe(st,b,s){s=Math.max(1,Math.min(STUFEN[b].length,s));st.stufe[b]=s;st.max[b]=Math.max(st.max[b],s);st.serie[b]=0;st.ohne[b]=0;st.queue=st.queue.filter(x=>x.korrektur&&x.bereich===b?false:true)}
+
+/* ===== Analysis-Werkstatt: Abgabecode und Sicherung (ohne DOM) =====
+   Abgabecode AW1-…: Zahlen als Varints gepackt, Crockford-Base32, 20-Bit-Prüfsumme. Keine Namen.
+   Sicherung AWS1:…: kompletter Stand als Base64, mit Prüfsumme.
+   TAG_LISTE nur hinten ergänzen – die Position ist die Kennzahl im Code. */
+var TAG_LISTE=['expoNichtVerringert','konstBleibt','negExpo','imNenner','produktGliedweise','innereFehlt','expoAlsPotenz','expoAbgeleitet','trigVorzeichen','wurzel','faktorWeg',
+  'binom','distributiv','minusklammer','kuerzenEinSummand','hZuFrueh','sekante','nurPositiv','nullVerloren','rueckSubVergessen','wurzelAusNegativ','nullproduktC','lnFalsch',
+  'basisMal','logFalsch','trigEine','gradmass','periodeB','gerundet','steigungFunktion','fAVergessen','normaleFalsch','yFehlt','yMitAbleitung','hochTief','fzweiNull'];
+var CODE_BEREICHE=['ableiten','hmethode','gleichungen','tangente','extrema'];
+var B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+var ZEIT0=Date.UTC(2026,0,1);
+function pruefsumme(bytes,salz){let h=0x811c9dc5;const s=salz+'|analysiswerkstatt';
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}
+  for(const b of bytes){h^=b;h=Math.imul(h,16777619)>>>0}return h>>>12}
+function zuB32(bytes){let bits=0,v=0,out='';for(const b of bytes){v=(v<<8)|b;bits+=8;while(bits>=5){out+=B32[(v>>>(bits-5))&31];bits-=5}v&=(1<<bits)-1}
+  if(bits>0)out+=B32[(v<<(5-bits))&31];return out}
+function vonB32(s){let bits=0,v=0;const out=[];for(const ch of s){const i=B32.indexOf(ch);if(i<0)throw new Error('zeichen');v=(v<<5)|i;bits+=5;if(bits>=8){out.push((v>>>(bits-8))&255);bits-=8}v&=(1<<bits)-1}return out}
+function b32Norm(s){return String(s).toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V')}
+function packe(zahlen){const out=[];for(let n of zahlen){n=Math.max(0,Math.floor(n||0));do{let b=n%128;n=Math.floor(n/128);if(n>0)b|=128;out.push(b)}while(n>0)}return out}
+function entpacke(bytes){const z=[];let n=0,f=1;for(const b of bytes){n+=(b&127)*f;if(b&128)f*=128;else{z.push(n);n=0;f=1}}return z}
+function sicherStat(st){if(!st.id)st.id=Math.floor(Math.random()*1073741823)+1;
+  if(!st.stat)st.stat={};CODE_BEREICHE.forEach(b=>{if(!st.stat[b])st.stat[b]={a:0,r:0,h:0}});return st}
+function abgabeCode(st,jetzt){sicherStat(st);const t=Math.round(((jetzt||Date.now())-ZEIT0)/60000);
+  const z=[1,t,st.id];CODE_BEREICHE.forEach(b=>z.push(st.stufe[b]||1,st.max[b]||1));
+  CODE_BEREICHE.forEach(b=>{const s=st.stat[b];z.push(s.a,s.r,s.h)});z.push(st.richtig||0);
+  const tg=Object.keys(st.tags||{}).filter(k=>TAG_LISTE.includes(k)&&st.tags[k].n>0);z.push(tg.length);
+  tg.forEach(k=>z.push(TAG_LISTE.indexOf(k),st.tags[k].n,st.tags[k].offen?1:0));
+  const bytes=packe(z),c=pruefsumme(bytes,'A');const body=zuB32(bytes)+B32[(c>>>15)&31]+B32[(c>>>10)&31]+B32[(c>>>5)&31]+B32[c&31];
+  return 'AW1-'+body.match(/.{1,4}/g).join('-')}
+function liesAbgabe(code){let s=String(code).trim().replace(/\s+/g,'');const m=s.match(/^AW1-?(.+)$/i);if(!m)throw new Error('Das ist kein Abgabecode der Analysis-Werkstatt (er beginnt mit AW1-).');
+  s=b32Norm(m[1].replace(/-/g,''));if(s.length<10)throw new Error('Der Code ist zu kurz – wurde er vollständig kopiert?');
+  let bytes;try{bytes=vonB32(s.slice(0,-4))}catch(e){throw new Error('Der Code enthält ungültige Zeichen.')}
+  let c=0;for(const ch of s.slice(-4))c=c*32+B32.indexOf(ch);
+  if(pruefsumme(bytes,'A')!==c||zuB32(bytes)!==s.slice(0,-4))throw new Error('Prüfsumme stimmt nicht – Tippfehler oder veränderter Code.');
+  const z=entpacke(bytes);if(z[0]!==1)throw new Error('Unbekannte Code-Version.');
+  let i=1;const r={zeit:new Date(ZEIT0+z[i++]*60000),id:z[i++],stufe:{},max:{},stat:{},tags:{}};
+  CODE_BEREICHE.forEach(b=>{r.stufe[b]=z[i++];r.max[b]=z[i++]});
+  CODE_BEREICHE.forEach(b=>{r.stat[b]={a:z[i++],r:z[i++],h:z[i++]}});r.richtig=z[i++];
+  const n=z[i++];for(let j=0;j<n;j++){const k=TAG_LISTE[z[i++]];const nn=z[i++],o=z[i++];if(k)r.tags[k]={n:nn,offen:o}}
+  if(i!==z.length||z.some(x=>x===undefined))throw new Error('Der Code ist unvollständig.');
+  return r}
+function b64(str){const u=new TextEncoder().encode(str);let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)}
+function unb64(s){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
+function sicherungText(st,akt){sicherStat(st);const j=JSON.stringify({st,akt:akt||null,zeit:Date.now()});const b=b64(j);
+  const c=pruefsumme(Array.from(new TextEncoder().encode(b)),'S');return 'AWS1:'+b+':'+c.toString(36)}
+function liesSicherung(text){const s=String(text).replace(/\s+/g,'');const m=s.match(/AWS1:([A-Za-z0-9+/=]+):([0-9a-z]+)/);
+  if(!m)throw new Error('Das ist keine Sicherung der Analysis-Werkstatt (sie beginnt mit AWS1:).');
+  if(pruefsumme(Array.from(new TextEncoder().encode(m[1])),'S').toString(36)!==m[2])throw new Error('Die Sicherung ist beschädigt oder unvollständig kopiert.');
+  let d;try{d=JSON.parse(unb64(m[1]))}catch(e){throw new Error('Die Sicherung lässt sich nicht lesen.')}
+  if(!d||!d.st||!d.st.stufe)throw new Error('Die Sicherung enthält keinen Stand.');return d}
+function zusammenfassung(d){return liesAbgabe(abgabeCode(JSON.parse(JSON.stringify(d.st)),d.zeit))}
+
+/* ===================== Anzeige: Termbaum → HTML (ohne DOM) ===================== */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function minus(s){return String(s).replace(/-/g,'−')}
+function hAtomar(n){return atomar(n)}
+function html(n,ex){switch(n.t){
+  case 'num':return minus(numTxt(n));
+  case 'konst':return n.n==='e'?'e':'π';
+  case 'var':return '<i>'+n.n+'</i>';
+  case 'call':return '<i>'+n.n+'</i>('+html(n.a,ex)+')';
+  case 'neg':{const s=html(n.e,ex);return '−'+(n.e.t==='add'||n.e.t==='neg'||(n.e.t==='num'&&n.e.v.n<0)?'('+s+')':s)}
+  case 'add':return n.terms.map((t,i)=>{let s=html(t.e,ex);const innenMinus=t.e.t==='neg'||(t.e.t==='num'&&t.e.v.n<0);
+      if(i===0)return t.s<0?'−'+(t.e.t==='add'||innenMinus?'('+s+')':s):s;
+      if(innenMinus||t.e.t==='add')s='('+s+')';return (t.s<0?' − ':' + ')+s}).join('');
+  case 'mul':{let out='';n.f.forEach((f,i)=>{let s=html(f,ex);
+      const klammer=f.t==='add'||(ex&&f.t==='div')||(i>0&&(f.t==='neg'||(f.t==='num'&&!numEinfach(f))));
+      if(klammer)s='('+s+')';
+      if(i>0){const l=n.f[i-1];const ziffer=f.t==='num'||(f.t==='pow'&&f.b.t==='num');
+        const zbruch=l.t==='div'&&l.a.t==='num'&&l.b.t==='num'&&!ex;
+        const ohne=!ziffer&&!(n.dots&&n.dots[i])&&(numEinfach(l)||zbruch||(einfachVar(l)&&einfachVar(f))||((numEinfach(l)||einfachVar(l))&&(klammer||f.t==='fn'||f.t==='pow')));
+        out+=ohne?'':'·'}
+      out+=s});return out}
+  case 'div':{if(ex){let a=html(n.a,ex),b=html(n.b,ex);if(n.a.t==='add'||n.a.t==='neg')a='('+a+')';if(!hAtomar(n.b))b='('+b+')';return a+'/'+b}
+      return '<span class="frac"><span>'+html(n.a)+'</span><span>'+html(n.b)+'</span></span>'}
+  case 'pow':{let b=html(n.b,ex);if(!(n.b.t==='var'||n.b.t==='konst'||(numEinfach(n.b)&&n.b.v.d===1)))b='('+b+')';
+      return b+'<sup>'+html(n.e,true)+'</sup>'}
+  case 'fn':{const a=html(n.a,ex);
+      if(n.n==='sqrt')return '√'+(n.a.t==='var'||(numEinfach(n.a)&&n.a.v.d===1)?a:'<span style="text-decoration:overline">'+a+'</span>');
+      if(n.n==='exp')return 'e<sup>'+html(n.a,true)+'</sup>';
+      if(n.n==='log'){const b=n.basis;const bs=b.t==='num'&&b.v.d===1?String(b.v.n):txt(b);return (bs==='10'?'lg':'log<sub>'+esc(bs)+'</sub>')+'('+a+')'}
+      return n.n+'('+a+')'}
+}return '?'}
+var ANZ_CTX={funktionen:{f:{v:'x',baum:{t:'var',n:'x'}},g:{v:'x',baum:{t:'var',n:'x'}}}};
+function M(s){try{return html(lies(String(s),ANZ_CTX))}catch(e){return esc(minus(s))}}
+function striche2(s){return s.replace(/'''/g,'‴').replace(/''/g,'″').replace(/'/g,'′')}
+function teilHtml(p){const t=p.trim();if(!t)return '';
+  if(/^[A-Z]$/.test(t))return t;
+  let m=t.match(/^([A-Za-z]?)\((.+)\|(.+)\)$/);if(m)return m[1]+'('+M(m[2])+' | '+M(m[3])+')';
+  m=t.match(/^([a-zA-Z])(['′″‴]*)\(([^()]*)\)$/);
+  if(m&&!(m[1]==='e'))return '<i>'+m[1]+'</i>'+striche2(m[2])+'('+M(m[3])+')';
+  m=t.match(/^\{(.*)\}$/);if(m){const el=m[1].split(';').map(x=>x.trim()).filter(Boolean);return el.length?'{'+el.map(M).join('; ')+'}':'{ }'}
+  m=t.match(/^(.*?)\s*(<|>|≠)\s*0$/);if(m)return teilHtml(m[1])+' '+esc(m[2])+' 0';
+  return M(t)}
+function zeigeZeile(s){s=String(s);
+  if(/:\s/.test(s)&&!/^\s*[A-Za-z]?\(/.test(s)){const i=s.indexOf(':');return zeigeZeile(s.slice(0,i))+':&ensp;'+zeigeZeile(s.slice(i+1))}
+  const oder=s.split(/\s+oder\s+/);if(oder.length>1)return oder.map(zeigeZeile).join(' <span class="oder">oder</span> ');
+  const teile=[];let tiefe=0,akt='';for(const ch of s){if('({['.includes(ch))tiefe++;if(')}]'.includes(ch))tiefe--;
+    if(ch==='='&&tiefe===0){teile.push(akt);akt=''}else akt+=ch}teile.push(akt);
+  return teile.map(teilHtml).join(' = ')}
+// Normalform eines Terms für die Anzeige von Musterlösungen
+function schoen(s){try{const b=lies(String(s));try{return exaktText(exakt(b))}catch(e){return txt(b)}}catch(e){return String(s)}}
+
+/* ===================== Oberfläche ===================== */
+const $=id=>document.getElementById(id);
+const SPEICHER='analysiswerkstatt-v1';
+function hoch(s){return String(s).replace(/\^\(([^()]*)\)/g,'<sup>$1</sup>').replace(/\^(-?[0-9a-zA-Z]+)/g,'<sup>$1</sup>')}
+for(const k in FV){FV[k].kurz=hoch(FV[k].kurz);FV[k].lang=hoch(FV[k].lang)}
+let ST,AKT,RT,ANSICHT='aufgabe',MELD=[];
+function laden(){try{const d=JSON.parse(localStorage.getItem(SPEICHER)||'null');if(d&&d.st&&d.st.stufe){ST=d.st;AKT=d.akt||null;sicherStat(ST);pruefeStand(ST);return true}}catch(e){}return false}
+function pruefeStand(st){BEREICHE.forEach(b=>{['stufe','max'].forEach(k=>{if(!st[k][b])st[k][b]=1;st[k][b]=Math.min(st[k][b],STUFEN[b].length)});if(st.serie[b]==null)st.serie[b]=0;if(st.ohne[b]==null)st.ohne[b]=0});if(!st.queue)st.queue=[];if(!st.tags)st.tags={}}
+function sichern(){try{localStorage.setItem(SPEICHER,JSON.stringify({st:ST,akt:AKT}))}catch(e){}}
+function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==='html')e.innerHTML=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else if(k==='class')e.className=attrs[k];else e.setAttribute(k,attrs[k])}
+  for(const c of kids){if(c==null)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e}
+function knopf(text,fn,cls){return el('button',{class:'knopf'+(cls?' '+cls:''),onclick:fn,type:'button'},text)}
+function rm(art,html){return el('div',{class:'rm '+art,html})}
+function norm(s){return String(s).replace(/‴/g,"'''").replace(/″/g,"''").replace(/′/g,"'").replace(/−/g,'-').replace(/\u00a0/g,' ')}
+function textMathe(s){return esc(String(s)).replace(/\^\(([^()]*)\)/g,(m,a)=>'<sup>'+a+'</sup>').replace(/\^(-?[0-9a-z]+)/g,'<sup>$1</sup>').replace(/(^|[\s(=|{;])-/g,'$1−').replace(/'''/g,'‴').replace(/''/g,'″').replace(/'/g,'′').replace(/\blog_([0-9]+)/g,'log<sub>$1</sub>')}
+function fvTags(tags){return [...new Set((tags||[]).map(t=>FV_TAG[t]||t).filter(t=>FV[t]))]}
+function fvText(tags){const t=fvTags(tags);if(!t.length)return '';const f=FV[t[0]];return '<br><b>'+f.titel+':</b> '+f.kurz}
+function strichName(name,k){return '<i>'+name+'</i>'+['','′','″','‴'][k]}
+
+/* ---------- Eingabefeld mit Vorschau und Tasten ---------- */
+const TASTEN={
+  term:['x','²','^','(',')','/','·','√','e^(','π','sin(','cos(','′','−'],
+  dq:['h','x','²','(',')','/','·','−'],
+  menge:['x','²','=','(',')','/','√','ln(','π','oder','L = {','}',';','{ }','−'],
+  punkt:['H(','T(','W(','|',')','/','√','−']};
+function eingabe(opt){
+  const inp=el('input',{type:'text',autocomplete:'off',autocapitalize:'off',spellcheck:'false',placeholder:opt.ph||'','aria-label':opt.ph||'Eingabe'});
+  const vs=el('div',{class:'vorschau'});
+  const upd=()=>{const s=norm(inp.value).trim();if(!s){vs.innerHTML='';return}
+    try{if(!/^\s*[A-Za-z]?\(.*\|/.test(s)&&!/^L\s*=/.test(s)){if(s.includes('='))liesZeile(s.replace(/^=/,''));else lies(s)}
+      vs.innerHTML='<span class="lab">gelesen</span>'+zeigeZeile(s)}
+    catch(e){vs.innerHTML='<span class="err">'+esc(e.eingabe?e.message:'Das kann ich noch nicht lesen.')+'</span>'}};
+  inp.addEventListener('input',upd);inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();opt.enter()}});
+  const tasten=el('div',{class:'tasten'});
+  (TASTEN[opt.tasten]||TASTEN.term).forEach(z=>tasten.append(el('button',{type:'button',onclick:()=>{
+    const ins={'·':'*','−':'-','′':"'",'oder':' oder ','{ }':'{ }','²':'^2'}[z]||z;
+    const a=inp.selectionStart??inp.value.length,b=inp.selectionEnd??a;inp.value=inp.value.slice(0,a)+ins+inp.value.slice(b);inp.focus();inp.setSelectionRange(a+ins.length,a+ins.length);upd()}},z)));
+  const zeile=el('div',{class:'eingabe'},inp,knopf('Prüfen',opt.enter,'haupt'));
+  return {box:el('div',{style:'display:flex;flex-direction:column;gap:6px'},zeile,vs,tasten),inp,leeren(){inp.value='';vs.innerHTML=''}};
+}
+
+/* ---------- Ablauf ---------- */
+function weiter(){MELD=MELD.filter(m=>m.bleibt);AKT=naechste(ST);RT=null;sichern();zeichne()}
+function abschluss(richtig){if(RT.fertig)return;RT.fertig=true;
+  document.querySelectorAll('#aufgabe .tasten').forEach(t=>t.hidden=true);document.querySelectorAll('#aufgabe input').forEach(i=>i.disabled=true);document.querySelectorAll('#aufgabe .eingabe .knopf').forEach(b=>b.hidden=true);
+  const m=melde(ST,AKT,{richtig:richtig&&!RT.fehler,tags:fvTags(RT.tags),hilfe:RT.hilfe});MELD=m;AKT.erledigt=true;sichern();
+  RT.aktionen.innerHTML='';RT.aktionen.append(knopf(ST.queue.length&&ST.queue[0].art==='info'?'Zur Übungsschleife →':'Nächste Aufgabe →',weiter,'haupt'));
+  zeichneLinks();zeichneMeldungen();setTimeout(()=>{const b=RT.aktionen.querySelector('.haupt');b&&b.focus()},30)}
+function feedback(node){RT.fb.innerHTML='';RT.fb.append(node)}
+
+/* ---------- Kopf ---------- */
+function kopfZeile(){const b=AKT.bereich||'ableiten';let badge;
+  if(AKT.art==='stimmt')badge=el('span',{class:'badge stimmt'},'Stimmt das?');
+  else if(AKT.korrektur||AKT.art==='info')badge=el('span',{class:'badge schleife'},'Übungsschleife · '+(FV[AKT.tag]?FV[AKT.tag].titel:''));
+  else if(AKT.nochmal)badge=el('span',{class:'badge schleife'},'Noch einmal die Ausgangsaufgabe');
+  else badge=el('span',{class:'badge'},NAMEN[b]+' · Stufe '+AKT.stufe+' · '+(STUFEN[b][AKT.stufe-1]||{name:''}).name);
+  const andere=(!AKT.korrektur&&!AKT.nochmal&&AKT.art!=='info')?knopf('Andere Aufgabe',()=>{AKT=neueAufgabe(ST,b);RT=null;sichern();zeichne()},'klein'):null;
+  return el('div',{class:'k-kopf'},badge,el('div',{class:'k-aktionen'},andere))}
+
+/* ---------- Schritte einer Kette ---------- */
+function schrittAuftrag(s,a){const ab=strichName('f',s.k||0);
+  switch(s.typ){
+    case 'abl':return 'Bestimmen Sie '+strichName('f',s.k)+'(<i>x</i>).'+(s.form==='eAus'?' Klammern Sie den e-Faktor aus.':'');
+    case 'menge':{if(s.bed==='extrem')return '<b>Notwendige Bedingung:</b> Lösen Sie '+strichName('f',1)+'(<i>x</i>) = 0'+(s.bereich?' in [0; 2π]':'')+'. Am Ende: <i>L</i> = {…}.';
+      if(s.bed==='wende')return '<b>Notwendige Bedingung:</b> Lösen Sie '+strichName('f',2)+'(<i>x</i>) = 0'+(s.bereich?' in [0; 2π]':'')+'. Am Ende: <i>L</i> = {…}.';
+      return 'Lösen Sie '+zeigeZeile(s.gl)+(s.bereich?' im Intervall [0; 2π]':'')+'. Schreiben Sie Zwischenzeilen; am Ende: <i>L</i> = {…}.'}
+    case 'wert':{const w=strichName(s.name,s.strich)+'('+M(s.stelle)+')';
+      if(a.bereich==='extrema')return '<b>Hinreichende Bedingung:</b> Berechnen Sie '+w+'.';
+      if(s.strich===1)return '<b>Steigung:</b> Berechnen Sie <i>m</i> = '+w+'.';
+      return '<b>Berührpunkt:</b> Berechnen Sie '+w+'.'}
+    case 'punkt':return s.buchstabe==='W'?'Geben Sie den Wendepunkt an: W(… | …).':'Geben Sie den Punkt bei <i>x</i> = '+M(s.x)+' an – mit Art und Koordinaten: H(… | …) für einen Hochpunkt, T(… | …) für einen Tiefpunkt.';
+    case 'term':return 'Stellen Sie die Gleichung der '+(s.normal?'Normalen':'Tangente')+' auf: <i>'+s.name+'</i>(<i>x</i>) = …';
+    case 'dq':return 'Formen Sie den Differenzenquotienten Zeile für Zeile um, kürzen Sie <i>h</i> und lassen Sie dann <i>h</i> gegen 0 gehen. Letzte Zeile: '+strichName('f',1)+'('+(s.x0==='x'?'<i>x</i>':M(s.x0))+') = …'}}
+function schrittPh(s){return {abl:"f"+"'".repeat(s.k||1)+"(x) = …",menge:'nächste Zeile oder L = {…}',wert:s.name+"'".repeat(s.strich)+'('+s.stelle+') = …',punkt:'z. B. H(1 | 3)',term:s.name+'(x) = …',dq:'nächste Zeile'}[s.typ]}
+function schrittLoes(s){switch(s.typ){
+  case 'abl':return [strichName('f',s.k)+'(<i>x</i>) = '+M(schoen(s.soll))];
+  case 'term':return [ '<i>'+s.name+'</i>(<i>x</i>) = '+M(schoen(s.soll))];
+  default:return (s.loes||[]).map(zeigeZeile)}}
+function ableitTipp(f){
+  if(/[·)]\s*e\^|x\s*e\^|x\^?\d*·?(sin|cos)|\)\(|x\^?\d*\(/.test(f)&&/x/.test(f.replace(/e\^\([^)]*\)/g,'')))return 'Hier steht ein Produkt aus zwei Funktionen von <i>x</i>: Produktregel (<i>u</i>·<i>v</i>)′ = <i>u</i>′·<i>v</i> + <i>u</i>·<i>v</i>′ – oder vorher ausmultiplizieren.';
+  if(/e\^\(x\^|sin\(x\^|cos\(x\^|\)\^\d|√\(|e\^\((sin|cos)/.test(f))return 'Verkettung: Was steht innen? Leiten Sie außen ab, lassen Sie innen stehen und multiplizieren Sie mit der inneren Ableitung.';
+  if(/e\^\(|sin\(|cos\(/.test(f))return '(e<sup><i>x</i></sup>)′ = e<sup><i>x</i></sup>, (sin <i>x</i>)′ = cos <i>x</i>, (cos <i>x</i>)′ = −sin <i>x</i>. Steht innen <i>kx</i> + <i>c</i>, kommt der Faktor <i>k</i> dazu.';
+  if(/√|\/x|\/\(/.test(f))return 'Schreiben Sie zuerst als Potenz: 1/<i>x</i><sup>n</sup> = <i>x</i><sup>−n</sup>, √<i>x</i> = <i>x</i><sup>1/2</sup>. Dann Potenzregel.';
+  return 'Summand für Summand: (<i>a</i>·<i>x</i><sup>n</sup>)′ = <i>a</i>·<i>n</i>·<i>x</i><sup>n−1</sup>; Konstanten fallen weg.'}
+function schrittTipp(s,a,n){switch(s.typ){
+  case 'abl':return ableitTipp(s.von);
+  case 'menge':return mengeTipp(s,n);
+  case 'wert':return 'Setzen Sie <i>x</i> = '+M(s.stelle)+' in '+strichName(s.name,s.strich)+'(<i>x</i>) ein.'+(a.bereich==='extrema'?' Das Vorzeichen entscheidet über die Art.':'');
+  case 'punkt':return 'Der y-Wert ist <i>f</i>('+M(s.x)+'). Die Art: <i>f</i>″ &lt; 0 → Hochpunkt, <i>f</i>″ &gt; 0 → Tiefpunkt.';
+  case 'term':return s.normal?'<i>n</i>(<i>x</i>) = −1/<i>m</i>·(<i>x</i> − <i>a</i>) + <i>f</i>(<i>a</i>) mit <i>m</i> = <i>f</i>′(<i>a</i>).':'<i>t</i>(<i>x</i>) = <i>m</i>·(<i>x</i> − <i>a</i>) + <i>f</i>(<i>a</i>) mit <i>m</i> = <i>f</i>′(<i>a</i>).';
+  case 'dq':return '<b>Nächste Zeile:</b> '+zeigeZeile(s.loes[Math.min(n+1,s.loes.length-1)])}}
+function mengeTipp(s,n){const g=s.gl||'';let art='';
+  try{const z=liesZeile(g);const G=Array.isArray(z.gl)?z.gl[0]:z.gl;const h=G?{t:'add',terms:[{s:1,e:G.l},{s:-1,e:G.r}]}:null;
+    if(/e\^/.test(g))art=/x.*e\^|e\^.*·\s*\(|\)\s*·?\s*e\^/.test(g)?'Ein e-Faktor ist nie 0. Satz vom Nullprodukt: Nur der andere Faktor kann 0 werden.':'Isolieren Sie zuerst den e-Term, dann logarithmieren Sie mit ln.';
+    else if(/sin|cos/.test(g))art='Isolieren Sie sin bzw. cos. Am Einheitskreis gibt es meist zwei Lösungen in einer Periode – denken Sie auch an die Periode.';
+    else if(/\^x|\^\(x/.test(g))art='Isolieren Sie die Potenz b<sup>x</sup> und logarithmieren Sie: x = log<sub>b</sub>(…).';
+    else if(/^\s*x\^2\s*=\s*[^x]+$/.test(g))art='Welche Zahlen ergeben quadriert die rechte Seite? Es sind meist zwei.';
+    else if(h&&nahGleich(wert(h,{x:0}),0))art='Kein Summand ohne x: Klammern Sie x (oder eine Potenz von x) aus und nutzen Sie den Satz vom Nullprodukt. Nicht durch x teilen!';
+    else if(/x\^4/.test(g)&&!/x\^3|x\^1\b/.test(g)&&!/[^^]\bx\b(?!\^)/.test(g.replace(/x\^\d/g,'')))art='Substituieren Sie z = x². Lösen Sie für z und dann x² = z.';
+    else if(/x\^2/.test(g))art='Bringen Sie alles auf eine Seite (= 0) und nutzen Sie die pq- oder abc-Formel.';
+    else art='Bringen Sie alles auf eine Seite und isolieren Sie x.'}catch(e){art='Bringen Sie alles auf eine Seite.'}
+  const z=(s.loes||[]).slice(0,-1);
+  return art+(n>=1&&z.length?'<br><b>Zwischenzeile:</b> '+zeigeZeile(z[Math.min(n-1,z.length-1)]):'')}
+function rKette(c){
+  if(!RT.i)RT.i=0;if(!RT.zeilen)RT.zeilen=AKT.schritte.map(()=>[]);if(!RT.fv)RT.fv=AKT.schritte.map(()=>0);
+  c.append(el('p',{class:'auftrag',html:esc(AKT.text||'')}));
+  if(AKT.f)c.append(el('div',{class:'ausdruck',html:'<i>f</i>(<i>x</i>) = '+M(AKT.f)+(AKT.bereichText?'<span class="op">'+esc(AKT.bereichText)+'</span>':'')}));
+  else if(AKT.kopf&&AKT.schritte.length>1)c.append(el('div',{class:'ausdruck',html:zeigeZeile(AKT.kopf)}));
+  const liste=el('div',{class:'kette'});c.append(liste);
+  AKT.schritte.forEach((s,i)=>{if(i>RT.i)return;
+    const box=el('div',{class:'schritt'+(i<RT.i?' fertig':' aktiv')});
+    if(AKT.schritte.length>1)box.append(el('div',{class:'titel'},'Schritt '+(i+1)+' von '+AKT.schritte.length));
+    box.append(el('div',{class:'s-auftrag',html:schrittAuftrag(s,AKT)}));
+    const zeilen=RT.zeilen[i];
+    if(s.typ==='dq'&&i===RT.i||zeilen.length){const z=el('div',{class:'zeilenliste'});
+      if(s.typ==='dq')z.append(el('div',{class:'zl start',html:'= '+M('(f('+(s.x0==='x'?'x':s.x0)+' + h) - f('+s.x0+'))/h')}));
+      zeilen.forEach((x,j)=>z.append(el('div',{class:'zl'+(j===zeilen.length-1&&i===RT.i?' neu':'')+(x.loes?' loes':''),html:(s.typ==='dq'&&!/^f/.test(x.text)?'= ':'')+zeigeZeile(x.text)+(x.ok&&i<RT.i&&j===zeilen.length-1?' <span class="haken">✓</span>':'')})));
+      box.append(z)}
+    liste.append(box)});
+  RT.fb=el('div');RT.aktionen=el('div',{class:'btns'});
+  if(RT.i>=AKT.schritte.length){c.append(RT.fb,RT.aktionen);return}
+  const s=AKT.schritte[RT.i];const aktiv=liste.lastChild;
+  const E=eingabe({ph:schrittPh(s),tasten:s.typ==='menge'?'menge':s.typ==='punkt'?'punkt':s.typ==='dq'?'dq':'term',enter:pruef});
+  aktiv.append(E.box);c.append(RT.fb);
+  RT.aktionen.append(knopf('Tipp',tipp,'klein'),knopf('Lösung dieses Schritts',loes,'klein'));c.append(RT.aktionen);
+  if(RT.letzteMeldung)feedback(RT.letzteMeldung);RT.letzteMeldung=null;
+  setTimeout(()=>{if(RT.fertig)return;E.inp.focus({preventScroll:true});if(AKT.schritte.length>1){const r=aktiv.getBoundingClientRect();if(r.bottom>innerHeight-40||r.top<0)aktiv.scrollIntoView({block:'center',behavior:'smooth'})}},30);
+  function zustand(){const z=RT.zeilen[RT.i];return {zeilen:z.map(x=>({text:x.text,baum:x.baum,gl:x.gl})),bereich:AKT.bereich,f:AKT.f,letzterStrich:z.length?z[z.length-1].strich:undefined}}
+  function pruef(){if(RT.fertig)return;const roh=norm(E.inp.value).trim();if(!roh)return;
+    let r;try{r=pruefe(s,roh,zustand())}catch(e){r={status:'unlesbar',meldung:'Diese Zeile kann ich nicht prüfen. Schreiben Sie sie etwas anders.',tags:[]}}
+    if(r.status==='unlesbar'){feedback(rm('noch',esc(r.meldung)));return}
+    if(r.status==='falsch'){RT.fehler=true;RT.fv[RT.i]++;RT.tags.push(...(r.tags||[]));
+      const viel=RT.fv[RT.i]>=3;feedback(rm('fehl','<b>'+esc(r.meldung.split('. Probe')[0].replace(/\.?$/,'.'))+'</b>'+(r.meldung.includes(' Probe')?'<span class="probe">'+esc('Probe'+r.meldung.split(' Probe')[1]).replace(/-/g,'−')+'</span>':'')+fvText(r.tags)+(viel?'<span class="probe">Sie können sich die Lösung dieses Schritts zeigen lassen.</span>':'')));return}
+    RT.zeilen[RT.i].push({text:roh,baum:r.baum||null,gl:s.typ==='menge'?glVon(roh):null,strich:r.strich,ok:true});E.leeren();
+    if(r.status==='fertig'){RT.i++;
+      if(RT.i>=AKT.schritte.length){zeichneAufgabe();feedback(rm('gut','<b>Richtig – Aufgabe gelöst.</b>'+(RT.fehler?' (mit Korrekturen)':'')));abschluss(true);return}
+      RT.letzteMeldung=rm('gut','✓ '+esc(r.meldung)+' Weiter mit Schritt '+(RT.i+1)+'.');zeichneAufgabe();return}
+    RT.letzteMeldung=rm('gut','✓ '+esc(r.meldung));zeichneAufgabe()}
+  function tipp(){RT.hilfe=true;feedback(rm('info',schrittTipp(s,AKT,RT.zeilen[RT.i].length)))}
+  function loes(){RT.hilfe=true;const L=schrittLoes(s);
+    (s.typ==='abl'||s.typ==='term'?[s.typ==='abl'?'f'+"'".repeat(s.k)+'(x) = '+schoen(s.soll):s.name+'(x) = '+schoen(s.soll)]:(s.loes||[])).forEach(t=>RT.zeilen[RT.i].push({text:t,loes:true}));
+    RT.i++;
+    if(RT.i>=AKT.schritte.length){zeichneAufgabe();feedback(rm('info','<b>So geht es:</b><br>'+L.join('<br>')));abschluss(false);return}
+    RT.letzteMeldung=rm('info','<b>So geht es:</b><br>'+L.join('<br>')+'<br>Weiter mit Schritt '+(RT.i+1)+'.');zeichneAufgabe()}
+}
+function zeichneAufgabe(){const c=$('aufgabe');c.innerHTML='';c.append(kopfZeile());({kette:rKette,stimmt:rStimmt,info:rInfo})[AKT.art](c)}
+
+/* ---------- Stimmt das? ---------- */
+function rStimmt(c){const p=AKT;const fv=FV[p.tag]||{kurz:''};
+  c.append(el('p',{class:'auftrag'},'Stimmt das?'));
+  c.append(el('div',{class:'ausdruck frage',html:textMathe(p.frage)}));
+  const wahl=el('div',{class:'wahl'},knopf('✓ Stimmt',()=>w(true)),knopf('✗ Stimmt nicht',()=>w(false)));c.append(wahl);
+  RT.fb=el('div');c.append(RT.fb);RT.aktionen=el('div',{class:'btns'});c.append(RT.aktionen);
+  function richtigText(){try{switch(p.typ){
+    case 'abl':return '<i>f</i>′(<i>x</i>) = '+M(schoen(ableitungText(lies(p.vor),'x')));
+    case 'menge':{const L=loesungsmenge(liesZeile(p.vor).gl,'x',{bereich:p.bereich||undefined});return '<i>L</i> = {'+L.texte.map(M).join('; ')+'}'}
+    case 'term':return M(p.vor)+' = '+M(schoen(p.vor));
+    case 'grenz':{const g=grenzwertH(lies(p.vor),'h');return g?strichName('f',1)+'(<i>x</i>₀) = '+M(g.text):''}
+    default:return ''}}catch(e){return ''}}
+  function w(stimmt){wahl.querySelectorAll('button').forEach(b=>b.disabled=true);
+    if(p.wahr&&stimmt){feedback(rm('gut','<b>Genau, das stimmt.</b> '+fv.kurz));abschluss(true)}
+    else if(p.wahr&&!stimmt){RT.fehler=true;feedback(rm('fehl','<b>Doch, das stimmt.</b> '+fv.kurz));abschluss(false)}
+    else if(!p.wahr&&stimmt){RT.fehler=true;RT.tags.push(p.tag);const r=richtigText();feedback(rm('fehl','<b>Leider nein – hier steckt ein typischer Fehler.</b> '+fv.kurz+(r?'<span class="probe">Richtig wäre: '+r+'</span>':'')));abschluss(false)}
+    else{if(p.typ==='satz'){feedback(rm('gut','<b>Richtig erkannt – das stimmt nicht.</b> '+fv.kurz));abschluss(true);return}
+      feedback(rm('gut','<b>Richtig erkannt – das stimmt nicht.</b> Schreiben Sie es richtig:'));
+      const E=eingabe({ph:p.typ==='menge'?'L = {…}':p.typ==='abl'?"f'(x) = …":p.typ==='tangente'?(p.normal?'n(x) = …':'t(x) = …'):'richtiger Term',tasten:p.typ==='menge'?'menge':'term',enter:()=>{
+        let roh=norm(E.inp.value).trim();if(p.typ!=='menge')roh=roh.replace(/^[a-z]'*\s*\([^)]*\)\s*=/,'').replace(/^=/,'');
+        let ok;try{ok=stimmtWahr(Object.assign({},p,{nach:roh}))}catch(e){RT.fb2.innerHTML='';RT.fb2.append(rm('noch',esc(e.eingabe?e.message:'Das kann ich nicht lesen.')));return}
+        RT.fb2.innerHTML='';
+        if(ok){RT.fb2.append(rm('gut','<b>Richtig!</b> '+fv.kurz));abschluss(true)}
+        else{RT.fehler=true;RT.versuche++;const r=richtigText();RT.fb2.append(rm('fehl','Noch nicht. '+fv.kurz+(RT.versuche>=2&&r?'<span class="probe">Richtig wäre: '+r+'</span>':'')));if(RT.versuche>=2)abschluss(false)}}});
+      RT.fb2=el('div');c.insertBefore(E.box,RT.aktionen);c.insertBefore(RT.fb2,RT.aktionen);setTimeout(()=>E.inp.focus(),30)}}
+}
+
+function rInfo(c){const f=FV[AKT.tag];
+  c.append(el('p',{class:'auftrag'},f.titel));c.append(rm('noch',f.kurz));if(f.lang&&f.lang!=='<p></p>')c.append(el('div',{class:'erkl',html:f.lang}));
+  c.append(el('div',{class:'btns'},knopf('Verstanden – weiter →',weiter,'haupt')))}
+
+/* ---------- Mein Stand ---------- */
+function rStand(c){
+  c.append(el('div',{class:'k-kopf'},el('h2',{},'Mein Stand'),el('div',{class:'k-aktionen'},knopf('Fortschritt löschen',()=>{if(confirm('Wirklich alles zurücksetzen? Stufen und Stolpersteine werden gelöscht.')){ST=neuerStand();AKT=null;MELD=[];sichern();ANSICHT='aufgabe';tabs();weiter()}},'klein'))));
+  const u=el('div',{class:'uebersicht'});
+  BEREICHE.forEach(b=>{const k=el('div',{class:'karte',style:'box-shadow:none;background:var(--app)'});k.append(el('div',{class:'titel'},NAMEN[b]));
+    k.append(el('div',{style:'font-size:28px;font-weight:800'},'Stufe '+ST.stufe[b]+' von '+STUFEN[b].length));k.append(el('div',{class:'k-tipp'},STUFEN[b][ST.stufe[b]-1].name+' · höchste erreichte Stufe: '+ST.max[b]));u.append(k)});
+  c.append(u);
+  c.append(el('div',{class:'titel'},'Stolpersteine'));
+  const tg=Object.keys(ST.tags).filter(x=>FV[x]);
+  if(!tg.length)c.append(el('p',{class:'k-tipp'},'Bisher wurde kein typischer Fehler erkannt.'));
+  else{const t=el('table',{class:'st'});tg.sort((a,b)=>ST.tags[b].n-ST.tags[a].n).forEach(x=>t.append(el('tr',{},el('td',{},FV[x].titel),el('td',{class:'z'},ST.tags[x].n+'×'),el('td',{},ST.tags[x].offen?'wird noch geübt':'geübt ✓'))));c.append(t)}
+  c.append(el('p',{class:'k-tipp'},'Richtig gelöste Aufgaben insgesamt: '+ST.richtig+'. Der Fortschritt wird nur in diesem Browser gespeichert – nichts wird verschickt.'));
+  c.append(sichernKarte());
+}
+
+/* ---------- Sichern und abgeben ---------- */
+function kopiere(text,feld,knopfEl){const fertig=()=>{const t=knopfEl.textContent;knopfEl.textContent='Kopiert ✓';setTimeout(()=>knopfEl.textContent=t,1600)};
+  const alt=()=>{feld.focus();feld.select();try{if(document.execCommand('copy'))fertig();else knopfEl.textContent='Bitte markieren und kopieren'}catch(e){knopfEl.textContent='Bitte markieren und kopieren'}};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(fertig,alt);else alt()}
+let GELADEN=false;
+function sichernKarte(){
+  const k=el('div',{class:'sichern'});
+  k.append(el('h2',{},'Sichern und abgeben'));
+  const ab=el('div',{class:'s-teil'});
+  ab.append(el('div',{class:'titel'},'Abgabecode'),el('p',{class:'k-tipp',html:'Der Code enthält Ihre Stufen, die Zahl Ihrer Aufgaben und Ihre Stolpersteine – <b>keinen Namen</b> und keine Rechenwege. Reichen Sie ihn ein, wenn Ihre Lehrkraft danach fragt.'}));
+  const codeFeld=el('textarea',{class:'code',readonly:'',rows:'2',spellcheck:'false','aria-label':'Abgabecode'});codeFeld.hidden=true;
+  const kopierAb=knopf('Kopieren',()=>kopiere(codeFeld.value,codeFeld,kopierAb),'klein');kopierAb.hidden=true;
+  ab.append(el('div',{class:'btns'},knopf('Abgabecode erzeugen',()=>{codeFeld.value=abgabeCode(ST);codeFeld.hidden=false;kopierAb.hidden=false;sichern();codeFeld.focus();codeFeld.select()},'haupt'),kopierAb),codeFeld);
+  const si=el('div',{class:'s-teil'});
+  si.append(el('div',{class:'titel'},'Fortschritt sichern'),el('p',{class:'k-tipp',html:'Damit können Sie auf einem anderen Gerät weitermachen oder nachdem der Browser gelöscht wurde. <b>Auf geteilten Geräten vor dem Aufhören sichern.</b>'}));
+  const sFeld=el('textarea',{class:'code klein',readonly:'',rows:'3',spellcheck:'false','aria-label':'Sicherung als Text'});sFeld.hidden=true;
+  const kopierS=knopf('Kopieren',()=>kopiere(sFeld.value,sFeld,kopierS),'klein');kopierS.hidden=true;
+  si.append(el('div',{class:'btns'},
+    knopf('Als Datei herunterladen',()=>{const t=sicherungText(ST,AKT);const a=el('a',{href:URL.createObjectURL(new Blob([t+'\n'],{type:'text/plain'})),download:'analysis-werkstatt-sicherung-'+new Date().toISOString().slice(0,10)+'.txt'});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)},'klein'),
+    knopf('Als Text anzeigen',()=>{sFeld.value=sicherungText(ST,AKT);sFeld.hidden=false;kopierS.hidden=false;sFeld.focus();sFeld.select()},'klein'),kopierS),sFeld);
+  const la=el('div',{class:'s-teil'});
+  la.append(el('div',{class:'titel'},'Sicherung laden'));
+  const lFeld=el('textarea',{class:'code klein',rows:'3',spellcheck:'false',placeholder:'Sicherung hier einfügen (beginnt mit AWS1:) – oder unten eine Datei wählen','aria-label':'Sicherung einfügen'});
+  const datei=el('input',{type:'file',accept:'.txt,text/plain'});datei.hidden=true;
+  const meld=el('div');
+  const laden2=text=>{let d;try{d=liesSicherung(text)}catch(e){meld.innerHTML='';meld.append(rm('fehl',esc(e.message)));return}
+    const z=zusammenfassung(d);
+    if(!confirm('Sicherung vom '+z.zeit.toLocaleDateString('de-DE')+' laden?\n'+BEREICHE.map(b=>NAMEN[b]+' Stufe '+z.stufe[b]).join(', ')+'.\n\nIhr jetziger Stand in diesem Browser wird dabei ersetzt.'))return;
+    ST=d.st;AKT=d.akt||null;sicherStat(ST);pruefeStand(ST);RT=null;MELD=[];sichern();GELADEN=true;zeichne()};
+  datei.addEventListener('change',()=>{const f=datei.files[0];if(!f)return;const r=new FileReader();r.onload=()=>laden2(String(r.result));r.readAsText(f);datei.value=''});
+  if(GELADEN){GELADEN=false;meld.append(rm('gut','<b>Sicherung geladen.</b> Oben sehen Sie Ihren Stand – Sie machen dort weiter, wo Sie aufgehört haben.'))}
+  la.append(lFeld,el('div',{class:'btns'},knopf('Eingefügten Text laden',()=>laden2(lFeld.value),'klein'),knopf('Datei wählen …',()=>datei.click(),'klein')),datei,meld);
+  k.append(ab,si,la);return k}
+
+/* ---------- Zeichnen ---------- */
+function zeichneLinks(){
+  const b=(AKT&&NAMEN[AKT.bereich]&&ANSICHT!=='stand'&&AKT.bereich)||(NAMEN[ST.modus]?ST.modus:'ableiten');
+  $('leiterTitel').textContent='Stufen · '+NAMEN[b];
+  const L=$('leiter');L.innerHTML='';
+  STUFEN[b].forEach((s,i)=>{const n=i+1,zu=n>ST.max[b];
+    const bt=el('button',{class:'stufe'+(n===ST.stufe[b]?' on':'')+(zu?' zu':''),type:'button',html:'<span class="nr">'+n+'</span><span><span class="nm">'+esc(s.name)+'</span><span class="kz">'+esc(s.kurz)+'</span></span><span class="st">'+(n<ST.max[b]||(n===ST.max[b]&&n<ST.stufe[b])?'✓':zu?'🔒':'')+'</span>'});
+    if(!zu)bt.addEventListener('click',()=>{setzeStufe(ST,b,n);if(ST.modus!=='gemischt')ST.modus=b;ANSICHT='aufgabe';tabs();AKT=neueAufgabe(ST,b);RT=null;MELD=[];sichern();zeichne()});
+    L.append(bt)});
+  const s=$('serie');s.innerHTML='';
+  if(ST.stufe[b]<STUFEN[b].length){s.append('Serie: ');for(let i=0;i<AUFSTIEG;i++)s.append(el('span',{class:'p'+(i<ST.serie[b]?' v':'')}));s.append(el('span',{},' noch '+(AUFSTIEG-ST.serie[b])+' bis Stufe '+(ST.stufe[b]+1)))}else s.append('Höchste Stufe – gemischte Aufgaben dieser Art.');
+  const St=$('steine');St.innerHTML='';const tg=Object.keys(ST.tags).filter(x=>FV[x]);
+  if(!tg.length)St.append(el('p',{class:'k-tipp'},'Noch keine erkannt.'));
+  tg.sort((x,y)=>ST.tags[y].offen-ST.tags[x].offen).forEach(t=>{const x=ST.tags[t];St.append(el('div',{class:'stein'+(x.offen?'':' fertig')},el('span',{},FV[t].titel),el('small',{},x.offen?'wird geübt':'geübt ✓')))});
+  $('zaehler').textContent=ST.richtig+' richtig';
+}
+function zeichneMeldungen(){const m=$('meldungen');m.innerHTML='';MELD.forEach(x=>m.append(el('div',{class:'meldung '+x.art},x.text)))}
+function zeichne(){
+  zeichneLinks();zeichneMeldungen();const c=$('aufgabe');c.innerHTML='';
+  if(ANSICHT==='stand'){rStand(c);return}
+  if(!AKT||AKT.erledigt){AKT=naechste(ST);RT=null;sichern()}
+  if(!AKT){c.append(rm('fehl','Für diese Stufe konnte keine Aufgabe erzeugt werden. Bitte „Andere Aufgabe“ oder eine andere Stufe wählen.'));return}
+  if(!RT)RT={fehler:false,tags:[],hilfe:false,versuche:0,fertig:false};
+  zeichneAufgabe();
+}
+function tabs(){document.querySelectorAll('.modi button').forEach(b=>b.classList.toggle('on',ANSICHT==='stand'?b.dataset.tab==='stand':b.dataset.tab===ST.modus))}
+document.querySelectorAll('.modi button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab;
+  if(t==='stand'){ANSICHT='stand'}else{ANSICHT='aufgabe';ST.modus=t;
+    if(AKT&&!AKT.korrektur&&AKT.art!=='info'&&!AKT.nochmal&&t!=='gemischt'&&AKT.bereich!==t){AKT=naechste(ST);RT=null}}
+  sichern();tabs();zeichne()}));
+if(!laden()){ST=neuerStand();AKT=null}
+tabs();zeichne();
+
+</script>
+</body>
+</html>
