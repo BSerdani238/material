@@ -87,6 +87,14 @@ sup{font-size:.68em;line-height:0}
 .auf{flex:1;gap:12px;padding:16px 20px}
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:800;background:var(--soft);color:var(--leise)}
 .badge.schleife{background:var(--noch-s);color:var(--noch-d)}
+.l-bereich{margin:18px 0 6px;font-size:18px}
+.l-stufen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.l-tab{width:100%;border-collapse:collapse;font-size:14px}
+.l-tab td{padding:6px 4px;border-top:1px solid var(--soft);vertical-align:top}
+.l-tab td:first-child{font-weight:700;min-width:180px}
+.l-tab small{display:block;font-weight:400;color:var(--muted)}
+.l-tab .knopf{margin:2px}
+.badge.lehrer{background:var(--ink);color:#FFF4E6}
 .badge.stimmt{background:#EDE4F5;color:var(--g)}
 .auftrag{font-size:17px;font-weight:700;margin:0}
 .ausdruck{font-size:30px;line-height:1.5;background:var(--app);border-radius:14px;padding:10px 16px;align-self:flex-start;max-width:100%;overflow-x:auto}
@@ -113,6 +121,10 @@ sup{font-size:.68em;line-height:0}
 .rm.info{background:var(--app);color:var(--ink)}
 .rm b{color:inherit}
 .rm .probe{display:block;margin-top:6px;font-size:15px;color:var(--leise)}
+.rm .was{display:block;margin-top:6px}
+.rm .weg{display:block;margin-top:8px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.6);color:var(--ink);line-height:1.7}
+.rm .probe-box{display:block;margin-top:8px}
+.rm .probe-k{font-size:13px}
 .meldungen{display:flex;flex-direction:column;gap:6px}
 .meldung{border-radius:12px;padding:7px 12px;font-weight:800;font-size:14px;background:var(--ink);color:#FFF4E6}
 .meldung.zurueck,.meldung.korrektur{background:var(--noch-s);color:var(--noch-d)}
@@ -197,6 +209,7 @@ table.st td.z{text-align:right;font-weight:800;font-variant-numeric:tabular-nums
 </main>
 </div>
 <script>
+const LEHRER=false;
 /* ===================== Rechenkern (ohne DOM) ===================== */
 "use strict";
 // ---------- Bruchzahlen ----------
@@ -1166,9 +1179,178 @@ function melde(st,t,e){
 
 if(typeof module!=='undefined')module.exports={STUFEN,GEN_T,GEN_G,GEN_U,BEREICHE,migriere,FV,stimmtPaar,uebung,neuerStand,naechste,melde,korrekturfolge,neueAufgabe,TAGS_STUFE,S,k};
 
+/* ===================== Erklärungen: konkret benennen, was passiert ist und was zu tun ist ===================== */
+"use strict";
+// Ergebnis aller erkl…-Funktionen: {tag, du, vor, deine, richtig, fehler, auftrag, weg:[…]} (alles HTML)
+const eP=p=>M(polyStr(p));
+const eZ=f=>{f=F(f.n,f.d);return f.d===1?String(f.n).replace('-','−'):(f.n<0?'−':'')+'<span class="frac"><span>'+Math.abs(f.n)+'</span><span>'+f.d+'</span></span>'};
+const eKZ=f=>f.n<0?'('+eZ(f)+')':eZ(f);
+const eK=p=>{const s=polyStr(p);return (s.startsWith('-')||P.anzahl(p)>1)?'('+M(s)+')':M(s)};
+const eKq=p=>{const s=polyStr(p);return /^[a-z]$|^[0-9]+$/.test(s)?M(s):'('+M(s)+')'};// zum Quadrieren
+const eW=(du,a,b)=>du?a:b;
+const MAL_TAGS=['teilmult','nurBrueche','eineSeiteMal','teilDiv','bruchklammer'];
+const TERM_TAGS=['distributiv','vorzeichenFaktor','minusklammer','foil','binom','quadratFaktor','ungleichartig'];
+function eSumm(n){return summanden(n).map(t=>({s:t.s,e:t.e,q:t.s<0?P.neg(poly(t.e)):poly(t.e)}))}
+function eSH(t){return t.s<0?'(−'+html(t.e)+')':html(t.e)}
+function eQ(s){return '„'+s+'“'}
+function eListe(a){if(a.length<=1)return a.join('');return a.slice(0,-1).join(', ')+' und '+a[a.length-1]}
+function eOpH(op){const s=opText(op);const m=s.match(/^\| ([−+·:]) (.*)$/);return m?m[1]+' '+M(m[2]):esc(s)}
+function eMalVerb(k,inf){const div=k.d!==1&&Math.abs(k.n)===1;const z=div?eKZ(F(k.d*Math.sign(k.n))):eKZ(k);
+  return inf?(div?'Teile':'Multipliziere'):(div?'durch '+z+' geteilt':'mit '+z+' multipliziert')}
+function eMalZ(k){const div=k.d!==1&&Math.abs(k.n)===1;return div?' : '+eKZ(F(k.d*Math.sign(k.n))):' · '+eKZ(k)}
+function eGl(G){return html(G.L)+' '+esc(G.rel||'=')+' '+html(G.R)}
+
+/* ---------- Klammern Päckchen für Päckchen ---------- */
+function eKlammern(n){const out=[];
+  for(const t of summanden(n)){const e=t.e,neg=t.s<0,vor=(neg?'−':'')+html(e);
+    if((e.t==='add'&&e.par&&neg)||(e.t==='neg'&&e.e.t==='add'&&!neg)){const ts=eSumm(ohnePar(e.t==='neg'?e.e:e));const neu=ts.map(u=>P.neg(u.q));
+      out.push({art:'minusklammer',vor,ts,rest:ts.slice(1).map(u=>eP(u.q)),schritte:ts.map((u,i)=>eP(u.q)+' wird zu '+eP(neu[i])).join(', &nbsp;'),nach:M(teileStr(neu))});continue}
+    if(e.t==='mul'){const sums=e.f.filter(f=>f.t==='add'),rest=e.f.filter(f=>f.t!=='add');let fak=prod(rest.map(poly));if(neg)fak=P.neg(fak);
+      if(sums.length===1){const ts=eSumm(ohnePar(sums[0]));const pr=ts.map(u=>P.mul(fak,u.q));const fk=P.konst(fak)?P.kwert(fak):null;
+        const paare=ts.map(u=>eK(fak)+' · '+eK(u.q));
+        out.push({art:fk&&fk.n<0?'vorzeichenFaktor':'distributiv',vor,fak:eK(fak),paare,schritte:paare.map((s,i)=>s+' = '+eP(pr[i])).join(', &nbsp;'),nach:M(teileStr(pr))});continue}
+      if(sums.length===2){const a=eSumm(ohnePar(sums[0])),b=eSumm(ohnePar(sums[1]));const paare=[],pr=[];
+        a.forEach(u=>b.forEach(w=>{paare.push(eK(u.q)+' · '+eK(w.q));pr.push(P.mul(u.q,w.q))}));
+        const eins=P.konst(fak)&&Fz.eq(P.kwert(fak),F(1));
+        out.push({art:'foil',vor,paare,anz:pr.length,schritte:paare.map((s,i)=>s+' = '+eP(pr[i])).join(', &nbsp;')+(eins?'':' – danach alles mal '+eK(fak)),nach:M(teileStr(pr.map(q=>P.mul(fak,q))))});continue}}
+    if(e.t==='pow'&&e.e===2&&e.b.t==='add'&&e.b.terms.length===2){const [a,b]=eSumm(ohnePar(e.b));
+      const A2=P.mul(a.q,a.q),AB2=P.scale(P.mul(a.q,b.q),F(2)),B2=P.mul(b.q,b.q);const teile=[A2,AB2,B2].map(q=>neg?P.neg(q):q);
+      const quad=[a,b].filter(u=>{const ks=Object.keys(u.q);if(ks.length!==1||ks[0]==='')return false;const c=u.q[ks[0]].c;return !(Math.abs(c.n)===1&&c.d===1)}).map(u=>({h:eKq(u.q),q:P.mul(u.q,u.q)}));
+      out.push({art:'binom',vor,a:eKq(a.q),b:eKq(b.q),ab:eK(a.q)+' · '+eK(b.q),quad,
+        schritte:eKq(a.q)+'² = '+eP(A2)+', &nbsp;2 · '+eK(a.q)+' · '+eK(b.q)+' = '+eP(AB2)+', &nbsp;'+eKq(b.q)+'² = '+eP(B2)+(neg?' – das Minus davor dreht danach alle Vorzeichen um':''),nach:M(teileStr(teile))});continue}
+    if(e.t==='pow'&&e.e===2&&e.b.t==='mul'){const q=poly(e.b),r=P.mul(q,q);
+      out.push({art:'quadratFaktor',vor,quad:[{h:eKq(q),q:r}],schritte:eKq(q)+'² = '+html(ohnePar(e.b))+' · '+html(ohnePar(e.b))+' = '+eP(r),nach:eP(neg?P.neg(r):r)});continue}
+  }
+  return out}
+function eGrad(k,p){return Object.values(p[k].v).reduce((a,b)=>a+b,0)}
+function eGruppen(polys){const g={};polys.forEach(q=>{for(const k in q)(g[k]=g[k]||[]).push({[k]:q[k]})});
+  const ks=Object.keys(g).sort((a,b)=>(b===''?-1:a===''?1:eGrad(b,g[b][0])-eGrad(a,g[a][0])));
+  return ks.map(k=>{const v=g[k][0][k].v;return {name:k===''?'Zahlen':M(monomStr(v))+'-Glieder',teile:g[k].map(eP),anz:g[k].length,erg:eP(summe(g[k]))}})}
+function eKlammerWahl(ks,tag){return ks.find(z=>z.art===tag)||(tag==='quadratFaktor'?ks.find(z=>z.quad&&z.quad.length):null)||
+  (tag==='minusklammer'||tag==='vorzeichenFaktor'?ks.find(z=>z.art==='minusklammer'||z.art==='vorzeichenFaktor'):null)||(tag==='binom'?ks.find(z=>z.art==='binom'):null)||ks[0]||null}
+
+/* ---------- Fehler- und Auftragstexte für Klammern und Zusammenfassen ---------- */
+function eTermText(tag,k,gr,du){const r={fehler:'',auftrag:''};
+  if(tag==='ungleichartig'){const mehr=gr.filter(g=>g.anz>1);
+    r.fehler=eW(du,'Du hast Glieder zusammengefasst, die nicht gleichartig sind – zum Beispiel eine Zahl mit einem Glied, in dem eine Variable steht.','Hier wurden Glieder zusammengefasst, die nicht gleichartig sind – zum Beispiel eine Zahl mit einem Glied, in dem eine Variable steht.');
+    r.auftrag='Sortiere nach Sorten und fasse nur innerhalb einer Sorte zusammen: '+(mehr.length?mehr.map(g=>g.name+' '+eListe(g.teile)).join('; '):gr.map(g=>g.name).join(', '))+'. Was allein in seiner Sorte ist, bleibt so stehen.';return r}
+  if(!k){r.auftrag='Löse zuerst jede Klammer auf, dann fasse gleichartige Glieder zusammen.';return r}
+  switch(tag){
+    case 'distributiv':r.fehler='Bei '+k.vor+' '+eW(du,'hast du nur den ersten Summanden','wurde nur der erste Summand')+' in der Klammer mit '+(k.fak||'dem Faktor')+' multipliziert.';
+      r.auftrag='Multipliziere '+(k.fak||'den Faktor')+' mit <b>jedem</b> Summanden in der Klammer: '+eListe(k.paare||[])+'.';break;
+    case 'vorzeichenFaktor':case 'minusklammer':
+      if(k.art==='minusklammer'){r.fehler='Bei '+k.vor+' '+eW(du,'hast du nur das Vorzeichen des ersten Summanden umgedreht','wurde nur das Vorzeichen des ersten Summanden umgedreht')+'.';
+        r.auftrag='Lass das Minus und die Klammer weg und drehe dabei <b>jedes</b> Vorzeichen in der Klammer um – auch bei '+eListe(k.rest)+'.'}
+      else{r.fehler='Bei '+k.vor+' steht vor der Klammer '+(k.fak||'eine negative Zahl')+' – mit Minus. '+eW(du,'Du hast','Hier wurde')+' das Minus nicht bei jedem Summanden mitgerechnet.';
+        r.auftrag='Rechne jedes Produkt mit '+(k.fak||'der negativen Zahl')+': '+eListe(k.paare||[])+'. Minus mal Minus ergibt Plus, Minus mal Plus ergibt Minus.'}break;
+    case 'foil':r.fehler='Bei '+k.vor+' '+eW(du,'hast du nur zwei Produkte gebildet','wurden nur zwei Produkte gebildet')+'.';
+      r.auftrag='Multipliziere jeden Summanden der ersten Klammer mit jedem der zweiten. Das sind '+(k.anz||4)+' Produkte: '+eListe(k.paare||[])+'.';break;
+    case 'binom':r.fehler='Bei '+k.vor+' '+eW(du,'hast du das gemischte Glied vergessen oder falsch berechnet','wurde das gemischte Glied vergessen oder falsch berechnet')+'. '+k.vor+' heißt '+k.vor.replace(/<sup>2<\/sup>$/,'')+' · '+k.vor.replace(/<sup>2<\/sup>$/,'')+' – das gibt vier Produkte, zwei davon sind gleich.';
+      r.auftrag=k.a?'Rechne die drei Teile einzeln: '+k.a+'², dann 2 · '+k.ab+' (das gemischte Glied), dann '+k.b+'².':'Schreibe das Quadrat als Produkt und multipliziere jeden mit jedem.';break;
+    case 'quadratFaktor':{const q=k.quad&&k.quad[0];r.fehler='Bei '+k.vor+' '+eW(du,'hast du','wurde')+' die Zahl'+(q?' in '+q.h:'')+' nicht mitquadriert.';
+      r.auftrag=q?'Quadriere Zahl <b>und</b> Variable: '+q.h+'² = '+q.h+' · '+q.h+' = '+eP(q.q)+'.':'Quadriere Zahl und Variable.';break}
+    default:r.auftrag='Löse jede Klammer einzeln auf und fasse dann gleichartige Glieder zusammen.'}
+  return r}
+function eWegTerm(n){const ks=eKlammern(n);const gr=eGruppen(summandPolys(n)).filter(g=>g.anz>1);
+  return ks.map(z=>z.vor+': &nbsp;'+z.schritte).concat(gr.length?['Zusammenfassen: '+gr.map(g=>g.name+' '+eListe(g.teile)+' → '+g.erg).join('; &nbsp;')]:[])}
+
+/* ---------- Terme ---------- */
+function erklTerm(startStr,eingStr,tag,du){
+  if(tag==='ausklammernEins'||tag==='ausklammernVorzeichen')return erklAusklammern(startStr,eingStr,tag,du);
+  const n=lies(startStr);const ks=eKlammern(n);const gr=eGruppen(summandPolys(n));
+  const x=Object.assign({tag,du,vor:M(startStr),deine:eingStr?M(eingStr):'',richtig:termMuster(startStr).map(M).join(' = ')},eTermText(tag,eKlammerWahl(ks,tag),gr,du));
+  x.weg=eWegTerm(n);return x}
+function erklAusklammern(startStr,eingStr,tag,du){const q=poly(lies(startStr));
+  let neg=tag==='ausklammernVorzeichen',p=null;
+  if(eingStr){const ni=lies(eingStr);p=poly(ni);const pt=produktTeile(ni);if(pt){let g=P.c(F(pt.neg?-1:1));pt.fak.forEach(f=>{if(f.t!=='add')g=P.mul(g,poly(f))});if(terme(g).every(t=>t.c.n<0))neg=true}}
+  const loes=ausklammernLoes(startStr,neg);const pt=produktTeile(lies(loes));let g=P.c(F(pt.neg?-1:1));pt.fak.forEach(f=>{if(f.t!=='add')g=P.mul(g,poly(f))});
+  const gk=eK(g);const sp=eSumm(lies(startStr));
+  const zerl=sp.map(u=>{const inv={};for(const k in u.q){const t=u.q[k];const gt=terme(g)[0];const v={};for(const nn in t.v){const e2=t.v[nn]-(gt.v[nn]||0);if(e2)v[nn]=e2}inv[mkey(v)]={c:Fz.div(t.c,gt.c),v}}return eP(u.q)+' = '+gk+' · '+eK(inv)});
+  const x={tag,du,vor:M(startStr),deine:eingStr?M(eingStr):'',richtig:M(loes),weg:['Jeder Summand als '+gk+' · (…): &nbsp;'+zerl.join(', &nbsp;'),'Also: '+M(startStr)+' = '+M(loes)]};
+  const aus=p?eW(du,'Multipliziere dein Ergebnis zur Kontrolle aus: ','Ausmultipliziert ergibt der rechte Term: ')+M(eingStr)+' = '+eP(p)+'. ':'';
+  if(tag==='ausklammernEins'){x.fehler=aus+'Da fehlt ein Summand. Wenn ein Summand genau der ausgeklammerte Faktor ist, bleibt an seiner Stelle eine <b>1</b> in der Klammer stehen.';
+    x.auftrag='Schreibe jeden Summanden als '+gk+' · (…) – der Summand '+gk.replace(/^\((.*)\)$/,'$1')+' wird zu '+gk+' · 1.'}
+  else{x.fehler=aus+'Die Vorzeichen in der Klammer stimmen nicht. Klammerst du eine negative Zahl aus, dreht sich in der Klammer <b>jedes</b> Vorzeichen um.';
+    x.auftrag='Teile jeden Summanden durch '+gk+' und schreibe das Ergebnis in die Klammer: '+sp.map(u=>eK(u.q)+' : '+gk).join(', ')+'.'}
+  return x}
+
+/* ---------- Gleichungen und Ungleichungen ---------- */
+function eSeiteMal(n,k,ziel){// welche Summanden wurden mit k multipliziert? -> {arten,ss} | null
+  const ss=summanden(n).map(t=>{const q=t.s<0?P.neg(poly(t.e)):poly(t.e);const opts=[{p:P.scale(q,k),art:'ok'},{p:q,art:'nicht'}];
+    const d=bruchMitSumme(t.e);if(d){const z=Fz.mul(k,Fz.div(F(1),P.kwert(poly(d.b))));const ts=d.a.terms.map((u,i)=>{const r=i===0?P.scale(poly(u.e),z):poly(u.e);return u.s<0?P.neg(r):r});const s=summe(ts);opts.push({p:t.s<0?P.neg(s):s,art:'bruch'})}
+    return {t,q,opts,name:(t.s<0?'−':'')+html(t.e)}});
+  let best=null;(function geh(i,acc,arten){if(i===ss.length){if(P.eq(acc,ziel)){const f=arten.filter(a=>a!=='ok').length;if(!best||f<best.f)best={f,arten:arten.slice()}}return}
+    for(const o of ss[i].opts)geh(i+1,P.add(acc,o.p),arten.concat([o.art]))})(0,{},[]);
+  return best?{arten:best.arten,ss}:null}
+function eMalSuche(A,B,opK){const ks=opK?[opK]:K_KAND;
+  for(const [bl,br] of [[B.L,B.R],[B.R,B.L]]){const zL=poly(bl),zR=poly(br);
+    for(const k of ks){const l=eSeiteMal(A.L,k,zL);if(!l)continue;const r=eSeiteMal(A.R,k,zR);if(!r)continue;
+      const alle=l.arten.concat(r.arten);if(alle.every(a=>a==='ok')||alle.every(a=>a==='nicht'))continue;return {k,L:l,R:r}}}
+  return null}
+function eMalWeg(A,k){const sp=s=>summanden(s).map(t=>{const q=t.s<0?P.neg(poly(t.e)):poly(t.e);return {n:(t.s<0?'−':'')+html(t.e),q}});
+  const div=k.d!==1&&Math.abs(k.n)===1;const z=div?eKZ(F(k.d*Math.sign(k.n))):eKZ(k);
+  const zeig=u=>div?(u.n.startsWith('−')||/\+|−/.test(u.n.slice(1))?'('+u.n+')':u.n)+' : '+z+' = '+eP(P.scale(u.q,k)):z+' · '+(u.n.startsWith('−')?'('+u.n+')':u.n)+' = '+eP(P.scale(u.q,k));
+  const L=sp(A.L),R=sp(A.R);
+  return ['Links: &nbsp;'+L.map(zeig).join(', &nbsp;'),'Rechts: &nbsp;'+R.map(zeig).join(', &nbsp;'),'Neue Zeile: &nbsp;'+M(teileStr(summandPolys(A.L).map(q=>P.scale(q,k))))+' '+esc(A.rel&&k.n<0?spiegel(A.rel):(A.rel||'='))+' '+M(teileStr(summandPolys(A.R).map(q=>P.scale(q,k))))]}
+function eRechne(s,d){const h=eOpH({art:'plus',d});return html(s)+' '+h.replace(/^\| /,'')+' = '+eP(P.add(poly(s),d))}
+function erklGl(A,B,tags,opK,du){const tag=tags&&tags[0];const x={tag,du,fehler:'',auftrag:'',weg:[]};const rel=A.rel||'=';
+  const MAL=['teilmult','nurBrueche','eineSeiteMal','teilDiv','bruchklammer'];
+  if(tag&&MAL.includes(tag)){const m=eMalSuche(A,B,opK);
+    if(m){const k=m.k,verb=eMalVerb(k,false),Verb=eMalVerb(k,true),div=k.d!==1&&Math.abs(k.n)===1,zz=div?eKZ(F(k.d*Math.sign(k.n))):eKZ(k);
+      const nicht=[],bruch=[];[['links',m.L],['rechts',m.R]].forEach(([s,X])=>X.arten.forEach((a,i)=>{if(a==='nicht')nicht.push({s,n:X.ss[i].name,q:X.ss[i].q});if(a==='bruch')bruch.push({s,n:X.ss[i].name,t:X.ss[i].t})}));
+      const seiteGanz=X=>X.arten.length&&X.arten.every(a=>a==='nicht');
+      if(seiteGanz(m.L)||seiteGanz(m.R)){const s=seiteGanz(m.L)?'linke':'rechte',o=seiteGanz(m.L)?'rechte':'linke';
+        x.fehler=eW(du,'Du hast nur die '+o+' Seite '+verb+'. Die '+s+' Seite hast du unverändert abgeschrieben.','Hier wurde nur die '+o+' Seite '+verb+'. Die '+s+' Seite ist unverändert geblieben.');
+        x.auftrag=Verb+' <b>beide</b> Seiten'+(div?' durch '+zz:' mit '+zz)+' – auf der '+s+'n Seite also: '+nicht.map(u=>div?u.n+' : '+zz:zz+' · '+(u.n.startsWith('−')?'('+u.n+')':u.n)).join(', ')+'.'}
+      else if(nicht.length){const liste=nicht.map(u=>u.n+' ('+u.s+')');const nv=div?'geteilt':'mitmultipliziert';
+        x.fehler=eW(du,'Du hast '+verb+', aber nicht jeden Summanden. '+(nicht.length>1?'Diese Summanden hast du nicht '+nv+': ':'Diesen Summanden hast du nicht '+nv+': '),'Hier wurde '+verb+', aber nicht jeder Summand. '+(nicht.length>1?'Nicht '+nv+' wurden: ':'Nicht '+nv+' wurde: '))+eListe(liste)+'.';
+        x.auftrag=Verb+' <b>jeden</b> Summanden auf beiden Seiten'+(div?' durch '+zz:' mit '+zz)+(tag==='nurBrueche'||nicht.every(u=>P.konst(u.q))?' – auch die Zahlen ohne Bruch':'')+'. Es fehlen also noch: '+nicht.map(u=>div?u.n+' : '+zz:zz+' · '+(u.n.startsWith('−')?'('+u.n+')':u.n)).join(', ')+'.'}
+      if(bruch.length){const b=bruch[0],d=bruchMitSumme(b.t.e);const zael=html(ohnePar(d.a)),nen=html(d.b);const f=Fz.mul(k,Fz.div(F(1),P.kwert(poly(d.b))));
+        x.fehler+=(x.fehler?' ':'')+'Bei '+b.n+' '+eW(du,'hast du nur den ersten Summanden im Zähler ','wurde nur der erste Summand im Zähler ')+(div?'geteilt':'multipliziert')+' – der Bruchstrich wirkt aber wie eine Klammer um '+zael+'.';
+        x.auftrag+=(x.auftrag?' ':'')+'Schreibe den Zähler in Klammern: '+zz+' · '+b.n+' = '+eKZ(f)+' · ('+zael+') – dann wird <b>jeder</b> Summand im Zähler mit '+eKZ(f)+' multipliziert.'}
+      x.weg=eMalWeg(A,k);return x}}
+  if(tag==='eineSeite'||tag==='vorzeichenSeite'){const pAL=poly(A.L),pAR=poly(A.R);
+    for(const [bl,br] of [[B.L,B.R],[B.R,B.L]]){const dL=P.sub(poly(bl),pAL),dR=P.sub(poly(br),pAR);if(P.eq(dL,dR))continue;
+      const sp=summandPolys(A.L).concat(summandPolys(A.R)),istS=d=>sp.some(q=>P.eq(q,d)||P.eq(P.neg(q),d));
+      let d=null,sL='',sR='';
+      if(tag==='eineSeite'&&P.null(dL)&&istS(dR)){d=dR;sL='rechts';sR='links'}
+      else if(tag==='eineSeite'&&P.null(dR)&&istS(dL)){d=dL;sL='links';sR='rechts'}
+      else if(tag==='vorzeichenSeite'&&P.eq(dL,P.neg(dR))){const wegL=summandPolys(A.L).some(q=>P.eq(P.neg(q),dL));d=wegL?dL:dR;sL=wegL?'links':'rechts';sR=wegL?'rechts':'links'}
+      if(!d)continue;const op=eOpH({art:'plus',d}).replace(/^\| /,''),gop=eOpH({art:'plus',d:P.neg(d)}).replace(/^\| /,'');
+      if(tag==='eineSeite'){x.fehler=eW(du,sL[0].toUpperCase()+sL.slice(1)+' hast du '+op+' gerechnet, '+sR+' nicht.',sL[0].toUpperCase()+sL.slice(1)+' wurde '+op+' gerechnet, '+sR+' nicht.')+' Dann sind die beiden Seiten nicht mehr gleich.'}
+      else{x.fehler=eW(du,sL[0].toUpperCase()+sL.slice(1)+' hast du '+op+' gerechnet, '+sR+' aber '+gop+'.',sL[0].toUpperCase()+sL.slice(1)+' wurde '+op+' gerechnet, '+sR+' aber '+gop+'.')+' Beim „Rüberbringen“ ist das Vorzeichen durcheinandergeraten.'}
+      x.auftrag='Schreib die Umformung an den Rand: <b>| '+op+'</b>. Rechne sie auf <b>beiden</b> Seiten – links und rechts dasselbe.';
+      x.weg=['Links: &nbsp;'+eRechne(A.L,d),'Rechts: &nbsp;'+eRechne(A.R,d)];return x}}
+  if(tag==='vorzeichenDiv'){const D=diff(A),v=P.vars(D)[0],a=v?P.koeff(poly(A.L),v+'1'):null,la=loesung(A);
+    if(v&&a&&!Fz.null(a)&&la.art==='eine'){x.fehler=eW(du,'Vor dem ','Vor dem ')+'<i>'+v+'</i> steht '+eZ(a)+' – mit Minus. '+eW(du,'Du hast so geteilt, als ob das Minus nicht da wäre.','Hier wurde so geteilt, als ob das Minus nicht da wäre.')+' Darum hat das Ergebnis das falsche Vorzeichen.';
+      x.auftrag='Teile beide Seiten durch '+eKZ(a)+' – das Minus gehört zur Zahl.';x.weg=['Links: &nbsp;'+eZ(a)+'<i>'+v+'</i> : '+eKZ(a)+' = <i>'+v+'</i>','Rechts: &nbsp;'+html(A.R)+' : '+eKZ(a)+' = '+eP(P.scale(poly(A.R),Fz.div(F(1),a))),'Neue Zeile: &nbsp;<i>'+v+'</i> = '+eZ(la.x)];return x}}
+  if(tag==='zeichenUmkehr'){const k=P.faktor(diff(A),diff(B));const was=k&&k.n<0&&!(k.n===-1&&k.d===1)?eMalVerb(k,false):'mit einer <b>negativen</b> Zahl multipliziert oder durch sie geteilt (oder die Seiten getauscht)';
+    x.fehler=eW(du,'Du hast '+was+', das Zeichen '+esc(rel)+' aber stehen lassen.','Hier wurde '+was+', das Zeichen '+esc(rel)+' aber nicht umgedreht.')+' Bei einer negativen Zahl dreht sich das Zeichen um.';
+    x.auftrag='Dreh das Zeichen um: aus &lt; wird &gt;, aus ≤ wird ≥ (und umgekehrt).';
+    if(B.rel&&B.rel!=='=')x.weg=['Neue Zeile: &nbsp;'+html(B.L)+' '+esc(spiegel(B.rel))+' '+html(B.R)];return x}
+  if(tag&&(TERM_TAGS.includes(tag))){const ks=eKlammern(A.L).concat(eKlammern(A.R));const gr=eGruppen(summandPolys(A.L)).concat(eGruppen(summandPolys(A.R)));
+    Object.assign(x,eTermText(tag,eKlammerWahl(ks,tag),gr,du));
+    x.weg=[['Links',A.L],['Rechts',A.R]].map(([s,n])=>{const w=eWegTerm(n);return w.length?s+': &nbsp;'+w.join('; &nbsp;')+' &nbsp;→ '+M(polyStr(poly(n))):''}).filter(Boolean);return x}
+  x.fehler=eW(du,'Deine Zeile hat nicht mehr dieselbe Lösung wie die Zeile davor – beim Umformen ist ein Fehler passiert.','Die untere Zeile hat nicht mehr dieselbe Lösung wie die obere – beim Umformen ist ein Fehler passiert.');
+  x.auftrag='Überleg zuerst, welche Umformung du machen willst, und schreib sie an den Rand (z. B. | − 5 oder | : 3). Wende sie dann auf <b>jeden</b> Summanden auf <b>beiden</b> Seiten an.';
+  return x}
+
+/* ---------- als HTML ---------- */
+// o: {kopf, weg:true/false, wegKopf, probe:html, ohneAuftrag}
+function erklHtml(x,o){o=o||{};let h=o.kopf?'<b>'+o.kopf+'</b> ':'';
+  if(x&&x.fehler)h+=x.fehler;
+  if(x&&x.auftrag&&!o.ohneAuftrag)h+='<span class="was"><b>So geht’s:</b> '+x.auftrag+'</span>';
+  if(x&&o.weg&&x.weg&&x.weg.length)h+='<span class="weg"><b>'+(o.wegKopf||'Schritt für Schritt:')+'</b><br>'+x.weg.join('<br>')+'</span>';
+  if(o.probe)h+=probeKnopf(o.probe);
+  return h}
+function probeKnopf(p){if(!p)return '';const inhalt=p.replace(/^<span class="probe">|<\/span>$/g,'');
+  return '<span class="probe-box"><button type="button" class="knopf klein probe-k" onclick="this.hidden=true;this.nextElementSibling.hidden=false">Probe ansehen</button><span class="probe" hidden>'+inhalt+'</span></span>'}
+
+if(typeof module!=='undefined')module.exports={erklTerm,erklGl,erklHtml,eKlammern};
+
 /* ===================== Oberfläche ===================== */
 const $=id=>document.getElementById(id);
-const SPEICHER='umformwerkstatt-v1';
+const SPEICHER=LEHRER?'umformwerkstatt-lehrer':'umformwerkstatt-v1';
 let ST,AKT,RT,ANSICHT='aufgabe',MELD=[];
 function laden(){try{const d=JSON.parse(localStorage.getItem(SPEICHER)||'null');if(d&&d.st&&d.st.stufe){ST=d.st;AKT=d.akt||null;if(migriere(ST))AKT=null;sicherStat(ST);
   // Brüche im Zustand (op.k) wiederherstellen
@@ -1195,7 +1377,7 @@ function probeTerm(pStart,pDein){const vs=[...new Set(P.vars(pStart).concat(P.va
     return '<span class="probe">Probe mit '+vs.map(v=>'<i>'+v+'</i> = '+fstr(e[v])).join(', ')+': Ausgangsterm ergibt <b>'+fstr(a)+'</b>, '+(arguments[2]||'dein Term')+' ergibt <b>'+fstr(b)+'</b>.</span>'}}return ''}
 function probeGl(A,B,wer){const la=loesung(A),lb=loesung(B);
   if(la.art==='eine'&&lb.art==='eine'&&!Fz.eq(la.x,lb.x)){const v=la.v,e={[v]:lb.x};
-    return '<span class="probe">'+(wer||'Deine Zeile')+' hat die Lösung <i>'+v+'</i> = '+fstr(lb.x)+'. Setzt man das in die Zeile davor ein, stimmt sie nicht: '+fstr(P.wert(poly(A.L),e))+' ≠ '+fstr(P.wert(poly(A.R),e))+'.</span>'}
+    return '<span class="probe">'+(wer||'Deine Zeile')+' hat die Lösung <i>'+v+'</i> = '+fstr(lb.x)+'. Setze diese Zahl in die Zeile davor ein: Links kommt '+fstr(P.wert(poly(A.L),e))+' heraus, rechts '+fstr(P.wert(poly(A.R),e))+'. Die beiden Seiten sind verschieden – also haben die beiden Zeilen nicht dieselbe Lösung.</span>'}
   if(lb.art==='keine')return '<span class="probe">'+(wer||'Deine Zeile')+' hat gar keine Lösung mehr – die Zeile davor aber schon.</span>';
   return ''}
 
@@ -1242,8 +1424,10 @@ function kopfZeile(){const b=AKT.bereich||'gleichungen';let badge;
   else if(AKT.korrektur||AKT.art==='info')badge=el('span',{class:'badge schleife'},'Übungsschleife · '+(FV[AKT.tag]?FV[AKT.tag].titel:''));
   else if(AKT.nochmal)badge=el('span',{class:'badge schleife'},'Noch einmal die Ausgangsaufgabe');
   else badge=el('span',{class:'badge'},NAMEN[b]+' · Stufe '+AKT.stufe+' · '+(STUFEN[b][AKT.stufe-1]||{name:''}).name);
+  if(LEHRER)badge=el('span',{},el('span',{class:'badge lehrer'},'Lehrkraft'),' ',badge);
+  const zur=LEHRER?knopf('← Übersicht',()=>{ANSICHT='lehrer';tabs();zeichne()},'klein'):null;
   const andere=(!AKT.korrektur&&!AKT.nochmal&&AKT.art!=='info')?knopf('Andere Aufgabe',()=>{AKT=neueAufgabe(ST,AKT.bereich||'gleichungen');if(AKT.art==='stimmt')AKT=neueAufgabe(ST,'gleichungen');RT=null;sichern();zeichne()},'klein'):null;
-  return el('div',{class:'k-kopf'},badge,el('div',{class:'k-aktionen'},andere))}
+  return el('div',{class:'k-kopf'},badge,el('div',{class:'k-aktionen'},zur,andere))}
 
 function rTerm(c){
   const produkt=AKT.ziel==='produkt',ausk=AKT.ziel==='ausklammern',fak=AKT.ziel==='faktor',prod=produkt||ausk||fak;
@@ -1260,7 +1444,10 @@ function rTerm(c){
       feedback(rm('gut','<b>Richtig!</b> '+M(AKT.start)+' = '+M(E.inp.value)));abschluss(true);return}
     RT.fehler=true;RT.versuche++;
     const tags=(ausk||fak)?diagAusklammern(AKT.start,n):produkt?null:diagnoseTerm(lies(AKT.start),p);if(tags)RT.tags.push(...tags);
-    feedback(rm('fehl','<b>Das ist nicht gleichwertig zum Ausgangsterm.</b>'+(tags&&prod?fvText(tags):'')+(prod?'<br>Multipliziere dein Produkt zur Kontrolle aus: '+M(E.inp.value)+' = '+pM(p)+'.':fvText(tags))+(prod?probeTerm(q,p,'dein Produkt'):probeTerm(q,p))+(RT.versuche>=2?'<span class="probe">Versuch es noch einmal oder lass dir die Lösung zeigen.</span>':'')))}
+    const pr=prod?probeTerm(q,p,'dein Produkt'):probeTerm(q,p),noch=RT.versuche>=2?'<span class="was">Versuch es noch einmal oder lass dir die Lösung zeigen.</span>':'';
+    if(prod&&!(tags&&(ausk||fak))){feedback(rm('fehl','<b>Das ist nicht gleichwertig zum Ausgangsterm.</b> Multipliziere dein Produkt zur Kontrolle aus: '+M(E.inp.value)+' = '+pM(p)+'. Das muss wieder '+M(AKT.start)+' ergeben.'+noch+probeKnopf(pr)));return}
+    const x=erklTerm(AKT.start,E.inp.value,tags&&tags[0],true);
+    feedback(rm('fehl',erklHtml(x,{kopf:'Das ist nicht gleichwertig zum Ausgangsterm.',weg:RT.versuche>=2})+noch+probeKnopf(pr)))}
   function tipp(){RT.hilfe=true;const s=AKT.start;let t;
     if(ausk)t='Suche den größten gemeinsamen Teiler der Zahlen und die Variablen, die in <b>jedem</b> Summanden vorkommen (mit der kleinsten Hochzahl). Teile dann jeden Summanden durch diesen Faktor – was übrig bleibt, kommt in die Klammer. Bleibt nichts übrig, steht dort eine 1.';
     else if(fak)t='1. Gibt es einen gemeinsamen Faktor? Ausklammern. 2. Zwei Quadrate mit Minus dazwischen: <i>a</i>² − <i>b</i>² = (<i>a</i> + <i>b</i>)(<i>a</i> − <i>b</i>). Drei Glieder mit zwei Quadraten: Ist das mittlere Glied 2 · <i>a</i> · <i>b</i>? Dann (<i>a</i> ± <i>b</i>)².';
@@ -1306,7 +1493,7 @@ function rGleichung(c,startZeilen){
       else feedback(rm('gut','✓ Richtig umgeformt'+(op&&op!=='vereinfacht'?' ('+esc(op)+')':'')+'. Weiter!'));
       return}
     RT.fehler=true;RT.versuche++;const tags=diagnoseGl(A,B,null);if(tags)RT.tags.push(...tags);
-    feedback(rm('fehl','<b>Diese Zeile ist nicht gleichwertig zur Zeile davor.</b>'+fvText(tags)+probeGl(A,B)))}
+    feedback(rm('fehl',erklHtml(erklGl(A,B,tags,null,true),{kopf:'Diese Zeile ist nicht gleichwertig zur Zeile davor.',weg:RT.versuche>=2,probe:probeGl(A,B)})))}
   function tipp(){RT.hilfe=true;const ml=musterLoesung(RT.zeilen[RT.zeilen.length-1].z);const s=ml[1];
     feedback(rm('info',s?'<b>Nächster Schritt:</b> '+esc(s.op)+(s.op.startsWith('|')?' (auf beiden Seiten)':''):'Fasse beide Seiten zusammen und bring alle <i>'+v+'</i> auf eine Seite.'))}
   function loes(){RT.hilfe=true;const ml=musterLoesung(RT.zeilen[RT.zeilen.length-1].z).slice(1);
@@ -1339,11 +1526,11 @@ function rUngleichung(c){
     RT.fehler=true;RT.versuche++;let tags=null,msg='';
     const B2={L:B.L,R:B.R,rel:spiegel(B.rel)};
     if(gleichRel(A,B2)){const k=P.faktor(diff(A),diff(B));
-      if(k&&k.n<0){tags=['zeichenUmkehr'];msg='<br>Du hast mit einer <b>negativen</b> Zahl multipliziert oder geteilt (oder die Seiten getauscht) – dann muss sich das Zeichen umdrehen.'}
-      else msg='<br>Hier hast du nicht mit einer negativen Zahl multipliziert oder geteilt – das Zeichen bleibt, wie es ist.'}
+      if(k&&k.n<0){tags=['zeichenUmkehr']}
+      else msg={fehler:'Du hast das Zeichen umgedreht. Das ist nur nötig, wenn du mit einer <b>negativen</b> Zahl multiplizierst oder durch sie teilst (oder die Seiten tauschst) – das hast du hier nicht getan.',auftrag:'Lass das Zeichen so, wie es war: '+esc(A.rel)+'.'}}
     else{tags=diagnoseGl(A,B,null)}
     if(tags)RT.tags.push(...tags);
-    feedback(rm('fehl','<b>Diese Zeile ist nicht gleichwertig zur Zeile davor.</b>'+msg+(tags&&tags[0]!=='zeichenUmkehr'?fvText(tags):'')+probeRel(A,B,v)))}
+    feedback(rm('fehl',erklHtml(msg||erklGl(A,B,tags,null,true),{kopf:'Diese Zeile ist nicht gleichwertig zur Zeile davor.',weg:RT.versuche>=2,probe:probeRel(A,B,v)})))}
   function tipp(){RT.hilfe=true;const ml=musterLoesungRel(RT.zeilen[RT.zeilen.length-1].z);const s=ml[1];
     feedback(rm('info',s?'<b>Nächster Schritt:</b> '+esc(s.op)+(s.op.startsWith('|')?' (auf beiden Seiten)':'')+(/^\| [:·] \(-/.test(s.op)?' – <b>Zeichen umdrehen!</b>':''):'Fasse beide Seiten zusammen und bring alle <i>'+v+'</i> auf eine Seite.'))}
   function loes(){RT.hilfe=true;const ml=musterLoesungRel(RT.zeilen[RT.zeilen.length-1].z).slice(1);
@@ -1383,8 +1570,8 @@ function rHN(c){
       const c2=$('aufgabe');c2.innerHTML='';c2.append(kopfZeile());rGleichung(c2);
       feedback(rm('gut','<b>Bruchfrei!</b> Jetzt weiter wie gewohnt.'));return}
     RT.fehler=true;const tags=diagnoseGl(A,B,F(h));if(tags)RT.tags.push(...tags);
-    const korrekt='<span class="probe">Prüfe Summand für Summand: '+summandPolys(A.L).concat(['=']).concat(summandPolys(A.R)).map(q=>q==='='?'|':h+' · ('+pM(q)+') = '+pM(P.scale(q,F(h)))).join(' &nbsp; ')+'</span>';
-    feedback(rm('fehl','<b>Das stimmt noch nicht.</b>'+fvText(tags)+(RT.versuche++>=1?korrekt:'')))}
+    const x=erklGl(A,B,tags,F(h),true);if(!tags){x.fehler='';x.auftrag='Multipliziere <b>jeden</b> Summanden auf <b>beiden</b> Seiten mit '+h+' und schreibe die Ergebnisse in derselben Reihenfolge auf.';x.weg=eMalWeg(A,F(h))}
+    feedback(rm('fehl',erklHtml(x,{kopf:'Das stimmt noch nicht.',weg:RT.versuche++>=1,probe:probeGl(A,B)})))}
   function tipp(){RT.hilfe=true;feedback(rm('info',E?'<b>Tipp:</b> Setze um jede Seite eine Klammer: '+h+' · ('+M(AKT.start.split('=')[0])+') = '+h+' · ('+M(AKT.start.split('=')[1])+') – dann jeden Summanden multiplizieren.':'<b>Tipp:</b> Die Nenner sind '+ns.join(', ')+'. Suche die kleinste Zahl, die durch alle teilbar ist.'))}
   function loes(){RT.hilfe=true;const ml=musterLoesung(AKT.start).slice(1);
     feedback(rm('info','<b>Lösung:</b><br>'+ml.map(z=>zeigeGl(z.z)+' <span style="color:var(--gold-d);font-weight:800;margin-left:10px">'+opHtml(z.op)+'</span>').join('<br>')));abschluss(false)}
@@ -1398,19 +1585,29 @@ function rStimmt(c){
   const wahl=el('div',{class:'wahl'},knopf('✓ Stimmt',()=>w(true)),knopf('✗ Stimmt nicht',()=>w(false)));c.append(wahl);
   RT.fb=el('div');c.append(RT.fb);RT.aktionen=el('div',{class:'btns'});c.append(RT.aktionen);
   const fv=FV[AKT.tag];
+  const vorA=()=>AKT.typ==='term'?null:AKT.typ==='ugl'?liesRel(AKT.vor):liesGl(AKT.vor);
+  const opK=AKT.op&&AKT.op.art==='mal'?F(AKT.op.k.n,AKT.op.k.d):null;
+  const erklVorlage=()=>AKT.typ==='term'?erklTerm(AKT.vor,AKT.nach,AKT.tag,false):erklGl(vorA(),AKT.typ==='ugl'?liesRel(AKT.nach):liesGl(AKT.nach),[AKT.tag],opK,false);
   const beleg=()=>AKT.typ==='term'?probeTerm(poly(lies(AKT.vor)),poly(lies(AKT.nach)),'der rechte Term'):AKT.typ==='ugl'?probeRel(liesRel(AKT.vor),liesRel(AKT.nach),startVar(AKT.vor)).replace('deine Zeile','die untere Zeile'):probeGl(liesGl(AKT.vor),liesGl(AKT.nach),'Die untere Zeile');
   function w(stimmt){wahl.querySelectorAll('button').forEach(b=>b.disabled=true);
     if(AKT.richtig&&stimmt){feedback(rm('gut','<b>Genau, das stimmt.</b> '+fv.kurz));abschluss(true)}
     else if(AKT.richtig&&!stimmt){RT.fehler=true;feedback(rm('fehl','<b>Doch, die Umformung ist richtig.</b> '+fv.kurz));abschluss(false)}
-    else if(!AKT.richtig&&stimmt){RT.fehler=true;RT.tags.push(AKT.tag);feedback(rm('fehl','<b>Leider nein – hier steckt ein typischer Fehler.</b> '+fv.kurz+beleg()+'<span class="probe">Richtig wäre: '+(AKT.typ==='term'?M(AKT.vor)+' = '+M(korrektVon(AKT)):zeigeGl(korrektVon(AKT)))+'</span>'));abschluss(false)}
-    else{feedback(rm('gut','<b>Richtig erkannt – das stimmt nicht.</b>'+beleg()+'<br>Schreib es richtig:'));
+    else if(!AKT.richtig&&stimmt){RT.fehler=true;RT.tags.push(AKT.tag);feedback(rm('fehl',erklHtml(erklVorlage(),{kopf:'Leider nein – hier steckt ein typischer Fehler.',weg:true,wegKopf:'So wäre es richtig:'})+(AKT.typ==='gl'?'':'<span class="was"><b>Richtig wäre:</b> '+(AKT.typ==='term'?M(AKT.vor)+' = '+M(korrektVon(AKT)):zeigeGl(korrektVon(AKT)))+'</span>')+probeKnopf(beleg())));abschluss(false)}
+    else{feedback(rm('gut',erklHtml(erklVorlage(),{kopf:'Richtig erkannt – das stimmt nicht.'})+'<span class="was"><b>Schreib es richtig:</b></span>'+probeKnopf(beleg())));
       const E=eingabe({gl:AKT.typ==='gl',rel:AKT.typ==='ugl',ph:AKT.typ==='term'?'richtiger Term':'richtige Zeile',enter:()=>{
-        let ok=false;try{if(AKT.typ==='term'){const n=lies(E.inp.value);ok=P.eq(poly(n),poly(lies(AKT.vor)))&&!formVereinfacht(n)}
-          else if(AKT.typ==='ugl'){const B=liesRel(E.inp.value);ok=gleichRel(liesRel(AKT.vor),B)&&istEndzeileRel(B,startVar(AKT.vor))}
-          else{const B=liesGl(E.inp.value),o=opAnwenden(liesGl(AKT.vor),AKT.op);ok=(P.eq(poly(B.L),o.L)&&P.eq(poly(B.R),o.R))}}catch(e){RT.fb2.innerHTML='';RT.fb2.append(rm('noch',esc(e.eingabe?e.message:'Das kann ich nicht lesen.')));return}
+        let ok=false,x=null,hinweis='';try{if(AKT.typ==='term'){const n=lies(E.inp.value),pv=poly(lies(AKT.vor));ok=P.eq(poly(n),pv)&&!formVereinfacht(n);
+            if(!ok&&P.eq(poly(n),pv))hinweis='Gleichwertig – aber noch nicht fertig. '+formVereinfacht(n);
+            else if(!ok){const t=diagnoseTerm(lies(AKT.vor),poly(n));x=erklTerm(AKT.vor,E.inp.value,t&&t[0],true)}}
+          else if(AKT.typ==='ugl'){const A=liesRel(AKT.vor),B=liesRel(E.inp.value),v=startVar(AKT.vor);ok=gleichRel(A,B)&&istEndzeileRel(B,v);
+            if(!ok&&gleichRel(A,B))hinweis='Gleichwertig – forme weiter um, bis <i>'+v+'</i> allein auf einer Seite steht.';
+            else if(!ok)x=erklGl(A,B,['zeichenUmkehr'],null,true)}
+          else{const A=liesGl(AKT.vor),B=liesGl(E.inp.value),o=opAnwenden(A,AKT.op);ok=(P.eq(poly(B.L),o.L)&&P.eq(poly(B.R),o.R));
+            if(!ok&&gleichwertig(A,B))hinweis='Gleichwertig, aber nicht genau dieser Schritt. Führe nur „'+opHtml(opText(AKT.op))+'“ aus.';
+            else if(!ok){const t=diagnoseGl(A,B,opK);x=erklGl(A,B,t,opK,true);if(!t){x.fehler='';x.auftrag='Rechne „'+opHtml(opText(AKT.op))+'“ auf <b>beiden</b> Seiten, bei <b>jedem</b> Summanden.';x.weg=AKT.op.art==='mal'?eMalWeg(A,opK):['Links: &nbsp;'+eRechne(A.L,AKT.op.d),'Rechts: &nbsp;'+eRechne(A.R,AKT.op.d)]}}}}catch(e){RT.fb2.innerHTML='';RT.fb2.append(rm('noch',esc(e.eingabe?e.message:'Das kann ich nicht lesen.')));return}
         RT.fb2.innerHTML='';
         if(ok){RT.fb2.append(rm('gut','<b>Richtig!</b> '+fv.kurz));abschluss(true)}
-        else{RT.fehler=true;RT.versuche++;RT.fb2.append(rm('fehl','Noch nicht. '+fv.kurz+(RT.versuche>=2?'<span class="probe">Richtig wäre: '+(AKT.typ==='term'?M(korrektVon(AKT)):zeigeGl(korrektVon(AKT)))+'</span>':'')));if(RT.versuche>=2)abschluss(false)}}});
+        else if(hinweis){RT.fb2.append(rm('noch',hinweis))}
+        else{RT.fehler=true;RT.versuche++;RT.fb2.append(rm('fehl',erklHtml(x,{kopf:'Noch nicht.',weg:RT.versuche>=2,wegKopf:'So geht es richtig:'})+(RT.versuche>=2&&AKT.typ!=='gl'?'<span class="was"><b>Richtig wäre:</b> '+(AKT.typ==='term'?M(korrektVon(AKT)):zeigeGl(korrektVon(AKT)))+'</span>':'')));if(RT.versuche>=2)abschluss(false)}}});
       RT.fb2=el('div');c.insertBefore(E.box,RT.aktionen);c.insertBefore(RT.fb2,RT.aktionen);setTimeout(()=>E.inp.focus(),30)}}
 }
 
@@ -1439,20 +1636,21 @@ function rPakete(c){
   const zeile=el('div',{class:'pakete'});const felder=[];
   [A.L,'=',A.R].forEach(seite=>{if(seite==='='){zeile.append(el('div',{class:'trenner'},'='));return}
     summanden(seite).forEach(t=>{const q=t.s<0?P.neg(poly(t.e)):poly(t.e);const inp=el('input',{type:'text',autocomplete:'off','aria-label':'Ergebnis'});
-      const p=el('div',{class:'paket'},el('div',{html:(t.s<0?'−':'')+html(t.e)}),el('div',{class:'mal'},opL),inp);zeile.append(p);felder.push({q,inp,p});
+      const name=(t.s<0?'−':'')+html(t.e);const p=el('div',{class:'paket'},el('div',{html:name}),el('div',{class:'mal'},opL),inp);zeile.append(p);felder.push({q,inp,p,name});
       inp.addEventListener('keydown',e=>{if(e.key==='Enter')pruef()})})});
   c.append(zeile);RT.fb=el('div');c.append(RT.fb);
   RT.aktionen=el('div',{class:'btns'},knopf('Prüfen',pruef,'haupt'),knopf('Lösung zeigen',loes,'klein'));c.append(RT.aktionen);
   setTimeout(()=>felder[0].inp.focus(),30);
-  function pruef(){if(RT.fertig)return;let fehlt=0,falsch=0,verg=0,vz=0;
+  function pruef(){if(RT.fertig)return;let fehlt=0,falsch=0,verg=0,vz=0;const nV=[],nF=[];
     felder.forEach(f=>{f.p.classList.remove('ok','falsch','vergessen');let p;
       try{if(!f.inp.value.trim()){fehlt++;return}p=poly(lies(f.inp.value))}catch(e){f.p.classList.add('falsch');falsch++;return}
-      const soll=P.scale(f.q,k);if(P.eq(p,soll))f.p.classList.add('ok');else if(P.eq(p,f.q)){f.p.classList.add('vergessen');verg++}else{f.p.classList.add('falsch');falsch++;if(P.eq(p,P.neg(soll)))vz++}});
+      const soll=P.scale(f.q,k);if(P.eq(p,soll))f.p.classList.add('ok');else if(P.eq(p,f.q)){f.p.classList.add('vergessen');verg++;nV.push(f.name)}else{f.p.classList.add('falsch');falsch++;nF.push(f.name);if(P.eq(p,P.neg(soll)))vz++}});
+    const rech=n=>(n.startsWith('−')?'('+n+')':n)+' '+esc(opL);
     if(fehlt&&!falsch&&!verg){feedback(rm('noch','Fülle noch alle Felder aus.'));return}
     if(!falsch&&!verg&&!fehlt){const L=summandPolys(A.L).map(q=>P.scale(q,k)),Rr=summandPolys(A.R).map(q=>P.scale(q,k));
       feedback(rm('gut','<b>Alle Päckchen richtig!</b> Die neue Gleichung lautet: '+zeigeGl(teileStr(L)+' = '+teileStr(Rr))));abschluss(true);return}
     RT.fehler=true;if(verg)RT.tags.push(AKT.tag||(teilen?'teilDiv':'teilmult'));
-    feedback(rm('fehl',(verg?'<b>Gelb markiert: Diese Päckchen hast du nicht '+(teilen?'geteilt':'multipliziert')+'.</b> Auch sie müssen '+esc(opL)+' bekommen – sonst kippt die Waage. ':'')+(falsch?'<b>Rot markiert:</b> nachrechnen'+(vz?' – achte auf das Vorzeichen':'')+'.':'')))}
+    feedback(rm('fehl',(verg?'<b>Gelb markiert: '+eListe(nV)+' – '+(nV.length>1?'diese Päckchen hast':'dieses Päckchen hast')+' du nicht '+(teilen?'geteilt':'multipliziert')+'.</b> Jedes Päckchen bekommt „'+esc(opL)+'“, auch die ohne Bruch, sonst kippt die Waage. Rechne also: '+nV.map(rech).join(', ')+'.':'')+(verg&&falsch?'<br>':'')+(falsch?'<b>Rot markiert: '+eListe(nF)+' – hier stimmt das Ergebnis nicht.</b> Rechne noch einmal: '+nF.map(rech).join(', ')+'.'+(vz?' Achte auf das Vorzeichen: Minus mal Plus ergibt Minus.':''):'')))}
   function loes(){RT.hilfe=true;felder.forEach(f=>{f.inp.value=polyStr(P.scale(f.q,k));f.p.classList.remove('falsch','vergessen');f.p.classList.add('ok')});feedback(rm('info','So sehen die Päckchen nach „'+esc(opL)+'“ aus.'));abschluss(false)}
 }
 
@@ -1468,7 +1666,9 @@ function rSchritt(c){
     if((P.eq(pL,soll.L)&&P.eq(pR,soll.R))){feedback(rm('gut','<b>Richtig!</b> '+esc(opText(op))+' auf <b>beiden</b> Seiten, bei <b>jedem</b> Summanden.'));abschluss(true);return}
     if(gleichwertig(A,B)){feedback(rm('noch','Gleichwertig, aber nicht genau dieser Schritt. Führe nur „'+esc(opText(op))+'“ aus.'));return}
     RT.fehler=true;RT.versuche++;const tags=diagnoseGl(A,B,op.art==='mal'?op.k:null);if(tags)RT.tags.push(...tags);
-    feedback(rm('fehl','<b>Noch nicht.</b>'+fvText(tags)+probeGl(A,B)))}
+    const x=erklGl(A,B,tags,op.art==='mal'?op.k:null,true);
+    if(!tags){x.fehler='';x.auftrag='Rechne „'+opHtml(opText(op))+'“ auf <b>beiden</b> Seiten, bei <b>jedem</b> Summanden.';x.weg=op.art==='mal'?eMalWeg(A,op.k):['Links: &nbsp;'+eRechne(A.L,op.d),'Rechts: &nbsp;'+eRechne(A.R,op.d)]}
+    feedback(rm('fehl',erklHtml(x,{kopf:'Noch nicht.',weg:RT.versuche>=2,probe:probeGl(A,B)})))}
   function loes(){RT.hilfe=true;feedback(rm('info','<b>Lösung:</b> '+zeigeGl(AKT.gl)+' <span style="color:var(--gold-d);font-weight:800">'+esc(opText(op))+'</span><br>'+zeigeGl(polyStr(soll.L)+' = '+polyStr(soll.R))));abschluss(false)}
 }
 
@@ -1503,7 +1703,7 @@ function rStand(c){
   if(!tg.length)c.append(el('p',{class:'k-tipp'},'Bisher wurde kein typischer Fehler erkannt.'));
   else{const t=el('table',{class:'st'});tg.sort((a,b)=>ST.tags[b].n-ST.tags[a].n).forEach(x=>t.append(el('tr',{},el('td',{},FV[x].titel),el('td',{class:'z'},ST.tags[x].n+'×'),el('td',{},ST.tags[x].offen?'wird noch geübt':'geübt ✓'))));c.append(t)}
   c.append(el('p',{class:'k-tipp'},'Richtig gelöste Aufgaben insgesamt: '+ST.richtig+'. Der Fortschritt wird nur in diesem Browser gespeichert – nichts wird verschickt.'));
-  c.append(sichernKarte());
+  if(!LEHRER)c.append(sichernKarte());
 }
 
 /* ---------- Sichern und abgeben ---------- */
@@ -1549,7 +1749,7 @@ function zeichneLinks(){
   const b=ANSICHT==='stand'?'gleichungen':(AKT&&NAMEN[AKT.bereich]&&AKT.bereich)||(NAMEN[ST.modus]?ST.modus:'gleichungen');
   $('leiterTitel').textContent='Stufen · '+NAMEN[b];
   const L=$('leiter');L.innerHTML='';
-  STUFEN[b].forEach((s,i)=>{const n=i+1,zu=n>ST.max[b];
+  STUFEN[b].forEach((s,i)=>{const n=i+1,zu=!LEHRER&&n>ST.max[b];
     const bt=el('button',{class:'stufe'+(n===ST.stufe[b]?' on':'')+(zu?' zu':''),type:'button',html:'<span class="nr">'+n+'</span><span><span class="nm">'+s.name+'</span><span class="kz">'+s.kurz+'</span></span><span class="st">'+(n<ST.max[b]||(n===ST.max[b]&&n<ST.stufe[b])?'✓':zu?'🔒':'')+'</span>'});
     if(!zu)bt.addEventListener('click',()=>{ST.stufe[b]=n;ST.serie[b]=0;ST.ohne[b]=0;if(ST.modus!=='gemischt')ST.modus=b;ST.queue=ST.queue.filter(q=>q.bereich!==b);ANSICHT='aufgabe';tabs();AKT=neueAufgabe(ST,b);RT=null;MELD=[];sichern();zeichne()});
     L.append(bt)});
@@ -1564,18 +1764,47 @@ function zeichneMeldungen(){const m=$('meldungen');m.innerHTML='';MELD.forEach(x
 function zeichne(){
   zeichneLinks();zeichneMeldungen();const c=$('aufgabe');c.innerHTML='';
   if(ANSICHT==='stand'){rStand(c);return}
+  if(ANSICHT==='lehrer'){rLehrer(c);return}
   if(!AKT||AKT.erledigt){AKT=naechste(ST);RT=null;sichern()}
   if(!RT)RT={fehler:false,tags:[],hilfe:false,versuche:0,fertig:false};
   c.append(kopfZeile());
   ({term:rTerm,gleichung:rGleichung,ungleichung:rUngleichung,hn:rHN,stimmt:rStimmt,info:rInfo,pakete:rPakete,schritt:rSchritt,tabelle:rTabelle})[AKT.art](c);
 }
-function tabs(){document.querySelectorAll('.modi button').forEach(b=>b.classList.toggle('on',ANSICHT==='stand'?b.dataset.tab==='stand':b.dataset.tab===ST.modus))}
+/* ---------- Lehrkraft-Übersicht (nur umformwerkstatt-lehrer.html) ---------- */
+const L_KURZ={gleichungen:'G',ungleichungen:'U',terme:'T'};
+function lStarte(liste,b){ST.queue=liste;if(b&&ST.modus!=='gemischt')ST.modus=b;ANSICHT='aufgabe';AKT=null;RT=null;MELD=[];tabs();weiter()}
+function lStufe(b,n){ST.stufe[b]=n;ST.max[b]=Math.max(ST.max[b],n);ST.serie[b]=0;ST.ohne[b]=0;ST.modus=b;ST.queue=[];ANSICHT='aufgabe';tabs();AKT=neueAufgabe(ST,b);RT=null;MELD=[];sichern();zeichne()}
+function rLehrer(c){
+  c.append(el('div',{class:'k-kopf'},el('h2',{},'Übersicht für die Lehrkraft')));
+  c.append(el('p',{class:'k-tipp'},'Alle Stufen sind offen. Ein Klick startet sofort – eine Aufgabe der Stufe oder ein Teil der Übungsschleife, ohne dass vorher ein Fehler nötig ist. Mit „← Übersicht“ an der Aufgabe kommst du zurück. Diese Datei speichert getrennt von der Schülerfassung und hat keinen Abgabecode.'));
+  const vorkommen=t=>BEREICHE.flatMap(b=>TAGS_STUFE[b].map((l,i)=>l.includes(t)?L_KURZ[b]+(i+1):null)).filter(Boolean).join(', ');
+  ['gleichungen','ungleichungen','terme'].forEach(b=>{
+    c.append(el('h3',{class:'l-bereich'},NAMEN[b]));
+    const s=el('div',{class:'l-stufen'});STUFEN[b].forEach((x,i)=>s.append(knopf((i+1)+' · '+x.name,()=>lStufe(b,i+1),'klein')));c.append(s);
+    const tab=el('table',{class:'l-tab'});
+    Object.keys(FV).filter(t=>TAG_BEREICH[t]===b).forEach(t=>{const bb=TAG_BEREICH[t];const mit=o=>Object.assign(o,{tag:t,korrektur:true,bereich:bb});
+      const ue=uebung(t);
+      const k=[knopf('Ganze Schleife',()=>lStarte(korrekturfolge(t,null,1),bb),'klein haupt'),
+        knopf('Info-Karte',()=>lStarte([mit({art:'info'})],bb),'klein'),
+        knopf('Stimmt das? – falsch',()=>lStarte([mit(Object.assign({art:'stimmt'},stimmtPaar(t,false)))],bb),'klein'),
+        knopf('Stimmt das? – richtig',()=>lStarte([mit(Object.assign({art:'stimmt'},stimmtPaar(t,true)))],bb),'klein')];
+      if(ue)k.push(knopf('Zielübung',()=>{const u=uebung(t);lStarte([mit(u)],bb)},'klein'));
+      tab.append(el('tr',{},el('td',{html:esc(FV[t].titel)+'<small>'+(vorkommen(t)?'Stufe '+vorkommen(t):'')+'</small>'}),el('td',{},...k)))});
+    c.append(tab)});
+  c.append(el('p',{class:'k-tipp',style:'margin-top:12px'},'G = Gleichungen, U = Ungleichungen, T = Terme. Ein Stolperstein kann in mehreren Bereichen vorkommen; die Schleife läuft immer in dem Bereich, zu dem er gehört.'));
+}
+function tabs(){document.querySelectorAll('.modi button').forEach(b=>b.classList.toggle('on',ANSICHT==='stand'?b.dataset.tab==='stand':ANSICHT==='lehrer'?b.dataset.tab==='lehrer':b.dataset.tab===ST.modus))}
+if(LEHRER){const nav=document.querySelector('.modi');const lb=document.createElement('button');lb.dataset.tab='lehrer';lb.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Übersicht';nav.prepend(lb);
+  const mk=document.querySelector('.modi button[data-tab="stand"]');if(mk)mk.lastChild.textContent='Stand';
+  const tp=document.querySelector('#kLeiter .k-tipp');if(tp)tp.textContent='Lehrkraft-Fassung: Alle Stufen sind offen und direkt anklickbar.';
+  const mk2=[...document.querySelectorAll('header span')].find(s=>s.textContent==='Umformwerkstatt');if(mk2)mk2.textContent='Umformwerkstatt · Lehrkraft'}
 document.querySelectorAll('.modi button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab;
-  if(t==='stand'){ANSICHT='stand'}else{const vorher=ST.modus;ANSICHT='aufgabe';ST.modus=t;
+  if(t==='stand'){ANSICHT='stand'}else if(t==='lehrer'){ANSICHT='lehrer'}else{const vorher=ST.modus;ANSICHT='aufgabe';ST.modus=t;
     if(AKT&&!AKT.korrektur&&AKT.art!=='info'&&!AKT.nochmal&&t!=='gemischt'&&AKT.bereich!==t){AKT=naechste(ST);RT=null}
     else if(t!==vorher&&t==='gemischt'&&!AKT){AKT=naechste(ST);RT=null}}
   sichern();tabs();zeichne()}));
-if(!laden()){ST=neuerStand();AKT=null}
+if(!laden()){ST=neuerStand();AKT=null;if(LEHRER)ANSICHT='lehrer'}
+if(LEHRER&&ST)ANSICHT='lehrer';
 tabs();zeichne();
 
 </script>
