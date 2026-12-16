@@ -84,7 +84,7 @@ input[type=range]{width:100%;accent-color:var(--f);height:30px;margin:0}
 /* ---------- Geschickt rechnen ---------- */
 .term-gross{font-size:34px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.01em;padding-top:4px}
 .kartenreihe{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:16px 8px 10px}
-.zk{min-width:104px;height:100px;padding:0 14px;border-radius:18px;background:#fff;border:3px solid var(--linie);font-size:42px;font-weight:800;display:grid;place-items:center;cursor:pointer;
+.zk{min-width:104px;height:100px;padding:0 14px;border-radius:18px;background:#fff;border:3px solid var(--linie);font-size:42px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;
   box-shadow:0 8px 16px -12px rgba(62,54,49,.6);transition:transform .15s,border-color .15s;font-variant-numeric:tabular-nums;white-space:nowrap}
 .zk:hover{border-color:#D6C8B6}
 .zk .vz{color:var(--f);margin-right:.18em}
@@ -94,6 +94,10 @@ input[type=range]{width:100%;accent-color:var(--f);height:30px;margin:0}
 @keyframes pop{0%{transform:scale(.7);background:var(--noch-s)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 .verb{width:34px;height:34px;border-radius:50%;border:0;background:var(--soft);font-weight:800;font-size:14px;color:var(--leise);cursor:pointer;flex:none;letter-spacing:-1px}
 .verb:hover{background:var(--gold);color:var(--ink)}
+#stage-rechnen.praes .kartenreihe,#stage-rechnen.praes .rechenweg,#stage-rechnen.praes #rSchritte{display:none}
+#stage-rechnen.praes .term-gross{flex:1;display:grid;place-items:center;font-size:clamp(48px,6.5vw,96px)}
+#stage-rechnen:not(.praes) #rLos{display:none}
+#rLos{align-self:center;font-size:20px;padding:10px 26px}
 .rechenweg{flex:1;min-height:0;overflow:auto;background:var(--app);border-radius:12px;padding:10px 14px}
 .rw-z{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;padding:3px 0}
 .rw-z .gl{color:var(--muted);width:1em;display:inline-block}
@@ -167,13 +171,19 @@ kbd{font:inherit;font-size:12px;background:#fff;border:1px solid var(--linie);bo
         <p class="k-tipp">Nur Plus/Minus oder nur Mal/Geteilt. Tastatur: * für ·, / für :.</p>
       </section>
       <section class="karte">
+        <div class="k-kopf"><h2>Ablauf</h2></div>
+        <div class="seg" id="rPhase"><button data-v="1">1 Im Kopf rechnen</button><button data-v="2">2 Wege nachspielen</button></div>
+        <label class="schalter" style="align-self:flex-start"><input type="checkbox" id="rNamen"> Gesetze benennen</label>
+        <p class="k-tipp" id="rAblaufTipp">Erst nur der Term. Die Wege der Klasse danach mit den Karten nachspielen. Die Namen der Gesetze erst einschalten, wenn die Klasse sie gefunden hat.</p>
+      </section>
+      <section class="karte" id="rSoKarte">
         <div class="k-kopf"><h2>So geht’s</h2></div>
         <p class="k-tipp" style="font-size:14px">Jede Zahl trägt ihr Rechenzeichen auf der Karte.<br>
         <b>Tauschen:</b> zwei Karten nacheinander antippen.<br>
         <b>Zusammenfassen:</b> auf <span class="verb" style="display:inline-grid;place-items:center;width:24px;height:24px;font-size:11px">( )</span> zwischen zwei Karten tippen – diese beiden werden zuerst gerechnet.</p>
         <div class="btns"><button class="knopf" id="rZurueck">↶ Zurück</button><button class="knopf" id="rNeu">Von vorn</button><button class="knopf haupt" id="rMerken" disabled>Weg merken</button></div>
       </section>
-      <section class="karte">
+      <section class="karte" id="rWegeKarte">
         <div class="k-kopf"><h2>Wege der Klasse</h2><div class="k-aktionen"><button class="knopf klein" id="rWegeLeer">leeren</button></div></div>
         <div class="wege" id="rWege"><p class="k-tipp">Fertige Wege mit „Weg merken“ sammeln und vergleichen: Wer brauchte am wenigsten Schritte?</p></div>
       </section>
@@ -234,6 +244,7 @@ kbd{font:inherit;font-size:12px;background:#fff;border:1px solid var(--linie);bo
       <div class="stage-kopf"><h2>Rechne geschickt im Kopf</h2><span class="tag g" id="rSchritte"></span></div>
       <div class="term-gross" id="rTerm"></div>
       <div class="kartenreihe" id="rKarten"></div>
+      <button class="knopf haupt" id="rLos">Wege nachspielen →</button>
       <div class="rechenweg" id="rWeg"></div>
     </div>
     <div class="flaeche" id="stage-warum">
@@ -286,6 +297,7 @@ const S={tab:'rechnen',aufg:0,op:'plus',ges:'tauschen',a:null,b:null,c:null,merk
   if(h.get('seed'))S.seed=+h.get('seed');
   if(h.get('auf'))S.auf=h.get('auf')==='1';
   S.schritte=h.get('schritte')||'';
+  S.phase=h.get('phase')==='2'?2:1; S.namen=h.get('namen')==='1';
 })();
 
 /* ---------- Reiter ---------- */
@@ -326,9 +338,11 @@ const R={
     if(p.fehler){hinweis(p.fehler,true);return false;}
     this.lvl=p.lvl;this.karten=p.karten;this.start=termText(p.karten);
     this.zeilen=[{t:this.start,tag:null,erste:true}];this.hist=[];this.sel=-1;this.neu=[];this.schritte=0;
+    if(!this.halten)S.phase=1;this.halten=false;
     this.zeige();this.hinweisAktuell();return true;
   },
   hinweisAktuell(){
+    if(S.phase===1){hinweis('Rechnet im Kopf – ohne Stift. Wer fertig ist: Wie hast du gerechnet?');return;}
     if(this.karten.length===1)hinweis('Ergebnis: <b>'+this.karten[0].v+'</b> nach '+this.schritte+' Schritten. Hat jemand anders gerechnet? Weg merken und vergleichen.');
     else if(this.sel>=0)hinweis('Mit welcher Karte soll <b>'+kText(this.karten[this.sel],this.sel)+'</b> tauschen? (Nochmal antippen = abwählen)');
     else hinweis('Welche Zahlen passen gut zusammen? Tauscht und fasst zusammen, bis nur noch eine Karte übrig ist.');
@@ -354,6 +368,7 @@ const R={
     else if(zeichen.includes('-'))tag=['m','Zahl wandert mit ihrem Minuszeichen'];
     else if(zeichen.includes(':'))tag=['m','Zahl wandert mit ihrem Geteilt-Zeichen'];
     else tag=['k','Vertauschungsgesetz'];
+    tag=[tag[0],tag[1],'getauscht'];
     this.karten=k;this.schritte++;this.neu=[i,j];
     this.zeilen.push({t:termText(k),tag});
     this.zeige();this.hinweisAktuell();
@@ -397,6 +412,7 @@ const R={
       }
     }
     this.merken();
+    if(tag)tag=[tag[0],tag[1],'zuerst zusammengefasst'];
     if(i>0){
       const vor=this.karten.slice(0,i).map(kText), nach=this.karten.slice(i+2).map((c,x)=>kText(c,1));
       this.zeilen.push({t:[...vor,'<span class="kl">'+kl+'</span>',...nach].join(' '),tag});
@@ -421,8 +437,12 @@ const R={
     });
     this.neu=[];
     const w=$('#rWeg');
-    w.innerHTML=this.zeilen.map(z=>'<div class="rw-z"><span class="gl">'+(z.erste?'':'=')+'</span><span>'+z.t+'</span>'+(z.tag?'<span class="tag '+z.tag[0]+'">'+z.tag[1]+'</span>':'')+'</div>').join('');
+    w.innerHTML=this.zeilen.map(z=>'<div class="rw-z"><span class="gl">'+(z.erste?'':'=')+'</span><span>'+z.t+'</span>'+(z.tag?'<span class="tag '+(S.namen||!z.tag[2]?z.tag[0]:'g')+'">'+(S.namen||!z.tag[2]?z.tag[1]:z.tag[2])+'</span>':'')+'</div>').join('');
     w.scrollTop=w.scrollHeight;
+    $('#stage-rechnen').classList.toggle('praes',S.phase===1);
+    $('#rSoKarte').hidden=$('#rWegeKarte').hidden=S.phase===1;$('#rAblaufTipp').hidden=S.phase===2;
+    $$('#rPhase button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.phase));
+    $('#rNamen').checked=S.namen;
     $('#rSchritte').textContent=this.schritte+(this.schritte===1?' Schritt':' Schritte');
     $('#rMerken').disabled=this.karten.length!==1;
     $('#rZurueck').disabled=!this.hist.length;
@@ -447,6 +467,11 @@ $('#rEigen').onkeydown=e=>{if(e.key==='Enter')$('#rEigenGo').click();};
 $('#rZurueck').onclick=()=>R.zurueck();
 $('#rNeu').onclick=()=>R.laden(R.start);
 $('#rMerken').onclick=()=>R.wegMerken();
+function setzePhase(p){S.phase=p;R.sel=-1;R.zeige();R.hinweisAktuell();}
+$$('#rPhase button').forEach(b=>b.onclick=()=>setzePhase(+b.dataset.v));
+$('#rLos').onclick=()=>setzePhase(2);
+$('#rNamen').onchange=e=>{S.namen=e.target.checked;R.zeige();};
+$('#rNeu').onclick=()=>{R.halten=true;R.laden(R.start);};
 $('#rWegeLeer').onclick=()=>{R.wege=[];R.zeigeWege();};
 
 /* ====================================================================
@@ -798,8 +823,9 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- Start ---------- */
 (function start(){
-  markiereAufgabe();R.laden(S.aufg>=0&&AUFGABEN[S.aufg]?AUFGABEN[S.aufg]:AUFGABEN[0]);R.zeigeWege();
+  const ph=S.phase;markiereAufgabe();R.laden(S.aufg>=0&&AUFGABEN[S.aufg]?AUFGABEN[S.aufg]:AUFGABEN[0]);R.zeigeWege();
   // Testschritte aus dem Hash: schritte=t0.2,v1 (t=tauschen i.j, v=verbinden i)
+  S.phase=ph;R.zeige();R.hinweisAktuell();
   if(S.schritte)S.schritte.split(',').forEach(s=>{if(s[0]==='t'){const [i,j]=s.slice(1).split('.').map(Number);R.tauschen(i,j);}else if(s[0]==='v')R.verbinden(+s.slice(1));});
   W.regler(false);$('#wMerke').checked=S.merke;$('#wMerkeText').hidden=!S.merke;
   syncG();G.neu();
