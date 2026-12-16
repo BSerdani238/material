@@ -27,7 +27,7 @@ button,input,select{font:inherit;color:inherit}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 i{font-style:italic}
-.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100vh}
 .kopf{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--linie)}
 .marke{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;white-space:nowrap}
 .marke svg{width:36px;height:34px}
@@ -79,6 +79,15 @@ sup{font-size:.68em;line-height:0}
 .oder{font-size:.7em;font-weight:800;color:var(--gold-d);margin:0 .4em}
 .ausdruck.frage{font-size:21px;line-height:1.6}
 sub{font-size:.68em;line-height:0}
+/* Lehrkraft-Fassung */
+.l-bereich{margin:18px 0 6px;font-size:18px}
+.l-stufen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.l-tab{width:100%;border-collapse:collapse;font-size:14px}
+.l-tab td{padding:6px 4px;border-top:1px solid var(--soft);vertical-align:top}
+.l-tab td:first-child{font-weight:700;min-width:180px}
+.l-tab small{display:block;font-weight:400;color:var(--muted)}
+.l-tab .knopf{margin:2px}
+.badge.lehrer{background:var(--ink);color:#FFF4E6}
 /* Stufenleiter */
 .leiter{display:flex;flex-direction:column;gap:5px}
 .stufe{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;border:0;background:var(--app);border-radius:12px;padding:7px 10px;text-align:left;cursor:pointer}
@@ -156,6 +165,39 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
 table.st td{padding:6px 6px;border-bottom:1px solid var(--linie)}
 table.st td.z{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 @media (max-width:900px){.app{height:auto}.inhalt{grid-template-columns:1fr}.rechts{order:-1}.links,.rechts{overflow:visible}.kopf{flex-wrap:wrap}.kopf-platz{display:none}.ausdruck{font-size:24px}.zeilen{font-size:20px}}
+.graph{width:100%;height:auto;display:block}
+.graph .gitter{stroke:#EFE6DA;stroke-width:1}
+.graph .achse,.graph .tick{stroke:#8E7F72;stroke-width:1.3}
+.graph .pfeil{fill:#8E7F72}
+.graph .tl{font-size:11px;fill:var(--muted);font-weight:600}
+.graph .achs-n{font-size:13px;font-style:italic;fill:var(--muted)}
+.graph .kurve{fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.graph .k-name{font-size:16px;font-style:italic;font-weight:800}
+.graph .pkt{fill:var(--ink)}
+.graph .p-name{font-size:14px;font-weight:800;fill:var(--ink)}
+.graph .marke{stroke-width:3.5;stroke-linecap:round}
+.graph .ziel{cursor:pointer;outline:none}
+.graph .ziel .treffer{fill:transparent}
+.graph .ziel .punkt{fill:#fff;stroke:var(--muted);stroke-width:1.5;pointer-events:none}
+.graph .ziel:hover .punkt,.graph .ziel:focus .punkt{stroke:var(--rot);stroke-width:2.5}
+.graph .ziel:focus .treffer{stroke:var(--gold);stroke-width:2}
+.graph .ziel.on .punkt{fill:var(--rot);stroke:var(--rot)}
+.g-box{display:flex;flex-wrap:wrap;gap:12px}
+.g-fig{background:var(--app);border-radius:14px;padding:8px 10px;flex:1 1 340px;max-width:600px;display:flex;flex-direction:column;gap:4px}
+.g-wahlen{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.g-wahl{border:2px solid var(--linie);background:var(--karte);border-radius:14px;padding:6px 8px;cursor:pointer;text-align:left;color:var(--ink);font:inherit}
+.g-wahl:hover:not(:disabled){border-color:var(--gold)}
+.g-wahl.falsch{border-color:var(--rot);opacity:.5;cursor:default}
+.g-lab{font-weight:800;font-size:14px}
+.tab-g{border-collapse:collapse;width:100%;font-size:16px}
+.tab-g td{padding:6px 4px;border-top:1px solid var(--soft);vertical-align:middle}
+.tab-g td:first-child{width:52%}
+.tab-g tr.falsch td:first-child{color:#8E2F28;font-weight:700}
+.tab-g tr.falsch td:first-child::before{content:'✗ '}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.gewaehlt{font-size:16px;color:var(--leise)}
+.g-eingabe{display:flex;flex-direction:column;gap:8px}
+@media (max-width:700px){.tab-g td:first-child{width:auto}.tab-g tr{display:flex;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -176,6 +218,7 @@ table.st td.z{text-align:right;font-weight:800;font-variant-numeric:tabular-nums
     <button data-tab="hmethode"><svg viewBox="0 0 24 24"><path d="M4 18L20 6M8 18h8"/></svg>h-Methode</button>
     <button data-tab="gleichungen"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>Gleichungen</button>
     <button data-tab="tangente"><svg viewBox="0 0 24 24"><path d="M3 16c5-10 13-10 18 0M3 9h18"/></svg>Tangente</button>
+    <button data-tab="graphen"><svg viewBox="0 0 24 24"><path d="M3 11c3-7 6-7 9 0s6 7 9 0"/><path d="M3 20h18" stroke-dasharray="2 3"/></svg>Graphen</button>
     <button data-tab="extrema"><svg viewBox="0 0 24 24"><path d="M3 18c3-12 6-12 9-6s6 6 9-6"/></svg>Extrema</button>
     <button data-tab="gemischt"><svg viewBox="0 0 24 24"><path d="M4 7h4l8 10h4M4 17h4l8-10h4"/></svg>Gemischt</button>
     <button data-tab="stand"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Mein Stand</button>
@@ -214,6 +257,7 @@ table.st td.z{text-align:right;font-weight:800;font-variant-numeric:tabular-nums
 </main>
 </div>
 <script>
+const LEHRER=false;
 /* ===================== Analysis-Werkstatt · Rechenkern Teil 1: Zahlen, Parser, Auswertung ===================== */
 // ---------- Bruchzahlen (exakt, mit Überlaufschutz) ----------
 function ggT(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t}return a||1}
@@ -974,8 +1018,8 @@ function lin(k,c){return Su(kv(k,'x'),c||0)}                                  //
 function ziehe(gen,max){for(let i=0;i<(max||200);i++){let s=null;try{s=gen()}catch(e){s=null}if(s)return s}return null}
 function ganzQ(x){return Math.abs(x-Math.round(x))<1e-9}
 
-var BEREICHE=['ableiten','hmethode','gleichungen','tangente','extrema'];
-var NAMEN={ableiten:'Ableiten',hmethode:'h-Methode',gleichungen:'Gleichungen',tangente:'Tangente',extrema:'Extrema'};
+var BEREICHE=['ableiten','hmethode','gleichungen','tangente','graphen','extrema'];
+var NAMEN={ableiten:'Ableiten',hmethode:'h-Methode',gleichungen:'Gleichungen',tangente:'Tangente',graphen:'Graphen',extrema:'Extrema'};
 var STUFEN={
   ableiten:[
     {name:'Potenzen',kurz:'Potenz-, Faktor-, Summenregel'},
@@ -1005,6 +1049,15 @@ var STUFEN={
     {name:'Normale',kurz:'m_n = −1/m'},
     {name:'e- und sin-Funktionen',kurz:'exakte Werte'},
     {name:'Rückwärts',kurz:'Stelle mit Steigung m'}],
+  graphen:[
+    {name:'Vorzeichen von f′',kurz:'Steigung am Graphen ablesen'},
+    {name:'Aussagen zum f′-Graphen',kurz:'wahr oder falsch?'},
+    {name:'Zuordnen f → f′',kurz:'passenden f′-Graphen wählen'},
+    {name:'Zuordnen f′ → f',kurz:'passenden f-Graphen wählen'},
+    {name:'f′ skizzieren',kurz:'Nullstellen, Vorzeichen, Extremstellen'},
+    {name:'Monotonie rechnerisch',kurz:'f′ = 0, Vorzeichen, Nullstellen von f'},
+    {name:'Krümmung und Sattelpunkt',kurz:'f′ steigt ⇔ linksgekrümmt'},
+    {name:'e- und sin-Funktionen',kurz:'Monotonie in [0; 2π], e-Faktor ≠ 0'}],
   extrema:[
     {name:'Extrempunkte Grad 3',kurz:'die Kette kennenlernen'},
     {name:'Mit Ausklammern',kurz:'f′(x) = 0 anspruchsvoller'},
@@ -1294,6 +1347,247 @@ var GEN_T=[
 ];
 function genTangente(stufe){return ziehe(GEN_T[stufe-1])}
 
+/* ===================== Reiter 6 · Graphen: f ↔ f′, Monotonie, Nullstellen ===================== */
+// Kern: Die Höhe des f′-Graphen ist die Steigung von f. Aufgaben sind JSON-fähig (Sicherung, Übungsschleife):
+// Kurven als Koeffizienten {p:[a0,a1,…]} oder Term {t:'…'}, nie als Funktion.
+/* ---------- Polynome und Werte ---------- */
+function gMul(p,q){const r=new Array(p.length+q.length-1).fill(0);p.forEach((a,i)=>q.forEach((b,j)=>{r[i+j]+=a*b}));return r}
+function gNull(a,nullst){return nullst.reduce((p,r)=>gMul(p,[-r,1]),[a])}
+function gInt(p,c){return [c||0,...p.map((k,i)=>k/(i+1))]}
+function gW(p,x){let s=0;for(let i=p.length-1;i>=0;i--)s=s*x+(p[i]||0);return s}
+var G_CACHE={};
+function gWert(k,x){if(k.p)return gW(k.p,x);const b=G_CACHE[k.t]||(G_CACHE[k.t]=lies(k.t));try{return wert(b,{x})}catch(e){return NaN}}
+function gHoch(s){return String(s).replace(/\^\(([^()]*)\)/g,'<sup>$1</sup>').replace(/\^(-?[0-9a-z]+)/g,'<sup>$1</sup>').replace(/\*/g,'·').replace(/-/g,'−')}
+function sg(v,eps){eps=eps||1e-9;return v>eps?1:v<-eps?-1:0}
+function zt(x){if(Math.abs(x-Math.round(x))<1e-9)x=Math.round(x);return String(rund(x)).replace('.',',').replace('-','−')}   // Anzeige
+var XI='<i>x</i>',FS='<i>f</i>′',FF='<i>f</i>';
+function gSkalaY(kurven,a,b,mitNull){let lo=Infinity,hi=-Infinity;
+  for(const k of kurven)for(let i=0;i<=200;i++){const y=gWert(k,a+(b-a)*i/200);if(isFinite(y)){lo=Math.min(lo,y);hi=Math.max(hi,y)}}
+  if(mitNull!==false){lo=Math.min(lo,0);hi=Math.max(hi,0)}
+  if(hi-lo<1e-6){lo-=1;hi+=1}const pad=(hi-lo)*.14;return [lo-pad,hi+pad]}
+function gTick(span){for(const s of [0.25,0.5,1,2,5,10,20,50,100,200,500])if(span/s<=10)return s;return 1000}
+/* ---------- SVG (ohne DOM, als Text) ---------- */
+var G_ID=0;
+// g: {kurven:[{p|t, name, farbe, gestr}], x:[a,b], y:[c,d], punkte:[{x,y,label}], marken:[{x,farbe}]}; opt: {klein, ziele:[x], gewaehlt:[x]}
+function graphSVG(g,opt){opt=opt||{};const W=opt.klein?300:520,H=opt.klein?190:300,L=opt.klein?26:34,R=14,T=12,B=opt.klein?20:26;
+  const [xa,xb]=g.x,[ya,yb]=g.y;const X=x=>L+(x-xa)/(xb-xa)*(W-L-R),Y=y=>T+(yb-y)/(yb-ya)*(H-T-B);
+  const id='gk'+(++G_ID);const f=v=>Math.round(v*10)/10;
+  let s='<svg class="graph'+(opt.klein?' klein':'')+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+String(g.titel||'Graph').replace(/[<>"&]/g,'')+'">';
+  s+='<defs><clipPath id="'+id+'"><rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'"/></clipPath></defs>';
+  const tx=gTick(xb-xa),ty=gTick(yb-ya);
+  for(let x=Math.ceil(xa/tx)*tx;x<=xb+1e-9;x+=tx)s+='<line class="gitter" x1="'+f(X(x))+'" x2="'+f(X(x))+'" y1="'+T+'" y2="'+(H-B)+'"/>';
+  for(let y=Math.ceil(ya/ty)*ty;y<=yb+1e-9;y+=ty)s+='<line class="gitter" y1="'+f(Y(y))+'" y2="'+f(Y(y))+'" x1="'+L+'" x2="'+(W-R)+'"/>';
+  const y0=ya<=0&&yb>=0?Y(0):H-B,x0=xa<=0&&xb>=0?X(0):L;
+  s+='<line class="achse" x1="'+L+'" x2="'+(W-R+6)+'" y1="'+f(y0)+'" y2="'+f(y0)+'"/><path class="pfeil" d="M'+(W-R+6)+' '+f(y0)+'l-7 -4v8z"/>';
+  s+='<line class="achse" x1="'+f(x0)+'" x2="'+f(x0)+'" y1="'+(H-B)+'" y2="'+(T-6)+'"/><path class="pfeil" d="M'+f(x0)+' '+(T-6)+'l-4 7h8z"/>';
+  s+='<text class="achs-n" x="'+(W-R)+'" y="'+f(y0-6)+'">x</text>';
+  const xl=g.xLabels||null;
+  if(xl)xl.forEach(([x,t])=>{s+='<line class="tick" x1="'+f(X(x))+'" x2="'+f(X(x))+'" y1="'+f(y0-3)+'" y2="'+f(y0+3)+'"/><text class="tl" x="'+f(X(x))+'" y="'+f(y0+15)+'" text-anchor="middle">'+t+'</text>'});
+  else for(let x=Math.ceil(xa/tx)*tx;x<=xb+1e-9;x+=tx){if(Math.abs(x)<1e-9||(opt.klein&&Math.abs(Math.round(x/tx))%2))continue;s+='<text class="tl" x="'+f(X(x))+'" y="'+f(Math.min(H-4,y0+15))+'" text-anchor="middle">'+zt(x)+'</text>'}
+  if(!opt.ohneY)for(let y=Math.ceil(ya/ty)*ty;y<=yb+1e-9;y+=ty){if(Math.abs(y)<1e-9||(opt.klein&&Math.abs(Math.round(y/ty))%2))continue;s+='<text class="tl" x="'+f(x0-5)+'" y="'+f(Y(y)+4)+'" text-anchor="end">'+zt(y)+'</text>'}
+  for(const m of g.marken||[])s+='<line class="marke" x1="'+f(X(m.x))+'" x2="'+f(X(m.x))+'" y1="'+f(y0-9)+'" y2="'+f(y0+9)+'" style="stroke:'+(m.farbe||'var(--h)')+'"/>';
+  s+='<g clip-path="url(#'+id+')">';
+  for(const k of g.kurven){let d='',an=false;
+    for(let i=0;i<=400;i++){const x=xa+(xb-xa)*i/400,y=gWert(k,x);if(!isFinite(y)||Math.abs(y)>1e6){an=false;continue}
+      d+=(an?'L':'M')+f(X(x))+' '+f(Y(Math.max(ya-(yb-ya),Math.min(yb+(yb-ya),y))));an=true}
+    s+='<path class="kurve" d="'+d+'" style="stroke:'+(k.farbe||'var(--f)')+(k.gestr?';stroke-dasharray:7 5':'')+'"/>'}
+  s+='</g>';
+  for(const k of g.kurven){if(!k.name)continue;// Name am rechten Rand, wo die Kurve sichtbar ist
+    for(let i=0;i<=60;i++){const x=xb-(xb-xa)*(0.03+i/80),y=gWert(k,x);if(isFinite(y)&&y>ya+(yb-ya)*.08&&y<yb-(yb-ya)*.06){
+      s+='<text class="k-name" x="'+f(X(x)-4)+'" y="'+f(Y(y)-8)+'" text-anchor="end" style="fill:'+(k.farbe||'var(--f)')+'">'+k.name+'</text>';break}}}
+  for(const p of g.punkte||[]){s+='<circle class="pkt" cx="'+f(X(p.x))+'" cy="'+f(Y(p.y))+'" r="4.5"/>';if(p.label)s+='<text class="p-name" x="'+f(X(p.x)+7)+'" y="'+f(Y(p.y)-7)+'">'+p.label+'</text>'}
+  if(opt.ziele){const gw=opt.gewaehlt||[];
+    for(const x of opt.ziele){const on=gw.some(v=>Math.abs(v-x)<1e-9);
+      s+='<g class="ziel'+(on?' on':'')+'" data-x="'+x+'" tabindex="0" role="button" aria-pressed="'+on+'" aria-label="x = '+zt(x)+'"><circle class="treffer" cx="'+f(X(x))+'" cy="'+f(y0)+'" r="11"/><circle class="punkt" cx="'+f(X(x))+'" cy="'+f(y0)+'" r="'+(on?6:3.2)+'"/></g>'}}
+  return s+'</svg>'}
+/* ---------- Bausteine ---------- */
+function graphVon(kurven,x,kern,extra){const y=gSkalaY(kurven,kern?kern[0]:x[0],kern?kern[1]:x[1]);return Object.assign({kurven,x,y,kern:kern||x},extra||{})}
+var FARBE_F='var(--f)',FARBE_A='var(--g)';
+function kF(p,name){return {p,name:name===undefined?'f':name,farbe:FARBE_F}}
+function kA(p,name){return {p,name:name===undefined?'f′':name,farbe:FARBE_A}}
+// Zufallsfunktion f mit ganzzahligen Extremstellen: f′ = a·(x − r1)(x − r2)[(x − r3)]
+function gZufallF(art){art=art||(Math.random()<.6?2:3);let nul;
+  if(art===2){const r1=zz(-3,1),r2=r1+wahl([2,4]);if(r2>3)return null;nul=[r1,r2]}
+  else{const r1=zz(-3,-1),r2=r1+zz(1,3),r3=r2+zz(1,3);if(r3>3)return null;nul=[r1,r2,r3]}
+  const a=wahl([1,-1])*(art===2?1:0.5);const fp=gNull(a,nul);const f=gInt(fp,0);
+  const ws=nul.map(x=>gW(f,x));const d=-(Math.max(...ws)+Math.min(...ws))/2+(Math.random()-.5)*.4*(Math.max(...ws)-Math.min(...ws));f[0]=d;
+  return {fp,f,nul,kern:[Math.max(-4,Math.min(...nul)-1.4),Math.min(4,Math.max(...nul)+1.4)]}}
+function richtigText(s){return s.zeilen.map((z,i)=>z.lt+': '+s.optionen[z.richtig].replace(/<[^>]+>/g,'')).join(' · ')}
+function tabLoes(s){return s.zeilen.map(z=>'<b>'+z.label+'</b>: '+s.optionen[z.richtig]+(z.warum?' – '+z.warum:''))}
+/* ---------- Stufe 1: Vorzeichen von f′ am Graphen von f ---------- */
+function genG1(){const F=gZufallF();if(!F)return null;const {f,fp}=F;const fpp=gAbl(fp);
+  const kand=[];for(let x=-3.5;x<=3.5;x+=.5)if(x>=F.kern[0]+.3&&x<=F.kern[1]-.3&&!F.nul.includes(x))kand.push(x);
+  const maxS=Math.max(...kand.map(x=>Math.abs(gW(fp,x))));const sp=Math.max(...F.nul.map(x=>gW(f,x)))-Math.min(...F.nul.map(x=>gW(f,x)));
+  const gut=kand.filter(x=>Math.abs(gW(fp,x))>=.25*maxS&&Math.abs(gW(f,x))>=.12*sp&&Math.abs(gW(fpp,x))>1e-6);if(gut.length<3)return null;
+  const xs=[wahl(F.nul),...mischen(gut).slice(0,3)].sort((u,v)=>u-v);if(new Set(xs).size<4)return null;
+  const idx=v=>v>0?0:v<0?2:1;const c=xs.map(x=>idx(sg(gW(fp,x),1e-9)));const h=xs.map(x=>idx(sg(gW(f,x))));const k=xs.map(x=>idx(sg(gW(fpp,x))));
+  if(c.filter((v,i)=>v!==h[i]).length<2||c.every((v,i)=>v===k[i]))return null;
+  const L='ABCD';const g=graphVon([kF(f)],[-4,4],F.kern,{titel:'Graph von f',punkte:xs.map((x,i)=>({x,y:gW(f,x),label:L[i]}))});
+  const s={typ:'tabelle',frage:'Welches Vorzeichen hat '+FS+'(<i>x</i>) an den markierten Punkten A, B, C und D?',optionen:[FS+' &gt; 0',FS+' = 0',FS+' &lt; 0'],
+    zeilen:xs.map((x,i)=>({label:'Punkt '+L[i],lt:L[i],richtig:c[i],warum:c[i]===1?'waagerechte Tangente':c[i]===0?'der Graph steigt dort':'der Graph fällt dort'})),
+    varianten:[{tag:'hoeheSteigung',antw:h},{tag:'kruemmungVorzeichen',antw:k}],
+    tipp:FS+'(<i>x</i>) ist die <b>Steigung</b> des Graphen von '+FF+' an der Stelle <i>x</i>. Stellen Sie sich die Tangente vor: steigt sie, ist '+FS+' &gt; 0; fällt sie, ist '+FS+' &lt; 0; waagerecht: '+FS+' = 0. Ob der Punkt über oder unter der <i>x</i>-Achse liegt, spielt keine Rolle.'};
+  s.loes=tabLoes(s);
+  return {art:'kette',bereich:'graphen',text:'Lesen Sie am Graphen von f ab.',graphen:[g],schritte:[s]}}
+/* ---------- Aussagen zum Graphen von f′ (Stufen 2 und 7) ---------- */
+function aussagenStufe(fp,pool,kern,text){const w=pool.filter(a=>a.wahr),fa=pool.filter(a=>!a.wahr);if(!w.length||!fa.length||pool.length<4)return null;
+  let wahlA=[wahl(w),wahl(fa)];const rest=mischen(pool.filter(a=>!wahlA.includes(a)));
+  for(const a of rest){if(wahlA.length>=4)break;if(!wahlA.some(b=>b.key&&b.key===a.key))wahlA.push(a)}if(wahlA.length<4)return null;wahlA=mischen(wahlA);
+  const g=graphVon([kA(fp)],[-4,4],kern,{titel:'Graph von f′'});
+  const s={typ:'tabelle',frage:'Der Graph zeigt die <b>Ableitung</b> '+FS+'. Beurteilen Sie jede Aussage über '+FF+': „wahr“ nur, wenn sie aus dem Graphen von '+FS+' sicher folgt.',optionen:['wahr','falsch'],
+    zeilen:wahlA.map((a,i)=>({label:'('+(i+1)+') '+a.text,lt:'Aussage ('+(i+1)+')',richtig:a.wahr?0:1,tag:a.tag||null,warum:a.warum})),varianten:[],
+    tipp:'Lesen Sie die <b>Höhe</b> des '+FS+'-Graphen als <b>Steigung</b> von '+FF+': '+FS+' &gt; 0 → '+FF+' steigt; Nullstelle von '+FS+' mit Vorzeichenwechsel → Extremstelle von '+FF+'; Hoch- oder Tiefpunkt von '+FS+' → Wendestelle von '+FF+'. Die Höhe von '+FF+' selbst steht nicht im Graphen von '+FS+'.'};
+  s.loes=s.zeilen.map(z=>'<b>'+z.label+'</b>: '+(z.richtig===0?'wahr':'falsch')+' – '+z.warum);
+  return {art:'kette',bereich:'graphen',text:text||'Beurteilen Sie die Aussagen.',graphen:[g],schritte:[s]}}
+function genG2(){const art=Math.random()<.6?2:3;let nul,a;
+  if(art===2){const r1=zz(-3,0),d=wahl([2,4]);if(r1+d>3)return null;nul=[r1,r1+d];a=wahl([1,-1])*(d===4?.5:1)}
+  else{const r1=zz(-3,-1),r2=r1+zz(1,2),r3=r2+zz(1,2);if(r3>3)return null;nul=[r1,r2,r3];a=wahl([1,-1])*.5}
+  const fp=gNull(a,nul),P=[];const v=x=>gW(fp,x);
+  // Monotonie zwischen bzw. neben Nullstellen
+  const grenzen=[-4,...nul,4];
+  for(let i=0;i+1<grenzen.length;i++){const u=Math.max(grenzen[i],-3),o=Math.min(grenzen[i+1],3);if(o-u<1)continue;const sgn=sg(v((u+o)/2));
+    const ue=Math.ceil(u),oe=Math.floor(o);if(oe-ue<1)continue;const steig=sgn>0;
+    P.push({key:'mono'+i,wahr:true,text:FF+' ist im Intervall ['+zt(ue)+'; '+zt(oe)+'] streng monoton '+(steig?'steigend':'fallend')+'.',tag:'fStrichWieF',warum:'dort ist '+FS+(steig?' &gt; 0':' &lt; 0')+'.'});
+    P.push({key:'mono'+i,wahr:false,text:FF+' ist im Intervall ['+zt(ue)+'; '+zt(oe)+'] streng monoton '+(steig?'fallend':'steigend')+'.',tag:'fStrichWieF',warum:'dort ist '+FS+(steig?' &gt; 0':' &lt; 0')+', also '+(steig?'steigt':'fällt')+' '+FF+' – auch wenn der Graph von '+FS+' selbst dort '+(sg(v(oe)-v(ue))>0?'steigt':'fällt')+'.'})}
+  // Extremstellen von f an den Nullstellen von f′
+  nul.forEach((r,i)=>{const hoch=v(r-.5)>0;
+    P.push({key:'ext'+i,wahr:true,text:FF+' hat bei '+XI+' = '+zt(r)+' einen '+(hoch?'Hochpunkt':'Tiefpunkt')+'.',tag:null,warum:FS+'('+zt(r)+') = 0 mit Vorzeichenwechsel von '+(hoch?'+ nach −':'− nach +')+'.'});
+    P.push({key:'ext'+i,wahr:false,text:FF+' hat bei '+XI+' = '+zt(r)+' einen '+(hoch?'Tiefpunkt':'Hochpunkt')+'.',tag:null,warum:FS+' wechselt dort von '+(hoch?'+ nach −':'− nach +')+', also '+(hoch?'Hochpunkt':'Tiefpunkt')+'.'});
+    P.push({key:'nst'+i,wahr:false,text:FF+' hat bei '+XI+' = '+zt(r)+' eine Nullstelle.',tag:'nullstellenF',warum:'dort hat '+FS+' eine Nullstelle; über die Nullstellen von '+FF+' sagt der Graph von '+FS+' nichts.'})});
+  // Extremstelle von f′ (nur Grad 2 ganzzahlig): kein Extrempunkt von f
+  if(art===2){const w=(nul[0]+nul[1])/2;if(Number.isInteger(w)){const hoch=a<0;
+    P.push({key:'w',wahr:false,text:FF+' hat bei '+XI+' = '+zt(w)+' einen '+(hoch?'Hochpunkt':'Tiefpunkt')+'.',tag:'fStrichWieF',warum:'dort hat der Graph von '+FS+' einen '+(hoch?'Hochpunkt':'Tiefpunkt')+' – für '+FF+' ist das eine Wendestelle, '+FS+'('+zt(w)+') ≠ 0.'})}}
+  // f′(a) = b: Steigung, kein Punkt von f
+  const xs=[-3,-2,-1,0,1,2,3].filter(x=>!nul.includes(x)&&Number.isInteger(v(x))&&Math.abs(v(x))<=6);
+  if(xs.length){const x=wahl(xs),b=v(x);
+    P.push({key:'pkt',wahr:false,text:'Da '+FS+'('+zt(x)+') = '+zt(b)+' ist, liegt der Punkt P('+zt(x)+' | '+zt(b)+') auf dem Graphen von '+FF+'.',tag:'punktAufF',warum:'P liegt auf dem Graphen von '+FS+'. Für '+FF+' heißt '+FS+'('+zt(x)+') = '+zt(b)+' nur: Steigung '+zt(b)+' an der Stelle '+zt(x)+'.'});
+    P.push({key:'pkt',wahr:true,text:'Die Tangente an den Graphen von '+FF+' im Punkt mit '+XI+' = '+zt(x)+' hat die Steigung '+zt(b)+'.',tag:'punktAufF',warum:FS+'('+zt(x)+') = '+zt(b)+' ist genau diese Steigung.'})}
+  return aussagenStufe(fp,P,[Math.max(-4,Math.min(...nul)-1.3),Math.min(4,Math.max(...nul)+1.3)])}
+/* ---------- Stufen 3 und 4: Zuordnen ---------- */
+function skaliert(p,ziel){let m=0;for(let x=-3;x<=3;x+=.25)m=Math.max(m,Math.abs(gW(p,x)));return m?p.map(c=>c*ziel/m):p}
+function wahlStufe(gesucht,start,opts,text,tipp){const L='ABCD';const gem=mischen(opts);const richtig=gem.findIndex(o=>o.richtig);
+  const s={typ:'wahl',frage:text,optionen:gem.map((o,i)=>({graph:graphVon([o.k],[-4,4],o.kern),tag:o.tag||null,warum:o.warum,label:L[i]})),richtig,tipp,
+    loes:['Graph '+L[richtig]+' – '+gem[richtig].warum]};
+  return {art:'kette',bereich:'graphen',text:gesucht,graphen:[start],schritte:[s]}}
+function genG3(){const F=gZufallF();if(!F)return null;const {f,fp,kern}=F;
+  const versch=sg(gW(fp,0))===0?1.5:-gW(fp,0)*0.9;// f′ + c: andere Nullstellen
+  const fpc=fp.slice();fpc[0]+=Math.abs(versch)<.5?2:versch;
+  if(gW(fpc,F.nul[0])===0)return null;
+  const opts=[{k:kA(fp,''),richtig:true,kern,warum:'Nullstellen genau bei den Extremstellen von '+FF+' ('+F.nul.map(zt).join('; ')+'), oberhalb der <i>x</i>-Achse, wo '+FF+' steigt.'},
+    {k:kA(skaliert(f,4),''),kern,tag:'fStrichWieF',warum:'Dieser Graph sieht aus wie '+FF+' selbst. An den Hoch- und Tiefpunkten von '+FF+' müsste '+FS+' aber Nullstellen haben.'},
+    {k:kA(fp.map(c=>-c),''),kern,warum:'Dieser Graph liegt oberhalb der <i>x</i>-Achse, wo '+FF+' fällt – das Vorzeichen ist vertauscht.'},
+    {k:kA(fpc,''),kern,warum:'Die Nullstellen dieses Graphen liegen nicht bei den Stellen, an denen '+FF+' eine waagerechte Tangente hat.'}];
+  const start=graphVon([kF(f)],[-4,4],kern,{titel:'Graph von f'});
+  return wahlStufe('Gegeben ist der Graph von f.',start,opts,'Welcher der Graphen A–D ist der Graph der Ableitung '+FS+'?',
+    'Markieren Sie gedanklich die Stellen mit waagerechter Tangente – dort hat '+FS+' Nullstellen. Wo '+FF+' steigt, liegt der Graph von '+FS+' über der <i>x</i>-Achse, wo '+FF+' fällt, darunter.')}
+function genG4(){const F=gZufallF();if(!F)return null;const {f,fp,kern}=F;
+  const fs=f.slice();// horizontal um 1 verschoben: f(x − 1)
+  const sh=wahl([1,-1]);const fsh=gInt(gNull(fp[fp.length-1],F.nul.map(r=>r+sh)),f[0]);
+  const fpUp=fp.slice();fpUp[0]+=Math.max(1,Math.abs(gW(fp,0))*.6)*wahl([1,-1]);
+  const opts=[{k:kF(fs,''),richtig:true,kern,warum:'Hoch- und Tiefpunkte genau bei den Nullstellen von '+FS+' ('+F.nul.map(zt).join('; ')+'); '+FF+' steigt, wo '+FS+' &gt; 0 ist.'},
+    {k:kF(f.map(c=>-c),''),kern,warum:'Dieser Graph fällt dort, wo '+FS+' &gt; 0 ist – Steigen und Fallen sind vertauscht.'},
+    {k:kF(skaliert(fpUp,4),''),kern,tag:'fStrichWieF',warum:'Dieser Graph hat die Form des '+FS+'-Graphen. Gesucht ist '+FF+': Wo '+FS+' eine Nullstelle mit Vorzeichenwechsel hat, braucht '+FF+' einen Hoch- oder Tiefpunkt.'},
+    {k:kF(fsh,''),kern,warum:'Die Hoch- und Tiefpunkte dieses Graphen liegen nicht bei den Nullstellen von '+FS+'.'}];
+  const start=graphVon([kA(fp)],[-4,4],kern,{titel:'Graph von f′'});
+  return wahlStufe('Gegeben ist der Graph der Ableitung f′.',start,opts,'Welcher der Graphen A–D kann der Graph von '+FF+' sein?',
+    'Lesen Sie die Nullstellen von '+FS+' ab und das Vorzeichen dazwischen: '+FS+' &gt; 0 → '+FF+' steigt, '+FS+' &lt; 0 → '+FF+' fällt. Wechselt das Vorzeichen, hat '+FF+' dort einen Hoch- oder Tiefpunkt. Die Höhe von '+FF+' ist nicht festgelegt.')}
+/* ---------- Stufe 5: f′ skizzieren (strukturiert) ---------- */
+var G_ZIELE=[-4,-3.5,-3,-2.5,-2,-1.5,-1,-0.5,0,0.5,1,1.5,2,2.5,3,3.5,4];
+function intervallLabel(a,b){if(a===null)return XI+' &lt; '+zt(b);if(b===null)return XI+' &gt; '+zt(a);return zt(a)+' &lt; '+XI+' &lt; '+zt(b)}
+function intervallText(a,b){if(a===null)return 'x < '+zt(b);if(b===null)return 'x > '+zt(a);return zt(a)+' < x < '+zt(b)}
+function genG5(){let fp,nul,wend,a;
+  if(Math.random()<.6){const r1=zz(-3,1),d=wahl([2,4]);if(r1+d>3)return null;nul=[r1,r1+d];a=wahl([1,-1])*(d===4?.5:1);fp=gNull(a,nul);wend=[r1+d/2]}
+  else{const r=zz(-2,1),s=r+wahl([3,-3]);if(s<-3||s>3)return null;a=wahl([1,-1])*.5;fp=gNull(a,[r,r,s]);nul=[r,s].sort((u,v)=>u-v);wend=[r,(r+2*s)/3].sort((u,v)=>u-v)}
+  const f=gInt(fp,0);const vals=[...nul,...wend].map(x=>gW(f,x));f[0]=-(Math.max(...vals)+Math.min(...vals))/2;
+  const fpp=gAbl(fp),fppp=gAbl(fpp);
+  const kern=[Math.max(-4,Math.min(...nul,...wend)-1.4),Math.min(4,Math.max(...nul,...wend)+1.4)];
+  // Nullstellen von f auf dem Raster (für die Diagnose „Höhe statt Steigung“)
+  const nf=[];for(let i=0;i<800;i++){const x1=-4+i*.01,x2=x1+.01;if(sg(gW(f,x1))*sg(gW(f,x2))<0)nf.push((x1+x2)/2)}
+  const nfR=nf.map(x=>Math.round(x*2)/2);const nfOk=nf.length&&nf.every((x,i)=>Math.abs(x-nfR[i])<.12);
+  const var1=[{tag:'wendeFstrich',werte:wend}];if(nfOk)var1.unshift({tag:'hoeheSteigung',werte:nfR});
+  const s1={typ:'stellen',frage:'Klicken Sie auf der <i>x</i>-Achse alle <b>Nullstellen von '+FS+'</b> an.',was:'Nullstelle von f′',soll:nul,ziele:G_ZIELE,varianten:var1,
+    tipp:'Nullstellen von '+FS+' sind die Stellen, an denen der Graph von '+FF+' eine <b>waagerechte Tangente</b> hat – nicht die Nullstellen von '+FF+'.',
+    loes:['Waagerechte Tangente bei '+XI+' = '+nul.map(zt).join(' und '+XI+' = ')+'.']};
+  const gr=[null,...nul,null];const zeilen=[];for(let i=0;i+1<gr.length;i++){const m=gr[i]===null?gr[i+1]-1:gr[i+1]===null?gr[i]+1:(gr[i]+gr[i+1])/2;const v=gW(fp,m);
+    zeilen.push({label:intervallLabel(gr[i],gr[i+1]),lt:intervallText(gr[i],gr[i+1]),richtig:v>0?0:1,warum:v>0?FF+' steigt dort':FF+' fällt dort'})}
+  const alt=zeilen.map((z,i)=>(zeilen.length-1-i)%2?1-zeilen[zeilen.length-1].richtig:zeilen[zeilen.length-1].richtig);
+  const s2={typ:'tabelle',frage:'Liegt der Graph von '+FS+' in diesen Intervallen über oder unter der <i>x</i>-Achse?',optionen:[FS+' &gt; 0 (darüber)',FS+' &lt; 0 (darunter)'],zeilen,
+    varianten:alt.some((v,i)=>v!==zeilen[i].richtig)?[{tag:'ohneVZW',antw:alt}]:[],
+    tipp:'Wo '+FF+' steigt, ist '+FS+' &gt; 0; wo '+FF+' fällt, ist '+FS+' &lt; 0. Achtung: Nicht an jeder Nullstelle wechselt das Vorzeichen.'};s2.loes=tabLoes(s2);
+  const s3={typ:'stellen',frage:'Wo hat der Graph von '+FS+' einen <b>Hoch- oder Tiefpunkt</b>? Klicken Sie die Stelle(n) an.',was:'Extremstelle von f′',soll:wend,ziele:G_ZIELE,varianten:[{tag:'fStrichWieF',werte:nul.filter(x=>!wend.includes(x))}],
+    tipp:FS+' ist am größten bzw. kleinsten, wo '+FF+' am steilsten bzw. am flachsten ist – an den <b>Wendestellen</b> von '+FF+', wo sich die Krümmung ändert.',
+    loes:['Wendestellen von '+FF+': '+XI+' = '+wend.map(zt).join(' und '+XI+' = ')+'. Dort hat '+FS+' einen Hoch- oder Tiefpunkt.']};
+  const s4={typ:'tabelle',frage:'Hoch- oder Tiefpunkt des Graphen von '+FS+'?',optionen:['Hochpunkt von '+FS,'Tiefpunkt von '+FS],
+    zeilen:wend.map(w=>({label:'bei '+XI+' = '+zt(w),lt:'x = '+zt(w),richtig:gW(fppp,w)<0?0:1,warum:gW(fppp,w)<0?FF+' ist dort am steilsten steigend bzw. am flachsten fallend':FF+' ist dort am steilsten fallend bzw. am flachsten steigend'})),varianten:[],
+    tipp:'Schauen Sie, wie sich die Steigung von '+FF+' um die Wendestelle ändert: Wird sie erst größer und dann kleiner, hat '+FS+' dort einen Hochpunkt.'};s4.loes=tabLoes(s4);
+  const g=graphVon([kF(f)],[-4,4],kern,{titel:'Graph von f'});
+  return {art:'kette',bereich:'graphen',text:'Skizzieren Sie den Graphen von f′ – Schritt für Schritt: Nullstellen, Vorzeichen, Extremstellen.',graphen:[g],zielGraph:0,
+    nachher:{kurven:[kA(fp)],titel:'So sieht der Graph von f′ aus'},schritte:[s1,s2,s3,s4]}}
+/* ---------- Stufen 6 und 8: Monotonie rechnerisch, Nullstellen von f ---------- */
+function monoZeilen(grenzen,fpWert,labels){const z=[];const g=[null,...grenzen,null];
+  for(let i=0;i+1<g.length;i++){const m=g[i]===null?g[i+1]-1:g[i+1]===null?g[i]+1:(g[i]+g[i+1])/2;const v=fpWert(m);
+    z.push({label:labels?labels[i]:intervallLabel(g[i],g[i+1]),lt:labels?labels[i].replace(/<[^>]+>/g,''):intervallText(g[i],g[i+1]),richtig:v>0?0:1,tw:m,tv:v})}return z}
+function monoSchritt(zeilen,fpTxt,mitWerten){
+  const alt=zeilen.map((z,i)=>(zeilen.length-1-i)%2?1-zeilen[zeilen.length-1].richtig:zeilen[zeilen.length-1].richtig);
+  const s={typ:'tabelle',frage:'<b>Monotonie:</b> Bestimmen Sie das Vorzeichen von '+FS+' in jedem Intervall (Testwert einsetzen).',optionen:[FF+' streng monoton steigend',FF+' streng monoton fallend'],
+    zeilen:zeilen.map(z=>({label:z.label,lt:z.lt,richtig:z.richtig,warum:mitWerten===false?(z.richtig?FS+' &lt; 0':FS+' &gt; 0'):'Testwert: '+FS+'('+zt(z.tw)+') = '+zt(z.tv)+(z.tv>0?' &gt; 0':' &lt; 0')})),
+    varianten:alt.some((v,i)=>v!==zeilen[i].richtig)?[{tag:'ohneVZW',antw:alt}]:[],
+    tipp:'Zwischen zwei benachbarten Nullstellen behält '+FS+' sein Vorzeichen. Setzen Sie je Intervall eine Zahl in '+FS+'(<i>x</i>) = '+gHoch(fpTxt)+' ein. '+FS+' &gt; 0 → '+FF+' steigt.'};
+  s.loes=tabLoes(s);return s}
+function lMenge(gl,bereich){const L=loesungsmenge(liesZeile(gl).gl,'x',bereich?{bereich}:{});return {texte:L.texte,werte:L.werte}}
+function genG6(){const r=Math.random();let f,fp,nul;
+  if(r<.5){const a=wahl([1,-1,2,-2]);const r1=zz(-3,2),r2=r1+zz(1,4);if(r2>4)return null;if((a*(r1+r2))%2)return null;
+    const b=-3*a*(r1+r2)/2,c=3*a*r1*r2;const D=b*b-4*a*c;if(D>=0&&!Number.isInteger(Math.sqrt(D)))return null;if(Math.abs(c)>40||Math.abs(b)>30)return null;
+    f=[0,c,b,a];nul=[r1,r2]}
+  else if(r<.8){const a=wahl([1,-1]),q=zz(1,2);f=[0,0,-2*a*q*q,0,a];nul=[-q,0,q]}
+  else{const a=wahl([1,-1]),k=wahl([1,-1,2,-2]);f=[0,0,0,-4*a*k,3*a];nul=[Math.min(0,k),Math.max(0,k)]}
+  fp=pAbl(f);const ft=pTxt(f),fpt=pTxt(fp);
+  const L1=lMenge(fpt+' = 0'),L2=lMenge(ft+' = 0');if(!L1.werte.length||!L2.werte.length)return null;
+  const s=[{typ:'abl',k:1,von:ft,soll:fpt},
+    {typ:'menge',gl:fpt+' = 0',bed:'mono',loes:[mengeTxt(L1.texte)]},
+    monoSchritt(monoZeilen(nul,x=>gW(fp,x)),fpt),
+    {typ:'menge',gl:ft+' = 0',bed:'nullF',varianten:[{tag:'nullstellenF',werte:L1.werte}],loes:[mengeTxt(L2.texte)]}];
+  return {art:'kette',bereich:'graphen',f:ft,text:'Untersuchen Sie f auf Monotonie und bestimmen Sie die Nullstellen von f.',schritte:s}}
+function genG8(){if(Math.random()<.5){const k=wahl([1,-1]),a=nz(-3,3),x0=zz(-2,2);const b=-a*x0-a*k;const p=[b,a];const p1=peAbl(p,k);
+    const ft=peTxt(p,k),fpt=peTxt(p1,k);const fpw=x=>gW(p1,x)*Math.exp(k*x);
+    const s=[{typ:'abl',k:1,von:ft,soll:fpt,form:'eAus'},
+      {typ:'menge',gl:fpt+' = 0',bed:'mono',loes:[pTxt(p1)+' = 0   (denn '+eTxt(k)+' ≠ 0)',mengeTxt([String(x0)])]},
+      monoSchritt(monoZeilen([x0],fpw),fpt),
+      {typ:'menge',gl:ft+' = 0',bed:'nullF',varianten:[{tag:'nullstellenF',werte:[x0]}],loes:[pTxt(p)+' = 0   (denn '+eTxt(k)+' ≠ 0)',mengeTxt([String(x0+k)])]}];
+    return {art:'kette',bereich:'graphen',f:ft,text:'Untersuchen Sie f auf Monotonie und bestimmen Sie die Nullstellen von f.',schritte:s}}
+  const a=wahl([1,2,3,-1,-2]);const B=[0,2*Math.PI];const P='π';
+  if(Math.random()<.5){const ft=kv(a,'sin(x)'),fpt=kv(a,'cos(x)');
+    const lab=['0 &lt; '+XI+' &lt; π/2','π/2 &lt; '+XI+' &lt; 3π/2','3π/2 &lt; '+XI+' &lt; 2π'];const zs=monoZeilen([Math.PI/2,3*Math.PI/2],x=>a*Math.cos(x),lab);
+    const s=[{typ:'abl',k:1,von:ft,soll:fpt},{typ:'menge',gl:fpt+' = 0',bed:'mono',bereich:B,loes:['L = {π/2; 3π/2}']},monoSchritt(zs,fpt,false),
+      {typ:'menge',gl:ft+' = 0',bed:'nullF',bereich:B,varianten:[{tag:'nullstellenF',werte:[Math.PI/2,3*Math.PI/2]}],loes:['L = {0; π; 2π}']}];
+    return {art:'kette',bereich:'graphen',f:ft,bereichText:'im Intervall [0; 2π]',text:'Untersuchen Sie f im Intervall [0; 2π] auf Monotonie und bestimmen Sie die Nullstellen von f.',schritte:s}}
+  const ft=kv(a,'cos(x)'),fpt=kv(-a,'sin(x)');
+  const lab=['0 &lt; '+XI+' &lt; π','π &lt; '+XI+' &lt; 2π'];const zs=monoZeilen([Math.PI],x=>-a*Math.sin(x),lab);
+  const s=[{typ:'abl',k:1,von:ft,soll:fpt},{typ:'menge',gl:fpt+' = 0',bed:'mono',bereich:B,loes:['L = {0; π; 2π}']},monoSchritt(zs,fpt,false),
+    {typ:'menge',gl:ft+' = 0',bed:'nullF',bereich:B,varianten:[{tag:'nullstellenF',werte:[0,Math.PI,2*Math.PI]}],loes:['L = {π/2; 3π/2}']}];
+  return {art:'kette',bereich:'graphen',f:ft,bereichText:'im Intervall [0; 2π]',text:'Untersuchen Sie f im Intervall [0; 2π] auf Monotonie und bestimmen Sie die Nullstellen von f.',schritte:s}}
+/* ---------- Stufe 7: Krümmung, Wendestellen, Sattelpunkt am f′-Graphen ---------- */
+function genG7(){let fp,nul,ext,dbl=null,a;
+  if(Math.random()<.6){const r=zz(-2,1),s=r+wahl([3,-3]);if(s<-3||s>3)return null;a=wahl([1,-1])*.5;fp=gNull(a,[r,r,s]);dbl=r;nul=[r,s].sort((u,v)=>u-v);ext=[r,(r+2*s)/3].sort((u,v)=>u-v)}
+  else{const r1=zz(-3,0),d=wahl([2,4]);if(r1+d>3)return null;nul=[r1,r1+d];a=wahl([1,-1])*(d===4?.5:1);fp=gNull(a,nul);ext=[r1+d/2]}
+  const v=x=>gW(fp,x),dv=x=>gW(gAbl(fp),x);const P=[];
+  ext.forEach((w,i)=>{P.push({key:'w'+i,wahr:true,text:FF+' hat bei '+XI+' = '+zt(w)+' eine Wendestelle.',tag:'wendeFstrich',warum:'dort hat der Graph von '+FS+' einen '+(gW(gAbl(gAbl(fp)),w)<0?'Hochpunkt':'Tiefpunkt')+'.'});
+    if(w!==dbl&&Math.abs(v(w))>1e-9)P.push({key:'wn'+i,wahr:false,text:'An der Wendestelle '+XI+' = '+zt(w)+' gilt '+FS+'('+zt(w)+') = 0.',tag:'wendeFstrich',warum:'dort ist '+FS+' extremal, aber '+FS+'('+zt(w)+') = '+zt(v(w))+' ≠ 0.'})});
+  nul.filter(r=>r!==dbl&&!ext.includes(r)).forEach((r,i)=>P.push({key:'rn'+i,wahr:false,text:FF+' hat bei '+XI+' = '+zt(r)+' eine Wendestelle.',tag:'wendeFstrich',warum:'dort hat '+FS+' eine Nullstelle mit Vorzeichenwechsel – also eine Extremstelle von '+FF+', keine Wendestelle.'}));
+  if(dbl!==null){P.push({key:'sat',wahr:true,text:FF+' hat bei '+XI+' = '+zt(dbl)+' einen Sattelpunkt.',tag:'ohneVZW',warum:FS+'('+zt(dbl)+') = 0 ohne Vorzeichenwechsel, und '+FS+' hat dort einen Extrempunkt.'});
+    P.push({key:'sat',wahr:false,text:FF+' hat bei '+XI+' = '+zt(dbl)+' einen '+(v(dbl-.5)>0?'Hochpunkt':'Tiefpunkt')+'.',tag:'ohneVZW',warum:FS+' berührt die <i>x</i>-Achse dort nur – kein Vorzeichenwechsel, also kein Extrempunkt.'})}
+  // Krümmung: f′ steigt ⇔ linksgekrümmt. Intervall, in dem f′ steigt bzw. fällt, mit ganzzahligen Grenzen
+  const gr=[-3,...ext,3];for(let i=0;i+1<gr.length;i++){const u=Math.ceil(gr[i]),o=Math.floor(gr[i+1]);if(o-u<1)continue;const links=dv((u+o)/2)>0;
+    // diagnostisch: Vorzeichen von f′ im Intervall anders als die Steigung von f′?
+    const vz=sg(v((u+o)/2)),konst=[u,(u+o)/2,o].every(x=>sg(v(x))===vz||Math.abs(v(x))<1e-9);const diag=konst&&(vz>0)!==links;
+    P.push({key:'k'+i,wahr:true,text:'Der Graph von '+FF+' ist im Intervall ['+zt(u)+'; '+zt(o)+'] '+(links?'links':'rechts')+'gekrümmt.',tag:diag?'kruemmungVorzeichen':null,warum:'dort '+(links?'steigt':'fällt')+' der Graph von '+FS+' ('+FF+'″ '+(links?'&gt;':'&lt;')+' 0).'});
+    P.push({key:'k'+i,wahr:false,text:'Der Graph von '+FF+' ist im Intervall ['+zt(u)+'; '+zt(o)+'] '+(links?'rechts':'links')+'gekrümmt.',tag:diag?'kruemmungVorzeichen':null,warum:'dort '+(links?'steigt':'fällt')+' der Graph von '+FS+' – entscheidend ist, ob '+FS+' steigt oder fällt, nicht ob '+FS+' positiv oder negativ ist.'})}
+  const kern=[Math.max(-4,Math.min(...nul,...ext)-1.5),Math.min(4,Math.max(...nul,...ext)+1.5)];
+  return aussagenStufe(fp,P,kern,'Beurteilen Sie die Aussagen zu Krümmung, Wendestellen und Sattelpunkten.')}
+function gAbl(p){return p.slice(1).map((c,i)=>c*(i+1))}
+var GEN_GR=[genG1,genG2,genG3,genG4,genG5,genG6,genG7,genG8];
+function genGraphen(stufe){return ziehe(GEN_GR[stufe-1],300)}
+
 /* ===================== Zeilenprüfung je Schritt (ohne DOM) ===================== */
 // Ergebnis: {status:'ok'|'fertig'|'falsch'|'unlesbar', meldung, tags:[], baum?}
 // zustand: {zeilen:[{text,baum}]} – bisher angenommene Zeilen dieses Schritts
@@ -1310,6 +1604,7 @@ function letzterBaum(zustand,start){const z=zustand&&zustand.zeilen||[];for(let 
 function nahRel(a,b,tol){return Math.abs(a-b)<=tol*Math.max(1,Math.abs(b))}
 
 function pruefe(s,zeile,zustand){zustand=zustand||{zeilen:[]};
+  if(s.typ==='tabelle')return pTabelle(s,zeile);if(s.typ==='wahl')return pWahl(s,zeile);if(s.typ==='stellen')return pStellen(s,zeile);
   zeile=String(zeile||'').trim();if(!zeile)return {status:'unlesbar',meldung:'Die Zeile ist leer.',tags:[]};
   try{switch(s.typ){
     case 'abl':return pAbl_(s,zeile,zustand);
@@ -1483,6 +1778,30 @@ function pDq(s,zeile,zustand){
   const tags=diagnoseUmformung(vor,baum)||[];
   return {status:'falsch',meldung:'Diese Zeile ist nicht gleich dem Differenzenquotienten.'+probeText(DQ,baum),tags}}
 
+/* ---------- Graphen: Tabelle (je Zeile eine Option), Auswahl, Stellen anklicken ---------- */
+// antwort: Array der gewählten Optionsindizes (null = offen)
+function pTabelle(s,antw){antw=antw||[];
+  if(s.zeilen.some((z,i)=>antw[i]===null||antw[i]===undefined))return {status:'unlesbar',meldung:'Wählen Sie in jeder Zeile eine Antwort.',tags:[]};
+  const falsch=s.zeilen.map((z,i)=>antw[i]===z.richtig?-1:i).filter(i=>i>=0);
+  if(!falsch.length)return {status:'fertig',meldung:'Richtig.',tags:[]};
+  const tags=[];
+  for(const va of s.varianten||[])if(va.antw.every((v,i)=>v===antw[i])&&!tags.includes(va.tag))tags.push(va.tag);
+  falsch.forEach(i=>{const t=s.zeilen[i].tag;if(t&&!tags.includes(t))tags.push(t)});
+  const namen=falsch.map(i=>s.zeilen[i].lt);
+  return {status:'falsch',meldung:(falsch.length===1?'Nicht richtig: ':'Nicht richtig ('+falsch.length+' von '+s.zeilen.length+'): ')+namen.join(', ')+'.',tags,falsch}}
+function pWahl(s,i){if(i===null||i===undefined)return {status:'unlesbar',meldung:'Wählen Sie einen Graphen.',tags:[]};
+  if(i===s.richtig)return {status:'fertig',meldung:'Richtig – '+s.optionen[i].warum,tags:[]};
+  const o=s.optionen[i];return {status:'falsch',meldung:'Graph '+o.label+' passt nicht: '+o.warum,tags:o.tag?[o.tag]:[]}}
+function pStellen(s,werte){werte=(werte||[]).slice().sort((a,b)=>a-b);
+  if(!werte.length)return {status:'unlesbar',meldung:'Klicken Sie mindestens eine Stelle an.',tags:[]};
+  const d=diagnoseMenge(werte,s.soll,{varianten:s.varianten||[]});
+  if(d.gleich)return {status:'fertig',meldung:'Richtig: '+s.soll.map(x=>'x = '+zahlText(x).replace('≈ ','')).join(', ')+'.',tags:[]};
+  const tags=d.tags.filter(t=>t!=='loesungFehlt'&&t!=='zuViel'&&t!=='gerundet'&&t!=='nullVerloren'&&t!=='nurPositiv'&&t!=='gradmass');
+  let m;
+  if(d.zusaetzlich.length)m='Bei x = '+d.zusaetzlich.map(x=>zahlText(x).replace('≈ ','')).join(' und x = ')+' liegt keine '+s.was+'.'+(d.fehlend.length?' Und es fehlt noch '+(d.fehlend.length===1?'eine Stelle.':d.fehlend.length+' Stellen.'):'');
+  else m='Es fehlt noch '+(d.fehlend.length===1?'eine Stelle.':d.fehlend.length+' Stellen.');
+  return {status:'falsch',meldung:m,tags}}
+
 /* ===================== Fehlvorstellungen: Texte, „Stimmt das?“, Übungen ===================== */
 var FV={
   // Ableiten
@@ -1542,18 +1861,35 @@ var FV={
   yMitAbleitung:{titel:'y-Wert aus f',kurz:'Der y-Wert eines Punktes auf dem Graphen ist f(x₀). f′(x₀) ist dort 0, f″(x₀) entscheidet nur über die Art.',lang:'<p></p>'},
   hochTief:{titel:'Hoch oder tief?',kurz:'f″(x₀) < 0: Rechtskurve → Hochpunkt. f″(x₀) > 0: Linkskurve → Tiefpunkt.',lang:'<p>Denken Sie an x²: f″ = 2 > 0, und der Scheitel ist ein Tiefpunkt.</p>'},
   fzweiNull:{titel:'f″(x₀) = 0 – keine Entscheidung',kurz:'Wenn f′(x₀) = 0 und f″(x₀) = 0, entscheidet das hinreichende Kriterium nicht. Dann hilft der Vorzeichenwechsel von f′.',
-    lang:'<p>x⁴ hat bei 0 einen Tiefpunkt, obwohl f″(0) = 0. x³ hat bei 0 keinen Extrempunkt (Sattelpunkt).</p>'}
+    lang:'<p>x⁴ hat bei 0 einen Tiefpunkt, obwohl f″(0) = 0. x³ hat bei 0 keinen Extrempunkt (Sattelpunkt).</p>'},
+  // Graphen
+  hoeheSteigung:{titel:'Steigung, nicht Höhe',kurz:'f′(x) ist die <b>Steigung</b> des Graphen von f an der Stelle x – nicht seine Höhe. Ein Graph unterhalb der x-Achse kann steigen; dann ist f′(x) &gt; 0.',
+    lang:'<p>f(x) = x² − 4 bei x = 1: Der Punkt liegt unter der x-Achse (f(1) = −3), aber der Graph steigt dort: f′(1) = 2 &gt; 0.</p><p>Fragen Sie sich an jeder Stelle: Wohin zeigt die Tangente?</p>'},
+  fStrichWieF:{titel:'Der f′-Graph sieht anders aus als f',kurz:'Der Graph von f′ ist kein Abbild von f. Wo f einen Hoch- oder Tiefpunkt hat, hat f′ eine <b>Nullstelle</b>; wo f am steilsten ist, hat f′ einen Extrempunkt.',
+    lang:'<p>f(x) = x³ − 3x hat bei −1 einen Hochpunkt und bei 1 einen Tiefpunkt. Der Graph von f′(x) = 3x² − 3 ist eine Parabel mit den Nullstellen −1 und 1.</p><p>Ganzrational: Der Grad von f′ ist um 1 kleiner als der von f.</p>'},
+  punktAufF:{titel:'f′(a) = b ist eine Steigung',kurz:'f′(a) = b heißt: Der Graph von f hat an der Stelle a die Steigung b. Der Punkt (a | b) liegt auf dem Graphen von <b>f′</b> – auf dem von f im Allgemeinen nicht.',
+    lang:'<p>f(x) = x²: f′(3) = 6, aber f(3) = 9. Auf dem Graphen von f liegt (3 | 9); (3 | 6) liegt auf dem Graphen von f′.</p>'},
+  nullstellenF:{titel:'Nullstellen von f und von f′ unterscheiden',kurz:'Nullstellen von f′ sind Stellen mit waagerechter Tangente (Kandidaten für Extremstellen). Die Nullstellen von f bestimmen Sie aus f(x) = 0 – am Graphen von f′ kann man sie nicht ablesen.',
+    lang:'<p>f(x) = x² − 4: f′(x) = 2x hat die Nullstelle 0 (Tiefpunkt von f). f selbst hat die Nullstellen −2 und 2.</p><p>Verschiebt man den Graphen von f nach oben oder unten, bleibt f′ gleich – die Nullstellen von f ändern sich aber.</p>'},
+  ohneVZW:{titel:'Extremstelle nur mit Vorzeichenwechsel',kurz:'Eine Nullstelle von f′ ist nur dann eine Extremstelle von f, wenn f′ dort das <b>Vorzeichen wechselt</b>. Berührt der Graph von f′ die x-Achse nur, hat f dort einen Sattelpunkt.',
+    lang:'<p>f(x) = x³: f′(x) = 3x² ist bei 0 null, links und rechts davon aber positiv. f steigt überall; bei 0 liegt ein Sattelpunkt.</p>'},
+  wendeFstrich:{titel:'Wendestelle: f′ ist extremal, nicht null',kurz:'An einer Wendestelle von f hat der Graph von f′ einen Hoch- oder Tiefpunkt. f′ ist dort im Allgemeinen <b>nicht</b> 0 – nur bei einem Sattelpunkt.',
+    lang:'<p>f(x) = x³ − 3x hat bei 0 eine Wendestelle; dort ist f′(0) = −3 der kleinste Wert von f′. Die Nullstellen von f′ (−1 und 1) sind die Extremstellen von f.</p>'},
+  kruemmungVorzeichen:{titel:'Krümmung: Steigt f′?',kurz:'Ob der Graph von f linksgekrümmt ist, hängt davon ab, ob f′ <b>steigt</b> (f″ &gt; 0) – nicht davon, ob f′ positiv ist.',
+    lang:'<p>f(x) = x² für x &lt; 0: f fällt (f′(x) = 2x &lt; 0), der Graph ist aber linksgekrümmt, weil f′ steigt.</p>'}
 };
 var TAG_BEREICH={expoNichtVerringert:'ableiten',konstBleibt:'ableiten',negExpo:'ableiten',imNenner:'ableiten',produktGliedweise:'ableiten',innereFehlt:'ableiten',expoAlsPotenz:'ableiten',
   expoAbgeleitet:'ableiten',trigVorzeichen:'ableiten',wurzel:'ableiten',faktorWeg:'ableiten',distributiv:'ableiten',minusklammer:'hmethode',binom:'hmethode',kuerzenEinSummand:'hmethode',
   hZuFrueh:'hmethode',sekante:'hmethode',nurPositiv:'gleichungen',nullVerloren:'gleichungen',rueckSubVergessen:'gleichungen',wurzelAusNegativ:'gleichungen',nullproduktC:'gleichungen',
   lnFalsch:'gleichungen',basisMal:'gleichungen',logFalsch:'gleichungen',trigEine:'gleichungen',gradmass:'gleichungen',periodeB:'gleichungen',gerundet:'gleichungen',
-  steigungFunktion:'tangente',fAVergessen:'tangente',normaleFalsch:'tangente',yFehlt:'extrema',yMitAbleitung:'extrema',hochTief:'extrema',fzweiNull:'extrema'};
+  steigungFunktion:'tangente',fAVergessen:'tangente',normaleFalsch:'tangente',yFehlt:'extrema',yMitAbleitung:'extrema',hochTief:'extrema',fzweiNull:'extrema',
+  hoeheSteigung:'graphen',fStrichWieF:'graphen',punktAufF:'graphen',nullstellenF:'graphen',ohneVZW:'graphen',wendeFstrich:'graphen',kruemmungVorzeichen:'graphen'};
 var TAGS_STUFE={
   ableiten:[['expoNichtVerringert','konstBleibt','faktorWeg'],['negExpo'],['imNenner','wurzel'],['produktGliedweise'],['innereFehlt','trigVorzeichen','expoAlsPotenz'],['innereFehlt','expoAbgeleitet'],['produktGliedweise','expoAlsPotenz'],['produktGliedweise','innereFehlt']],
   hmethode:[['binom','hZuFrueh'],['kuerzenEinSummand','sekante'],['binom','minusklammer'],['hZuFrueh','sekante']],
   gleichungen:[['nurPositiv'],['nullVerloren'],['nullproduktC'],['rueckSubVergessen','wurzelAusNegativ'],['lnFalsch'],['basisMal','logFalsch'],['nullVerloren'],['trigEine','periodeB']],
   tangente:[['steigungFunktion','fAVergessen'],['normaleFalsch'],['fAVergessen'],['nurPositiv']],
+  graphen:[['hoeheSteigung'],['punktAufF','nullstellenF','fStrichWieF'],['fStrichWieF'],['fStrichWieF','nullstellenF'],['hoeheSteigung','wendeFstrich','ohneVZW'],['nullstellenF','ohneVZW'],['kruemmungVorzeichen','wendeFstrich','ohneVZW'],['nullstellenF']],
   extrema:[['yFehlt','hochTief'],['nullVerloren','fzweiNull'],['fzweiNull'],['yMitAbleitung'],['trigEine']]};
 
 /* ---------- „Stimmt das?“: Paar aus Aufgabe und Behauptung; Wahrheit prüft die Engine ---------- */
@@ -1611,6 +1947,13 @@ function stimmtPaar0(tag,richtig){
       {typ:'satz',wahr:true,frage:'f(x) = x⁴: f′(0) = 0 und f″(0) = 0. f′ wechselt bei 0 das Vorzeichen von − nach +, also liegt bei 0 ein Tiefpunkt.'},
       {typ:'satz',wahr:true,frage:'f(x) = x³: f′(0) = 0, aber f′ wechselt bei 0 das Vorzeichen nicht. Also liegt bei 0 kein Extrempunkt.'}]);
     case 'distributiv':{const r=Su(kv(a,'x^2'),a*b),f=Su(kv(a,'x^2'),b);return {typ:'term',vor:a+'(x^2 + '+b+')',nach:richtig?r:f,frage:'Stimmt '+a+'(x² + '+b+') = '+(richtig?r:f)+'?'}}
+    case 'hoeheSteigung':return {typ:'satz',wahr:richtig,frage:'f(x) = x² − '+c*c+'. Der Punkt bei x = 1 liegt unter der x-Achse, '+(richtig?'trotzdem gilt f′(1) > 0.':'also gilt f′(1) < 0.')};
+    case 'fStrichWieF':return {typ:'satz',wahr:richtig,frage:'f(x) = x³ − 3x hat bei x = −1 einen Hochpunkt. '+(richtig?'Also hat der Graph von f′ bei x = −1 eine Nullstelle.':'Also hat auch der Graph von f′ bei x = −1 einen Hochpunkt.')};
+    case 'punktAufF':return {typ:'satz',wahr:richtig,frage:'f(x) = x². Wegen f′('+c+') = '+2*c+(richtig?' hat die Tangente an den Graphen von f bei x = '+c+' die Steigung '+2*c+'.':' liegt der Punkt ('+c+' | '+2*c+') auf dem Graphen von f.')};
+    case 'nullstellenF':return {typ:'satz',wahr:richtig,frage:'f(x) = x² − '+c*c+'. f′(x) = 2x hat die Nullstelle 0, '+(richtig?'f selbst hat die Nullstellen −'+c+' und '+c+'.':'also hat auch f die Nullstelle 0.')};
+    case 'ohneVZW':return {typ:'satz',wahr:richtig,frage:'f′(x) = (x − '+c+')². '+(richtig?'Dann hat f bei x = '+c+' keinen Extrempunkt.':'Wegen f′('+c+') = 0 hat f bei x = '+c+' einen Extrempunkt.')};
+    case 'wendeFstrich':return {typ:'satz',wahr:richtig,frage:'f(x) = x³ − 3x hat bei x = 0 eine Wendestelle, '+(richtig?'und es gilt f′(0) = −3.':'also gilt f′(0) = 0.')};
+    case 'kruemmungVorzeichen':return {typ:'satz',wahr:richtig,frage:'Für x < 0 ist f′(x) = 2x negativ und steigend. '+(richtig?'Also ist der Graph von f(x) = x² dort linksgekrümmt.':'Also ist der Graph von f(x) = x² dort rechtsgekrümmt.')};
   }}
 function stimmtPaar(tag,richtig){for(let i=0;i<20;i++){const p=stimmtPaar0(tag,richtig);if(!p)return null;
     const w=stimmtWahr(p);if(p.typ==='satz'||w===richtig){p.wahr=w;p.tag=tag;return p}}
@@ -1622,8 +1965,9 @@ var UEBUNG={expoNichtVerringert:['ableiten',1],konstBleibt:['ableiten',1],faktor
   binom:['hmethode',1],minusklammer:['hmethode',2],kuerzenEinSummand:['hmethode',2],hZuFrueh:['hmethode',1],sekante:['hmethode',1],
   nurPositiv:['gleichungen',1],nullVerloren:['gleichungen',2],rueckSubVergessen:['gleichungen',4],wurzelAusNegativ:['gleichungen',4],nullproduktC:['gleichungen',3],
   lnFalsch:['gleichungen',5],basisMal:['gleichungen',6],logFalsch:['gleichungen',6],trigEine:['gleichungen',8],gradmass:['gleichungen',8],periodeB:['gleichungen',8],gerundet:['gleichungen',5],
-  steigungFunktion:['tangente',1],fAVergessen:['tangente',1],normaleFalsch:['tangente',2],yFehlt:['extrema',1],yMitAbleitung:['extrema',1],hochTief:['extrema',1],fzweiNull:['extrema',3]};
-var GEN={ableiten:s=>genAbleiten(s),hmethode:s=>genHmethode(s),gleichungen:s=>genGleichungen(s),tangente:s=>genTangente(s),extrema:s=>genExtrema(s)};
+  steigungFunktion:['tangente',1],fAVergessen:['tangente',1],normaleFalsch:['tangente',2],yFehlt:['extrema',1],yMitAbleitung:['extrema',1],hochTief:['extrema',1],fzweiNull:['extrema',3],
+  hoeheSteigung:['graphen',1],punktAufF:['graphen',2],fStrichWieF:['graphen',3],nullstellenF:['graphen',6],ohneVZW:['graphen',7],wendeFstrich:['graphen',7],kruemmungVorzeichen:['graphen',7]};
+var GEN={ableiten:s=>genAbleiten(s),hmethode:s=>genHmethode(s),gleichungen:s=>genGleichungen(s),tangente:s=>genTangente(s),graphen:s=>genGraphen(s),extrema:s=>genExtrema(s)};
 function uebung(tag){const u=UEBUNG[tag];if(!u)return null;
   let t;if(tag==='periodeB')t=ziehe(()=>{const x=GEN_GL[7]();return x&&/\(2x\)/.test(x.kopf)?x:null},300);
   else t=GEN[u[0]](u[1]);
@@ -1676,13 +2020,15 @@ function melde(st,t,e){
 function setzeStufe(st,b,s){s=Math.max(1,Math.min(STUFEN[b].length,s));st.stufe[b]=s;st.max[b]=Math.max(st.max[b],s);st.serie[b]=0;st.ohne[b]=0;st.queue=st.queue.filter(x=>x.korrektur&&x.bereich===b?false:true)}
 
 /* ===== Analysis-Werkstatt: Abgabecode und Sicherung (ohne DOM) =====
-   Abgabecode AW1-…: Zahlen als Varints gepackt, Crockford-Base32, 20-Bit-Prüfsumme. Keine Namen.
-   Sicherung AWS1:…: kompletter Stand als Base64, mit Prüfsumme.
+   Abgabecode AW2-… (bis 16.12.2026: AW1-…, ohne Bereich Graphen – weiter lesbar): Zahlen als Varints gepackt, Crockford-Base32, 20-Bit-Prüfsumme. Keine Namen.
+   Sicherung AWS2:… (AWS1 weiter lesbar): kompletter Stand als Base64, mit Prüfsumme.
    TAG_LISTE nur hinten ergänzen – die Position ist die Kennzahl im Code. */
 var TAG_LISTE=['expoNichtVerringert','konstBleibt','negExpo','imNenner','produktGliedweise','innereFehlt','expoAlsPotenz','expoAbgeleitet','trigVorzeichen','wurzel','faktorWeg',
   'binom','distributiv','minusklammer','kuerzenEinSummand','hZuFrueh','sekante','nurPositiv','nullVerloren','rueckSubVergessen','wurzelAusNegativ','nullproduktC','lnFalsch',
-  'basisMal','logFalsch','trigEine','gradmass','periodeB','gerundet','steigungFunktion','fAVergessen','normaleFalsch','yFehlt','yMitAbleitung','hochTief','fzweiNull'];
-var CODE_BEREICHE=['ableiten','hmethode','gleichungen','tangente','extrema'];
+  'basisMal','logFalsch','trigEine','gradmass','periodeB','gerundet','steigungFunktion','fAVergessen','normaleFalsch','yFehlt','yMitAbleitung','hochTief','fzweiNull',
+  'hoeheSteigung','fStrichWieF','punktAufF','nullstellenF','ohneVZW','wendeFstrich','kruemmungVorzeichen'];
+var CODE_BEREICHE=['ableiten','hmethode','gleichungen','tangente','graphen','extrema'];
+var CODE_BEREICHE_AW1=['ableiten','hmethode','gleichungen','tangente','extrema'];
 var B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 var ZEIT0=Date.UTC(2026,0,1);
 function pruefsumme(bytes,salz){let h=0x811c9dc5;const s=salz+'|analysiswerkstatt';
@@ -1697,34 +2043,35 @@ function entpacke(bytes){const z=[];let n=0,f=1;for(const b of bytes){n+=(b&127)
 function sicherStat(st){if(!st.id)st.id=Math.floor(Math.random()*1073741823)+1;
   if(!st.stat)st.stat={};CODE_BEREICHE.forEach(b=>{if(!st.stat[b])st.stat[b]={a:0,r:0,h:0}});return st}
 function abgabeCode(st,jetzt){sicherStat(st);const t=Math.round(((jetzt||Date.now())-ZEIT0)/60000);
-  const z=[1,t,st.id];CODE_BEREICHE.forEach(b=>z.push(st.stufe[b]||1,st.max[b]||1));
+  const z=[2,t,st.id];CODE_BEREICHE.forEach(b=>z.push(st.stufe[b]||1,st.max[b]||1));
   CODE_BEREICHE.forEach(b=>{const s=st.stat[b];z.push(s.a,s.r,s.h)});z.push(st.richtig||0);
   const tg=Object.keys(st.tags||{}).filter(k=>TAG_LISTE.includes(k)&&st.tags[k].n>0);z.push(tg.length);
   tg.forEach(k=>z.push(TAG_LISTE.indexOf(k),st.tags[k].n,st.tags[k].offen?1:0));
   const bytes=packe(z),c=pruefsumme(bytes,'A');const body=zuB32(bytes)+B32[(c>>>15)&31]+B32[(c>>>10)&31]+B32[(c>>>5)&31]+B32[c&31];
-  return 'AW1-'+body.match(/.{1,4}/g).join('-')}
-function liesAbgabe(code){let s=String(code).trim().replace(/\s+/g,'');const m=s.match(/^AW1-?(.+)$/i);if(!m)throw new Error('Das ist kein Abgabecode der Analysis-Werkstatt (er beginnt mit AW1-).');
-  s=b32Norm(m[1].replace(/-/g,''));if(s.length<10)throw new Error('Der Code ist zu kurz – wurde er vollständig kopiert?');
+  return 'AW2-'+body.match(/.{1,4}/g).join('-')}
+function liesAbgabe(code){let s=String(code).trim().replace(/\s+/g,'');const m=s.match(/^AW([12])-?(.+)$/i);if(!m)throw new Error('Das ist kein Abgabecode der Analysis-Werkstatt (er beginnt mit AW2- oder AW1-).');
+  const ver=+m[1];s=b32Norm(m[2].replace(/-/g,''));if(s.length<10)throw new Error('Der Code ist zu kurz – wurde er vollständig kopiert?');
   let bytes;try{bytes=vonB32(s.slice(0,-4))}catch(e){throw new Error('Der Code enthält ungültige Zeichen.')}
   let c=0;for(const ch of s.slice(-4))c=c*32+B32.indexOf(ch);
   if(pruefsumme(bytes,'A')!==c||zuB32(bytes)!==s.slice(0,-4))throw new Error('Prüfsumme stimmt nicht – Tippfehler oder veränderter Code.');
-  const z=entpacke(bytes);if(z[0]!==1)throw new Error('Unbekannte Code-Version.');
+  const z=entpacke(bytes);if(z[0]!==ver)throw new Error('Unbekannte Code-Version.');const RB=ver===1?CODE_BEREICHE_AW1:CODE_BEREICHE;
   let i=1;const r={zeit:new Date(ZEIT0+z[i++]*60000),id:z[i++],stufe:{},max:{},stat:{},tags:{}};
-  CODE_BEREICHE.forEach(b=>{r.stufe[b]=z[i++];r.max[b]=z[i++]});
-  CODE_BEREICHE.forEach(b=>{r.stat[b]={a:z[i++],r:z[i++],h:z[i++]}});r.richtig=z[i++];
+  r.version=ver;RB.forEach(b=>{r.stufe[b]=z[i++];r.max[b]=z[i++]});
+  RB.forEach(b=>{r.stat[b]={a:z[i++],r:z[i++],h:z[i++]}});r.richtig=z[i++];
   const n=z[i++];for(let j=0;j<n;j++){const k=TAG_LISTE[z[i++]];const nn=z[i++],o=z[i++];if(k)r.tags[k]={n:nn,offen:o}}
   if(i!==z.length||z.some(x=>x===undefined))throw new Error('Der Code ist unvollständig.');
+  CODE_BEREICHE.forEach(b=>{if(!r.stufe[b]){r.stufe[b]=1;r.max[b]=1;r.stat[b]={a:0,r:0,h:0}}});
   return r}
 function b64(str){const u=new TextEncoder().encode(str);let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)}
 function unb64(s){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
 function sicherungText(st,akt){sicherStat(st);const j=JSON.stringify({st,akt:akt||null,zeit:Date.now()});const b=b64(j);
-  const c=pruefsumme(Array.from(new TextEncoder().encode(b)),'S');return 'AWS1:'+b+':'+c.toString(36)}
-function liesSicherung(text){const s=String(text).replace(/\s+/g,'');const m=s.match(/AWS1:([A-Za-z0-9+/=]+):([0-9a-z]+)/);
-  if(!m)throw new Error('Das ist keine Sicherung der Analysis-Werkstatt (sie beginnt mit AWS1:).');
+  const c=pruefsumme(Array.from(new TextEncoder().encode(b)),'S');return 'AWS2:'+b+':'+c.toString(36)}
+function liesSicherung(text){const s=String(text).replace(/\s+/g,'');const m=s.match(/AWS[12]:([A-Za-z0-9+/=]+):([0-9a-z]+)/);
+  if(!m)throw new Error('Das ist keine Sicherung der Analysis-Werkstatt (sie beginnt mit AWS2: oder AWS1:).');
   if(pruefsumme(Array.from(new TextEncoder().encode(m[1])),'S').toString(36)!==m[2])throw new Error('Die Sicherung ist beschädigt oder unvollständig kopiert.');
   let d;try{d=JSON.parse(unb64(m[1]))}catch(e){throw new Error('Die Sicherung lässt sich nicht lesen.')}
   if(!d||!d.st||!d.st.stufe)throw new Error('Die Sicherung enthält keinen Stand.');return d}
-function zusammenfassung(d){return liesAbgabe(abgabeCode(JSON.parse(JSON.stringify(d.st)),d.zeit))}
+function zusammenfassung(d){const st=JSON.parse(JSON.stringify(d.st));CODE_BEREICHE.forEach(b=>{['stufe','max'].forEach(k=>{if(!st[k][b])st[k][b]=1})});return liesAbgabe(abgabeCode(st,d.zeit))}
 
 /* ===================== Anzeige: Termbaum → HTML (ohne DOM) ===================== */
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -1779,7 +2126,7 @@ function schoen(s){try{const b=lies(String(s));try{return exaktText(exakt(b))}ca
 
 /* ===================== Oberfläche ===================== */
 const $=id=>document.getElementById(id);
-const SPEICHER='analysiswerkstatt-v1';
+const SPEICHER=LEHRER?'analysiswerkstatt-lehrer':'analysiswerkstatt-v1';
 function hoch(s){return String(s).replace(/\^\(([^()]*)\)/g,'<sup>$1</sup>').replace(/\^(-?[0-9a-zA-Z]+)/g,'<sup>$1</sup>')}
 for(const k in FV){FV[k].kurz=hoch(FV[k].kurz);FV[k].lang=hoch(FV[k].lang)}
 let ST,AKT,RT,ANSICHT='aufgabe',MELD=[];
@@ -1834,13 +2181,18 @@ function kopfZeile(){const b=AKT.bereich||'ableiten';let badge;
   else if(AKT.nochmal)badge=el('span',{class:'badge schleife'},'Noch einmal die Ausgangsaufgabe');
   else badge=el('span',{class:'badge'},NAMEN[b]+' · Stufe '+AKT.stufe+' · '+(STUFEN[b][AKT.stufe-1]||{name:''}).name);
   const andere=(!AKT.korrektur&&!AKT.nochmal&&AKT.art!=='info')?knopf('Andere Aufgabe',()=>{AKT=neueAufgabe(ST,b);RT=null;sichern();zeichne()},'klein'):null;
-  return el('div',{class:'k-kopf'},badge,el('div',{class:'k-aktionen'},andere))}
+  if(LEHRER)badge=el('span',{},el('span',{class:'badge lehrer'},'Lehrkraft'),' ',badge);
+  const zur=LEHRER?knopf('← Übersicht',()=>{ANSICHT='lehrer';tabs();zeichne()},'klein'):null;
+  return el('div',{class:'k-kopf'},badge,el('div',{class:'k-aktionen'},zur,andere))}
 
 /* ---------- Schritte einer Kette ---------- */
 function schrittAuftrag(s,a){const ab=strichName('f',s.k||0);
   switch(s.typ){
     case 'abl':return 'Bestimmen Sie '+strichName('f',s.k)+'(<i>x</i>).'+(s.form==='eAus'?' Klammern Sie den e-Faktor aus.':'');
-    case 'menge':{if(s.bed==='extrem')return '<b>Notwendige Bedingung:</b> Lösen Sie '+strichName('f',1)+'(<i>x</i>) = 0'+(s.bereich?' in [0; 2π]':'')+'. Am Ende: <i>L</i> = {…}.';
+    case 'tabelle':case 'wahl':case 'stellen':return s.frage;
+    case 'menge':{if(s.bed==='mono')return '<b>Monotonie:</b> Lösen Sie '+strichName('f',1)+'(<i>x</i>) = 0'+(s.bereich?' in [0; 2π]':'')+'. Am Ende: <i>L</i> = {…}.';
+      if(s.bed==='nullF')return '<b>Nullstellen von <i>f</i>:</b> Lösen Sie <i>f</i>(<i>x</i>) = 0'+(s.bereich?' in [0; 2π]':'')+'. Am Ende: <i>L</i> = {…}.';
+      if(s.bed==='extrem')return '<b>Notwendige Bedingung:</b> Lösen Sie '+strichName('f',1)+'(<i>x</i>) = 0'+(s.bereich?' in [0; 2π]':'')+'. Am Ende: <i>L</i> = {…}.';
       if(s.bed==='wende')return '<b>Notwendige Bedingung:</b> Lösen Sie '+strichName('f',2)+'(<i>x</i>) = 0'+(s.bereich?' in [0; 2π]':'')+'. Am Ende: <i>L</i> = {…}.';
       return 'Lösen Sie '+zeigeZeile(s.gl)+(s.bereich?' im Intervall [0; 2π]':'')+'. Schreiben Sie Zwischenzeilen; am Ende: <i>L</i> = {…}.'}
     case 'wert':{const w=strichName(s.name,s.strich)+'('+M(s.stelle)+')';
@@ -1867,7 +2219,8 @@ function schrittTipp(s,a,n){switch(s.typ){
   case 'wert':return 'Setzen Sie <i>x</i> = '+M(s.stelle)+' in '+strichName(s.name,s.strich)+'(<i>x</i>) ein.'+(a.bereich==='extrema'?' Das Vorzeichen entscheidet über die Art.':'');
   case 'punkt':return 'Der y-Wert ist <i>f</i>('+M(s.x)+'). Die Art: <i>f</i>″ &lt; 0 → Hochpunkt, <i>f</i>″ &gt; 0 → Tiefpunkt.';
   case 'term':return s.normal?'<i>n</i>(<i>x</i>) = −1/<i>m</i>·(<i>x</i> − <i>a</i>) + <i>f</i>(<i>a</i>) mit <i>m</i> = <i>f</i>′(<i>a</i>).':'<i>t</i>(<i>x</i>) = <i>m</i>·(<i>x</i> − <i>a</i>) + <i>f</i>(<i>a</i>) mit <i>m</i> = <i>f</i>′(<i>a</i>).';
-  case 'dq':return '<b>Nächste Zeile:</b> '+zeigeZeile(s.loes[Math.min(n+1,s.loes.length-1)])}}
+  case 'dq':return '<b>Nächste Zeile:</b> '+zeigeZeile(s.loes[Math.min(n+1,s.loes.length-1)]);
+  default:return s.tipp||''}}
 function mengeTipp(s,n){const g=s.gl||'';let art='';
   try{const z=liesZeile(g);const G=Array.isArray(z.gl)?z.gl[0]:z.gl;const h=G?{t:'add',terms:[{s:1,e:G.l},{s:-1,e:G.r}]}:null;
     if(/e\^/.test(g))art=/x.*e\^|e\^.*·\s*\(|\)\s*·?\s*e\^/.test(g)?'Ein e-Faktor ist nie 0. Satz vom Nullprodukt: Nur der andere Faktor kann 0 werden.':'Isolieren Sie zuerst den e-Term, dann logarithmieren Sie mit ln.';
@@ -1885,6 +2238,7 @@ function rKette(c){
   c.append(el('p',{class:'auftrag',html:esc(AKT.text||'')}));
   if(AKT.f)c.append(el('div',{class:'ausdruck',html:'<i>f</i>(<i>x</i>) = '+M(AKT.f)+(AKT.bereichText?'<span class="op">'+esc(AKT.bereichText)+'</span>':'')}));
   else if(AKT.kopf&&AKT.schritte.length>1)c.append(el('div',{class:'ausdruck',html:zeigeZeile(AKT.kopf)}));
+  RT.gbox=null;if(AKT.graphen){RT.gbox=el('div',{class:'g-box'});c.append(RT.gbox);gZeichneBox()}
   const liste=el('div',{class:'kette'});c.append(liste);
   AKT.schritte.forEach((s,i)=>{if(i>RT.i)return;
     const box=el('div',{class:'schritt'+(i<RT.i?' fertig':' aktiv')});
@@ -1893,12 +2247,13 @@ function rKette(c){
     const zeilen=RT.zeilen[i];
     if(s.typ==='dq'&&i===RT.i||zeilen.length){const z=el('div',{class:'zeilenliste'});
       if(s.typ==='dq')z.append(el('div',{class:'zl start',html:'= '+M('(f('+(s.x0==='x'?'x':s.x0)+' + h) - f('+s.x0+'))/h')}));
-      zeilen.forEach((x,j)=>z.append(el('div',{class:'zl'+(j===zeilen.length-1&&i===RT.i?' neu':'')+(x.loes?' loes':''),html:(s.typ==='dq'&&!/^f/.test(x.text)?'= ':'')+zeigeZeile(x.text)+(x.ok&&i<RT.i&&j===zeilen.length-1?' <span class="haken">✓</span>':'')})));
+      zeilen.forEach((x,j)=>z.append(el('div',{class:'zl'+(j===zeilen.length-1&&i===RT.i?' neu':'')+(x.loes?' loes':''),html:(x.html!==undefined?x.html:(s.typ==='dq'&&!/^f/.test(x.text)?'= ':'')+zeigeZeile(x.text))+(x.ok&&i<RT.i&&j===zeilen.length-1?' <span class="haken">✓</span>':'')})));
       box.append(z)}
     liste.append(box)});
   RT.fb=el('div');RT.aktionen=el('div',{class:'btns'});
   if(RT.i>=AKT.schritte.length){c.append(RT.fb,RT.aktionen);return}
   const s=AKT.schritte[RT.i];const aktiv=liste.lastChild;
+  if(G_TYPEN[s.typ]){gSchritt(s,aktiv,c);return}
   const E=eingabe({ph:schrittPh(s),tasten:s.typ==='menge'?'menge':s.typ==='punkt'?'punkt':s.typ==='dq'?'dq':'term',enter:pruef});
   aktiv.append(E.box);c.append(RT.fb);
   RT.aktionen.append(knopf('Tipp',tipp,'klein'),knopf('Lösung dieses Schritts',loes,'klein'));c.append(RT.aktionen);
@@ -1922,6 +2277,54 @@ function rKette(c){
     if(RT.i>=AKT.schritte.length){zeichneAufgabe();feedback(rm('info','<b>So geht es:</b><br>'+L.join('<br>')));abschluss(false);return}
     RT.letzteMeldung=rm('info','<b>So geht es:</b><br>'+L.join('<br>')+'<br>Weiter mit Schritt '+(RT.i+1)+'.');zeichneAufgabe()}
 }
+/* ---------- Graphen: Abbildungen und Schritte ohne Texteingabe ---------- */
+const G_TYPEN={tabelle:1,wahl:1,stellen:1};
+function gZeichneBox(){const B=RT.gbox;if(!B)return;B.innerHTML='';const s=AKT.schritte[RT.i];const fertig=RT.i>=AKT.schritte.length;const zi=AKT.zielGraph||0;
+  const marken=[];AKT.schritte.forEach((x,j)=>{if(j<RT.i&&x.typ==='stellen')x.soll.forEach(v=>marken.push({x:v,farbe:j===0?'var(--g)':'var(--gold-d)'}))});
+  AKT.graphen.forEach((g,gi)=>{let gg=g,opt={},titel=g.titel||'';
+    if(gi===zi&&marken.length)gg=Object.assign({},g,{marken});
+    if(fertig&&AKT.nachher&&gi===zi){const k=g.kurven.concat(AKT.nachher.kurven);const kern=g.kern||g.x;gg=Object.assign({},g,{kurven:k,y:gSkalaY(k,kern[0],kern[1]),marken});titel=AKT.nachher.titel}
+    if(!fertig&&s&&s.typ==='stellen'&&gi===zi)opt={ziele:s.ziele,gewaehlt:RT.antw&&RT.antw.i===RT.i?RT.antw.w:[]};
+    const fig=el('div',{class:'g-fig'},el('div',{class:'titel'},titel));fig.insertAdjacentHTML('beforeend',graphSVG(gg,opt));B.append(fig)});
+  B.querySelectorAll('.ziel').forEach(z=>{const tg=()=>{const x=+z.dataset.x;if(!RT.antw||RT.antw.i!==RT.i)RT.antw={i:RT.i,w:[]};const w=RT.antw.w;
+      const k=w.findIndex(v=>Math.abs(v-x)<1e-9);if(k>=0)w.splice(k,1);else w.push(x);gZeichneBox();if(RT.gUpd)RT.gUpd();
+      const n=RT.gbox.querySelector('.ziel[data-x="'+z.dataset.x+'"]');if(n)n.focus()};
+    z.addEventListener('click',tg);z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}})})}
+function gAntwortHtml(s,antw){switch(s.typ){
+  case 'tabelle':return s.zeilen.map((z,i)=>z.label+': <b>'+s.optionen[antw[i]]+'</b>').join('<br>');
+  case 'wahl':return 'Graph '+s.optionen[antw].label+' ✓';
+  case 'stellen':return 'Angeklickt: '+antw.map(x=>'<i>x</i> = '+zt(x)).join(', ')}return ''}
+function gErgebnis(s,r,antw){
+  if(r.status==='unlesbar'){feedback(rm('noch',esc(r.meldung)));return}
+  if(r.status==='falsch'){RT.fehler=true;RT.fv[RT.i]++;RT.tags.push(...(r.tags||[]));const zwei=RT.fv[RT.i]>=2;if(zwei)RT.hilfe=true;
+    feedback(rm('fehl','<b>'+r.meldung+'</b>'+fvText(r.tags)+'<span class="probe"><b>So geht’s:</b> '+(zwei?(s.loes||[]).join('<br>'):s.tipp)+'</span>'));return}
+  RT.zeilen[RT.i].push({html:gAntwortHtml(s,antw),ok:true});RT.i++;
+  const zusatz=r.meldung.replace(/^Richtig[.:]?\s*(–\s*)?/,'');
+  if(RT.i>=AKT.schritte.length){zeichneAufgabe();feedback(rm('gut','<b>Richtig – Aufgabe gelöst.</b>'+(RT.fehler?' (mit Korrekturen)':'')+(zusatz?' '+zusatz:'')));abschluss(true);return}
+  RT.letzteMeldung=rm('gut','✓ '+r.meldung+' Weiter mit Schritt '+(RT.i+1)+'.');zeichneAufgabe()}
+function gSchritt(s,aktiv,c){const box=el('div',{class:'g-eingabe'});aktiv.append(box);
+  if(!RT.antw||RT.antw.i!==RT.i)RT.antw={i:RT.i,w:s.typ==='tabelle'?s.zeilen.map(()=>null):[],falsch:[]};const A=RT.antw;
+  if(s.typ==='tabelle'){const tab=el('table',{class:'tab-g'});
+    s.zeilen.forEach((z,zi)=>{const seg=el('div',{class:'seg',role:'group'});const tr=el('tr',{class:A.falsch.includes(zi)?'falsch':''});
+      s.optionen.forEach((o,oi)=>{const b=el('button',{type:'button',class:'knopf klein'+(A.w[zi]===oi?' on':''),html:o,'aria-pressed':String(A.w[zi]===oi)});
+        b.addEventListener('click',()=>{A.w[zi]=oi;A.falsch=A.falsch.filter(x=>x!==zi);tr.classList.remove('falsch');
+          seg.querySelectorAll('button').forEach((x,xi)=>{x.classList.toggle('on',xi===oi);x.setAttribute('aria-pressed',String(xi===oi))})});seg.append(b)});
+      tr.append(el('td',{html:z.label}),el('td',{},seg));tab.append(tr)});
+    box.append(tab,el('div',{class:'btns'},knopf('Prüfen',()=>{const r=pruefe(s,A.w);if(r.falsch){A.falsch=r.falsch;tab.querySelectorAll('tr').forEach((tr,i)=>tr.classList.toggle('falsch',r.falsch.includes(i)))}gErgebnis(s,r,A.w.slice())},'haupt')))}
+  if(s.typ==='wahl'){const g=el('div',{class:'g-wahlen'});
+    s.optionen.forEach((o,oi)=>{const weg=A.falsch.includes(oi);const b=el('button',{type:'button',class:'g-wahl'+(weg?' falsch':''),html:'<span class="g-lab">Graph '+o.label+'</span>'+graphSVG(o.graph,{klein:true})});
+      if(weg)b.disabled=true;b.addEventListener('click',()=>{const r=pruefe(s,oi);if(r.status==='falsch'){A.falsch.push(oi);b.classList.add('falsch');b.disabled=true}gErgebnis(s,r,oi)});g.append(b)});
+    box.append(g)}
+  if(s.typ==='stellen'){const anz=el('div',{class:'gewaehlt'});
+    const upd=()=>{anz.innerHTML=A.w.length?'Angeklickt: '+A.w.slice().sort((a,b)=>a-b).map(x=>'<i>x</i> = '+zt(x)).join(', '):'Klicken Sie im Graphen oben auf Punkte der <i>x</i>-Achse (noch einmal klicken: abwählen).'};upd();RT.gUpd=upd;
+    box.append(anz,el('div',{class:'btns'},knopf('Prüfen',()=>gErgebnis(s,pruefe(s,A.w),A.w.slice().sort((a,b)=>a-b)),'haupt'),knopf('Auswahl löschen',()=>{A.w.length=0;gZeichneBox();upd()},'klein')))}
+  c.append(RT.fb);
+  RT.aktionen.append(knopf('Tipp',()=>{RT.hilfe=true;feedback(rm('info',s.tipp||''))},'klein'),knopf('Lösung dieses Schritts',()=>{RT.hilfe=true;const L=s.loes||[];
+    RT.zeilen[RT.i].push({html:L.join('<br>'),loes:true});RT.i++;
+    if(RT.i>=AKT.schritte.length){zeichneAufgabe();feedback(rm('info','<b>So geht es:</b><br>'+L.join('<br>')));abschluss(false);return}
+    RT.letzteMeldung=rm('info','<b>So geht es:</b><br>'+L.join('<br>')+'<br>Weiter mit Schritt '+(RT.i+1)+'.');zeichneAufgabe()},'klein'));
+  c.append(RT.aktionen);if(RT.letzteMeldung)feedback(RT.letzteMeldung);RT.letzteMeldung=null;
+  setTimeout(()=>{if(RT.fertig||AKT.schritte.length<2)return;const r=aktiv.getBoundingClientRect();if(r.bottom>innerHeight-40||r.top<0)aktiv.scrollIntoView({block:'center',behavior:'smooth'})},30)}
 function zeichneAufgabe(){const c=$('aufgabe');c.innerHTML='';c.append(kopfZeile());({kette:rKette,stimmt:rStimmt,info:rInfo})[AKT.art](c)}
 
 /* ---------- Stimmt das? ---------- */
@@ -1967,7 +2370,7 @@ function rStand(c){
   if(!tg.length)c.append(el('p',{class:'k-tipp'},'Bisher wurde kein typischer Fehler erkannt.'));
   else{const t=el('table',{class:'st'});tg.sort((a,b)=>ST.tags[b].n-ST.tags[a].n).forEach(x=>t.append(el('tr',{},el('td',{},FV[x].titel),el('td',{class:'z'},ST.tags[x].n+'×'),el('td',{},ST.tags[x].offen?'wird noch geübt':'geübt ✓'))));c.append(t)}
   c.append(el('p',{class:'k-tipp'},'Richtig gelöste Aufgaben insgesamt: '+ST.richtig+'. Der Fortschritt wird nur in diesem Browser gespeichert – nichts wird verschickt.'));
-  c.append(sichernKarte());
+  if(!LEHRER)c.append(sichernKarte());
 }
 
 /* ---------- Sichern und abgeben ---------- */
@@ -1992,7 +2395,7 @@ function sichernKarte(){
     knopf('Als Text anzeigen',()=>{sFeld.value=sicherungText(ST,AKT);sFeld.hidden=false;kopierS.hidden=false;sFeld.focus();sFeld.select()},'klein'),kopierS),sFeld);
   const la=el('div',{class:'s-teil'});
   la.append(el('div',{class:'titel'},'Sicherung laden'));
-  const lFeld=el('textarea',{class:'code klein',rows:'3',spellcheck:'false',placeholder:'Sicherung hier einfügen (beginnt mit AWS1:) – oder unten eine Datei wählen','aria-label':'Sicherung einfügen'});
+  const lFeld=el('textarea',{class:'code klein',rows:'3',spellcheck:'false',placeholder:'Sicherung hier einfügen (beginnt mit AWS2: oder AWS1:) – oder unten eine Datei wählen','aria-label':'Sicherung einfügen'});
   const datei=el('input',{type:'file',accept:'.txt,text/plain'});datei.hidden=true;
   const meld=el('div');
   const laden2=text=>{let d;try{d=liesSicherung(text)}catch(e){meld.innerHTML='';meld.append(rm('fehl',esc(e.message)));return}
@@ -2009,7 +2412,7 @@ function zeichneLinks(){
   const b=(AKT&&NAMEN[AKT.bereich]&&ANSICHT!=='stand'&&AKT.bereich)||(NAMEN[ST.modus]?ST.modus:'ableiten');
   $('leiterTitel').textContent='Stufen · '+NAMEN[b];
   const L=$('leiter');L.innerHTML='';
-  STUFEN[b].forEach((s,i)=>{const n=i+1,zu=n>ST.max[b];
+  STUFEN[b].forEach((s,i)=>{const n=i+1,zu=!LEHRER&&n>ST.max[b];
     const bt=el('button',{class:'stufe'+(n===ST.stufe[b]?' on':'')+(zu?' zu':''),type:'button',html:'<span class="nr">'+n+'</span><span><span class="nm">'+esc(s.name)+'</span><span class="kz">'+esc(s.kurz)+'</span></span><span class="st">'+(n<ST.max[b]||(n===ST.max[b]&&n<ST.stufe[b])?'✓':zu?'🔒':'')+'</span>'});
     if(!zu)bt.addEventListener('click',()=>{setzeStufe(ST,b,n);if(ST.modus!=='gemischt')ST.modus=b;ANSICHT='aufgabe';tabs();AKT=neueAufgabe(ST,b);RT=null;MELD=[];sichern();zeichne()});
     L.append(bt)});
@@ -2024,17 +2427,46 @@ function zeichneMeldungen(){const m=$('meldungen');m.innerHTML='';MELD.forEach(x
 function zeichne(){
   zeichneLinks();zeichneMeldungen();const c=$('aufgabe');c.innerHTML='';
   if(ANSICHT==='stand'){rStand(c);return}
+  if(ANSICHT==='lehrer'){rLehrer(c);return}
   if(!AKT||AKT.erledigt){AKT=naechste(ST);RT=null;sichern()}
   if(!AKT){c.append(rm('fehl','Für diese Stufe konnte keine Aufgabe erzeugt werden. Bitte „Andere Aufgabe“ oder eine andere Stufe wählen.'));return}
   if(!RT)RT={fehler:false,tags:[],hilfe:false,versuche:0,fertig:false};
   zeichneAufgabe();
 }
-function tabs(){document.querySelectorAll('.modi button').forEach(b=>b.classList.toggle('on',ANSICHT==='stand'?b.dataset.tab==='stand':b.dataset.tab===ST.modus))}
+function tabs(){document.querySelectorAll('.modi button').forEach(b=>b.classList.toggle('on',ANSICHT==='stand'||ANSICHT==='lehrer'?b.dataset.tab===ANSICHT:b.dataset.tab===ST.modus))}
+/* ---------- Lehrkraft-Übersicht (nur analysis-werkstatt-lehrer.html) ---------- */
+const L_KURZ={ableiten:'A',hmethode:'H',gleichungen:'G',tangente:'T',graphen:'Gr',extrema:'E'};
+function lStarte(liste,b){ST.queue=liste;if(b&&ST.modus!=='gemischt')ST.modus=b;ANSICHT='aufgabe';AKT=null;RT=null;MELD=[];tabs();weiter()}
+function lStufe(b,n){setzeStufe(ST,b,n);ST.modus=b;ST.queue=[];ANSICHT='aufgabe';tabs();AKT=neueAufgabe(ST,b);RT=null;MELD=[];sichern();zeichne()}
+function rLehrer(c){
+  c.append(el('div',{class:'k-kopf'},el('h2',{},'Übersicht für die Lehrkraft')));
+  c.append(el('p',{class:'k-tipp'},'Alle Stufen sind offen. Ein Klick startet sofort eine Aufgabe der Stufe oder einen Teil der Übungsschleife, ohne dass vorher ein Fehler nötig ist. Mit „← Übersicht“ an der Aufgabe geht es zurück. Diese Datei speichert getrennt von der Fassung für Lernende und hat keinen Abgabecode.'));
+  const vorkommen=t=>BEREICHE.flatMap(b=>(TAGS_STUFE[b]||[]).map((l,i)=>l&&l.includes(t)?L_KURZ[b]+(i+1):null)).filter(Boolean).join(', ');
+  BEREICHE.forEach(b=>{
+    c.append(el('h3',{class:'l-bereich'},NAMEN[b]));
+    const s=el('div',{class:'l-stufen'});STUFEN[b].forEach((x,i)=>s.append(knopf((i+1)+' · '+x.name,()=>lStufe(b,i+1),'klein')));c.append(s);
+    const tab=el('table',{class:'l-tab'});
+    Object.keys(FV).filter(t=>TAG_BEREICH[t]===b).forEach(t=>{const mit=o=>Object.assign(o,{tag:t,korrektur:true,bereich:b});
+      const k=[knopf('Ganze Schleife',()=>lStarte(korrekturfolge(t,null,1),b),'klein haupt'),
+        knopf('Info-Karte',()=>lStarte([mit({art:'info'})],b),'klein')];
+      if(stimmtPaar(t,false))k.push(knopf('Stimmt das? – falsch',()=>lStarte([mit(Object.assign({art:'stimmt'},stimmtPaar(t,false)))],b),'klein'));
+      if(stimmtPaar(t,true))k.push(knopf('Stimmt das? – richtig',()=>lStarte([mit(Object.assign({art:'stimmt'},stimmtPaar(t,true)))],b),'klein'));
+      if(uebung(t))k.push(knopf('Zielübung',()=>lStarte([mit(uebung(t))],b),'klein'));
+      const v=vorkommen(t);
+      tab.append(el('tr',{},el('td',{html:esc(FV[t].titel)+'<small>'+(v?'Stufe '+v:'nur in „Stimmt das?“/gemischt')+'</small>'}),el('td',{},...k)))});
+    c.append(tab)});
+  c.append(el('p',{class:'k-tipp',style:'margin-top:12px'},'A = Ableiten, H = h-Methode, G = Gleichungen, T = Tangente, Gr = Graphen, E = Extrema. Ein Stolperstein kann in mehreren Bereichen vorkommen; die Schleife läuft immer in dem Bereich, zu dem er gehört.'));
+}
+if(LEHRER){const nav=document.querySelector('.modi');const lb=document.createElement('button');lb.dataset.tab='lehrer';lb.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Übersicht';nav.prepend(lb);
+  const mk=document.querySelector('.modi button[data-tab="stand"]');if(mk)mk.lastChild.textContent='Stand';
+  const tp=document.querySelector('#kLeiter .k-tipp');if(tp)tp.textContent='Lehrkraft-Fassung: Alle Stufen sind offen und direkt anklickbar.';
+  const mk2=[...document.querySelectorAll('header span')].find(s=>s.textContent==='Analysis-Werkstatt');if(mk2)mk2.textContent='Analysis-Werkstatt · Lehrkraft'}
 document.querySelectorAll('.modi button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab;
-  if(t==='stand'){ANSICHT='stand'}else{ANSICHT='aufgabe';ST.modus=t;
+  if(t==='stand'||t==='lehrer'){ANSICHT=t}else{ANSICHT='aufgabe';ST.modus=t;
     if(AKT&&!AKT.korrektur&&AKT.art!=='info'&&!AKT.nochmal&&t!=='gemischt'&&AKT.bereich!==t){AKT=naechste(ST);RT=null}}
   sichern();tabs();zeichne()}));
 if(!laden()){ST=neuerStand();AKT=null}
+if(LEHRER)ANSICHT='lehrer';
 tabs();zeichne();
 
 </script>
