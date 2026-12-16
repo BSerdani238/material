@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rechengesetze-Werkstatt</title>
+<style>
+/* Rechengesetze-Werkstatt · Stil wie die Funktionswerkstatt (Schiller-App). Eigenständig, offline.
+   1 Geschickt rechnen: Zahlenkarten mit ihrem Rechenzeichen tauschen und zusammenfassen, Rechenweg mit Gesetz.
+   2 Warum?: Anschauung (Streifen, Punktfeld, Würfelquader, Verteilen) für Vertauschen/Verbinden bei + − · :
+   3 Gleich oder nicht?: schnelle Entscheidung am Beamer, Auflösen mit Begründung. */
+:root{
+  --app:#FBF7F1; --karte:#FFFDF9; --soft:#F1E9DE; --linie:#E7DDD0; --ink:#3E3631; --muted:#8E7F72; --leise:#6E6158;
+  --rot:#D9594F; --gold:#F2B04A; --gold-d:#A86B0C; --f:#3D6A99; --g:#8A5BB8; --h:#3F8A57;
+  --noch-s:#FBEFD9; --noch-d:#8A5A12;
+  --font:ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --r:18px; --schatten:0 10px 24px -18px rgba(62,54,49,.55);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--app);color:var(--ink);font:16px/1.4 var(--font)}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+i{font-style:italic}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100vh}
+.kopf{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--linie)}
+.marke{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;white-space:nowrap}
+.marke svg{width:36px;height:34px}
+.modi{min-width:0;display:flex;gap:3px;background:var(--soft);border-radius:999px;padding:4px;margin:0 auto;overflow-x:auto;max-width:100%}
+.modi button{border:0;background:transparent;border-radius:999px;padding:7px 13px;font-weight:700;color:var(--leise);display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.modi button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modi button:hover{background:rgba(255,255,255,.6)}
+.modi button.on{background:var(--ink);color:#FFF4E6}
+.kopf-platz{width:120px}
+.inhalt{min-height:0;padding:12px 14px 14px;display:grid;grid-template-columns:minmax(330px,.7fr) minmax(0,1.6fr);gap:12px}
+.links{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:2px}
+.links>div{display:flex;flex-direction:column;gap:12px}
+.karte{background:var(--karte);border-radius:var(--r);box-shadow:var(--schatten);padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:9px}
+.k-kopf{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.k-kopf h2{font-size:16px;margin:0}
+.k-aktionen{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.k-tipp{color:var(--muted);font-size:13px;margin:0;line-height:1.4}
+.titel{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.knopf{border:0;border-radius:999px;padding:7px 14px;font-weight:700;background:var(--soft);color:#5E5249;cursor:pointer;white-space:nowrap}
+.knopf:hover{background:#E9DFD2}
+.knopf:disabled{opacity:.45;cursor:default}
+.knopf.haupt{background:var(--rot);color:#fff;box-shadow:0 8px 16px -12px rgba(217,89,79,.9)}
+.knopf.haupt:hover{background:#C94E45}
+.knopf.klein{padding:4px 11px;font-size:14px}
+.knopf.on{background:var(--ink);color:#FFF4E6}
+.btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:0;border-radius:999px;padding:6px 12px;background:var(--soft);font-weight:700;font-size:14px;color:var(--leise);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:#FFF4E6}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pick .chip{justify-content:center;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;align-self:flex-start;background:var(--soft);border-radius:999px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:999px;padding:5px 14px;font-weight:700;color:var(--leise);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.seg.gross button{font-size:20px;padding:4px 18px;font-weight:800}
+.zeile{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.schalter{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--leise);cursor:pointer;padding:4px 11px 4px 8px;background:var(--soft);border-radius:999px;white-space:nowrap}
+.schalter input{accent-color:var(--rot);width:16px;height:16px;margin:0}
+.sl{display:grid;grid-template-columns:2.2em minmax(0,1fr) 2.6em;align-items:center;gap:8px}
+.sl label{font-size:17px;font-weight:700;color:var(--leise);font-style:italic}
+input[type=range]{width:100%;accent-color:var(--f);height:30px;margin:0}
+.val{font-weight:800;font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+.eingabe{display:flex;gap:6px}
+.eingabe input{flex:1;min-width:0;border:2px solid var(--linie);border-radius:12px;padding:6px 10px;font-size:17px;font-weight:700;background:#fff}
+.merke{background:var(--app);border-radius:12px;padding:8px 11px;font-size:16px;line-height:1.55}
+.merke b{color:var(--rot)}
+.merke .lab{display:block;color:var(--muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+.merke .lab:first-child{margin-top:0}
+.stage{padding:12px 14px;min-height:0}
+.stage-kopf{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stage-kopf h2{font-size:16px;margin:0}
+.flaeche{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.hinweis{background:var(--noch-s);color:var(--noch-d);font-weight:700;border-radius:12px;padding:9px 13px;font-size:17px;min-height:44px}
+.hinweis.fehler{background:#FBE3E0;color:#9A2E25}
+
+/* ---------- Geschickt rechnen ---------- */
+.term-gross{font-size:34px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.01em;padding-top:4px}
+.kartenreihe{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:16px 8px 10px}
+.zk{min-width:104px;height:100px;padding:0 14px;border-radius:18px;background:#fff;border:3px solid var(--linie);font-size:42px;font-weight:800;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 8px 16px -12px rgba(62,54,49,.6);transition:transform .15s,border-color .15s;font-variant-numeric:tabular-nums;white-space:nowrap}
+.zk:hover{border-color:#D6C8B6}
+.zk .vz{color:var(--f);margin-right:.18em}
+.zk.minus .vz{color:var(--rot)}
+.zk.sel{border-color:var(--rot);transform:translateY(-8px)}
+.zk.neu{animation:pop .55s ease}
+@keyframes pop{0%{transform:scale(.7);background:var(--noch-s)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.verb{width:34px;height:34px;border-radius:50%;border:0;background:var(--soft);font-weight:800;font-size:14px;color:var(--leise);cursor:pointer;flex:none;letter-spacing:-1px}
+.verb:hover{background:var(--gold);color:var(--ink)}
+.rechenweg{flex:1;min-height:0;overflow:auto;background:var(--app);border-radius:12px;padding:10px 14px}
+.rw-z{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;padding:3px 0}
+.rw-z .gl{color:var(--muted);width:1em;display:inline-block}
+.rw-z .kl{color:var(--g)}
+.tag{font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.tag.k{background:#E1EAF4;color:var(--f)}
+.tag.a{background:#ECE2F5;color:var(--g)}
+.tag.m{background:var(--noch-s);color:var(--noch-d)}
+.tag.g{background:var(--soft);color:var(--leise)}
+.wege{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.weg{background:var(--app);border-radius:10px;padding:6px 10px}
+.weg b{color:var(--rot)}
+
+/* ---------- Warum ---------- */
+.vergleich{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:var(--app);border-radius:12px;padding:8px 14px;font-size:27px;font-weight:800;font-variant-numeric:tabular-nums}
+.vergleich .s{text-align:center}
+.vergleich .s small{display:block;font-size:15px;font-weight:700;color:var(--leise)}
+.vergleich .urteil{font-size:40px}
+.ja{color:var(--h)} .nein{color:var(--rot)}
+.buehne{position:relative;flex:1;min-height:260px;border-radius:12px;overflow:hidden;background:var(--karte)}
+#cvW{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* ---------- Gleich oder nicht ---------- */
+.duell{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;min-height:0}
+.paar{display:grid;grid-template-columns:1fr 120px 1fr;align-items:center;gap:10px}
+.seite{background:#fff;border:3px solid var(--linie);border-radius:22px;padding:22px 10px;text-align:center;font-size:52px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.seite .wert{display:block;font-size:24px;color:var(--leise);font-weight:700;min-height:34px;margin-top:4px}
+.seite .wert.weg{color:var(--rot)}
+.mitte{font-size:84px;font-weight:900;text-align:center;color:var(--muted)}
+.mitte.ja{color:var(--h)} .mitte.nein{color:var(--rot)}
+.uhr{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.uhr>div{height:100%;width:100%;background:var(--gold);transform-origin:left;transition:none}
+.abstimmen{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.abstimmen .knopf{font-size:24px;padding:12px 30px}
+.warum-box{background:var(--app);border-radius:14px;padding:12px 16px;font-size:22px;font-weight:700;line-height:1.45;min-height:60px}
+.warum-box .gesetz{display:inline-block;font-size:14px;font-weight:800;border-radius:999px;padding:2px 10px;margin-right:8px;vertical-align:middle}
+.stand{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.stand small{font-size:14px;color:var(--muted);font-weight:700}
+kbd{font:inherit;font-size:12px;background:#fff;border:1px solid var(--linie);border-radius:5px;padding:0 5px}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="kopf">
+  <div class="marke">
+    <svg viewBox="0 0 36 34" aria-hidden="true">
+      <rect x="3" y="4" width="13" height="13" rx="3" fill="#F1E9DE" stroke="#3E3631" stroke-width="2"/>
+      <rect x="20" y="17" width="13" height="13" rx="3" fill="#E9DED0" stroke="#3E3631" stroke-width="2"/>
+      <path d="M9.5 7.5v6M6.5 10.5h6" stroke="#D9594F" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="26.5" cy="23.5" r="1.9" fill="#3D6A99"/>
+      <path d="M19 9c5 0 8 2 8 6M25 12.5l2 2.6 2.3-2.4" fill="none" stroke="#3E3631" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>Rechengesetze-Werkstatt</span>
+  </div>
+  <nav class="modi" role="tablist" aria-label="Bereiche">
+    <button data-tab="rechnen"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="7" height="10" rx="2"/><rect x="14" y="7" width="7" height="10" rx="2"/><path d="M8 4c2-2 6-2 8 0"/></svg>Geschickt rechnen</button>
+    <button data-tab="warum"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.4-1.1.9-1.1 1.7M12 17h.01"/></svg>Warum?</button>
+    <button data-tab="gleich"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/><path d="M15 5 9 19"/></svg>Gleich oder nicht?</button>
+  </nav>
+  <div class="kopf-platz"></div>
+</header>
+
+<main class="inhalt">
+  <div class="links">
+    <!-- ============ GESCHICKT RECHNEN ============ -->
+    <div id="pane-rechnen">
+      <section class="karte">
+        <div class="k-kopf"><h2>Aufgabe</h2></div>
+        <div class="pick" id="rPick"></div>
+        <div class="eingabe"><input id="rEigen" placeholder="eigene, z. B. 25·17·4" aria-label="Eigene Aufgabe"><button class="knopf" id="rEigenGo">Los</button></div>
+        <p class="k-tipp">Nur Plus/Minus oder nur Mal/Geteilt. Tastatur: * für ·, / für :.</p>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>So geht’s</h2></div>
+        <p class="k-tipp" style="font-size:14px">Jede Zahl trägt ihr Rechenzeichen auf der Karte.<br>
+        <b>Tauschen:</b> zwei Karten nacheinander antippen.<br>
+        <b>Zusammenfassen:</b> auf <span class="verb" style="display:inline-grid;place-items:center;width:24px;height:24px;font-size:11px">( )</span> zwischen zwei Karten tippen – diese beiden werden zuerst gerechnet.</p>
+        <div class="btns"><button class="knopf" id="rZurueck">↶ Zurück</button><button class="knopf" id="rNeu">Von vorn</button><button class="knopf haupt" id="rMerken" disabled>Weg merken</button></div>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Wege der Klasse</h2><div class="k-aktionen"><button class="knopf klein" id="rWegeLeer">leeren</button></div></div>
+        <div class="wege" id="rWege"><p class="k-tipp">Fertige Wege mit „Weg merken“ sammeln und vergleichen: Wer brauchte am wenigsten Schritte?</p></div>
+      </section>
+    </div>
+
+    <!-- ============ WARUM ============ -->
+    <div id="pane-warum">
+      <section class="karte">
+        <div class="k-kopf"><h2>Rechenart</h2></div>
+        <div class="seg gross" id="wOp"><button data-v="plus">+</button><button data-v="minus">−</button><button data-v="mal">·</button><button data-v="geteilt">:</button></div>
+        <div class="k-kopf"><h2>Was wird geprüft?</h2></div>
+        <div class="seg" id="wGes"><button data-v="tauschen">Vertauschen</button><button data-v="verbinden">Klammer versetzen</button><button data-v="zeichen">Zahlen mit Zeichen tauschen</button></div>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Zahlen</h2></div>
+        <div class="sl"><label for="wA">a</label><input id="wA" type="range"><span class="val" id="wAv"></span></div>
+        <div class="sl"><label for="wB">b</label><input id="wB" type="range"><span class="val" id="wBv"></span></div>
+        <div class="sl" id="wCz"><label for="wC">c</label><input id="wC" type="range"><span class="val" id="wCv"></span></div>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Merke</h2><div class="k-aktionen"><label class="schalter"><input type="checkbox" id="wMerke"> aufdecken</label></div></div>
+        <div class="merke" id="wMerkeText" hidden>
+          <span class="lab">Vertauschungsgesetz (Kommutativgesetz)</span>
+          <b>a + b = b + a</b> &nbsp;und&nbsp; <b>a · b = b · a</b>
+          <span class="lab">Verbindungsgesetz (Assoziativgesetz)</span>
+          <b>(a + b) + c = a + (b + c)</b><br><b>(a · b) · c = a · (b · c)</b>
+          <span class="lab">Bei − und : gelten beide nicht</span>
+          12 − 5 ≠ 5 − 12 &nbsp;·&nbsp; (20 − 8) − 3 ≠ 20 − (8 − 3)
+          <span class="lab">Aber: Die Zahl wandert mit ihrem Zeichen</span>
+          a − b − c = a − c − b = a − (b + c)<br>a : b : c = a : c : b = a : (b · c)
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ GLEICH ODER NICHT ============ -->
+    <div id="pane-gleich">
+      <section class="karte">
+        <div class="k-kopf"><h2>Welche Aufgaben?</h2></div>
+        <div class="chips" id="gTyp">
+          <button class="chip" data-v="plus">+</button><button class="chip" data-v="mal">·</button>
+          <button class="chip" data-v="minus">−</button><button class="chip" data-v="geteilt">:</button>
+          <button class="chip" data-v="gemischt">gemischt</button>
+        </div>
+        <p class="k-tipp">„gemischt“ = Punkt- und Strichrechnung in einem Term.</p>
+        <div class="k-kopf"><h2>Bedenkzeit</h2></div>
+        <div class="seg" id="gZeit"><button data-v="0">ohne</button><button data-v="5">5 s</button><button data-v="8">8 s</button><button data-v="12">12 s</button></div>
+      </section>
+      <section class="karte">
+        <div class="k-kopf"><h2>Klasse lag richtig</h2><div class="k-aktionen"><button class="knopf klein" id="gReset">neu zählen</button></div></div>
+        <div class="stand" id="gStand">0 <small>von 0</small></div>
+        <p class="k-tipp">Erst per Handzeichen abstimmen, dann die Mehrheit antippen. Tasten: <kbd>G</kbd> gleich, <kbd>N</kbd> nicht gleich, <kbd>Leertaste</kbd> auflösen / weiter.</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="karte stage">
+    <div class="flaeche" id="stage-rechnen">
+      <div class="stage-kopf"><h2>Rechne geschickt im Kopf</h2><span class="tag g" id="rSchritte"></span></div>
+      <div class="term-gross" id="rTerm"></div>
+      <div class="kartenreihe" id="rKarten"></div>
+      <div class="rechenweg" id="rWeg"></div>
+    </div>
+    <div class="flaeche" id="stage-warum">
+      <div class="vergleich" id="wVgl"></div>
+      <div class="buehne"><canvas id="cvW"></canvas></div>
+      <div class="btns" id="wAktion"><button class="knopf haupt" id="wDreh">Punktfeld drehen</button></div>
+    </div>
+    <div class="flaeche" id="stage-gleich">
+      <div class="stage-kopf"><h2>Gleich oder nicht? Entscheidet, ohne auszurechnen.</h2></div>
+      <div class="duell">
+        <div class="uhr" id="gUhr"><div id="gUhrB"></div></div>
+        <div class="paar">
+          <div class="seite" id="gL"></div>
+          <div class="mitte" id="gM">?</div>
+          <div class="seite" id="gR"></div>
+        </div>
+        <div class="abstimmen" id="gAb">
+          <button class="knopf" id="gJa">= gleich</button>
+          <button class="knopf" id="gNein">≠ nicht gleich</button>
+          <button class="knopf haupt" id="gAuf">Auflösen</button>
+        </div>
+        <div class="warum-box" id="gWarum"></div>
+      </div>
+    </div>
+    <div class="hinweis" id="hinweis"></div>
+  </section>
+</main>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ZEI={'+':'+','-':'−','*':'·',':':':'};
+const NS='\u2009';
+function hinweis(t,fehler){const h=$('#hinweis');h.innerHTML=t;h.classList.toggle('fehler',!!fehler);}
+window.addEventListener('error',e=>hinweis('Fehler im Programm: '+e.message+' (Zeile '+e.lineno+')',true));
+
+/* ---------- Zustand + Hash ---------- */
+const S={tab:'rechnen',aufg:0,op:'plus',ges:'tauschen',a:null,b:null,c:null,merke:false,
+  typen:['plus','mal','minus'],zeit:8,seed:0,auf:false};
+(function hashLesen(){
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('tab'))S.tab=h.get('tab');
+  if(h.get('aufg'))S.aufg=+h.get('aufg');
+  if(h.get('op'))S.op=h.get('op');
+  if(h.get('ges'))S.ges=h.get('ges');
+  for(const k of['a','b','c'])if(h.get(k))S[k]=+h.get(k);
+  if(h.get('merke'))S.merke=h.get('merke')==='1';
+  if(h.get('typ'))S.typen=h.get('typ').split(',');
+  if(h.get('zeit'))S.zeit=+h.get('zeit');
+  if(h.get('seed'))S.seed=+h.get('seed');
+  if(h.get('auf'))S.auf=h.get('auf')==='1';
+  S.schritte=h.get('schritte')||'';
+})();
+
+/* ---------- Reiter ---------- */
+function zeigeTab(t){
+  S.tab=t;
+  $$('.modi button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  for(const n of['rechnen','warum','gleich']){$('#pane-'+n).hidden=n!==t;$('#stage-'+n).hidden=n!==t;}
+  if(t==='rechnen')R.hinweisAktuell();
+  if(t==='warum'){W.zeichne();hinweis(WHINWEIS[S.op][S.ges]);}
+  if(t==='gleich'){G.hinweisAktuell();}
+}
+$$('.modi button').forEach(b=>b.onclick=()=>zeigeTab(b.dataset.tab));
+
+/* ====================================================================
+   1  GESCHICKT RECHNEN
+   ==================================================================== */
+const AUFGABEN=['17 + 38 + 83 + 62','25 · 17 · 4','136 + 49 + 64 + 51','2 · 37 · 50','125 · 13 · 8','20 · 7 · 5 · 3',
+  '300 − 47 − 53','85 − 26 + 15 − 14','1000 − 123 − 400 − 77','29 + 57 + 71 − 57','3600 : 4 : 9','48 · 25 : 12'];
+function parseKette(txt){
+  let t=txt.replace(/[−–]/g,'-').replace(/[·×x*]/gi,'*').replace(/[\/÷]/g,':').replace(/\s+/g,'');
+  if(!/^\d+([-+*:]\d+)+$/.test(t))return {fehler:'Bitte eine Kette wie 25·17·4 oder 300−47−53 eingeben (ohne Klammern).'};
+  const zahlen=t.split(/[-+*:]/).map(Number), ops=t.match(/[-+*:]/g);
+  const strich=ops.every(o=>o==='+'||o==='-'), punkt=ops.every(o=>o==='*'||o===':');
+  if(!strich&&!punkt)return {fehler:'Bitte nur Plus/Minus oder nur Mal/Geteilt mischen – Punkt vor Strich kommt hier nicht vor.'};
+  if(zahlen.some(z=>z>1e6))return {fehler:'Zahlen bitte kleiner als eine Million.'};
+  const lvl=strich?'+':'*';
+  const karten=[{s:lvl,v:zahlen[0]}].concat(ops.map((o,i)=>({s:o,v:zahlen[i+1]})));
+  return {lvl,karten};
+}
+const kText=(c,i)=>i===0?String(c.v):ZEI[c.s]+' '+c.v;
+const termText=k=>k.map(kText).join(' ');
+function ggT(a,b){while(b){[a,b]=[b,a%b];}return a;}
+
+const R={
+  lvl:'+',karten:[],zeilen:[],hist:[],sel:-1,neu:[],schritte:0,start:'',wege:[],
+  laden(txt){
+    const p=parseKette(txt);
+    if(p.fehler){hinweis(p.fehler,true);return false;}
+    this.lvl=p.lvl;this.karten=p.karten;this.start=termText(p.karten);
+    this.zeilen=[{t:this.start,tag:null,erste:true}];this.hist=[];this.sel=-1;this.neu=[];this.schritte=0;
+    this.zeige();this.hinweisAktuell();return true;
+  },
+  hinweisAktuell(){
+    if(this.karten.length===1)hinweis('Ergebnis: <b>'+this.karten[0].v+'</b> nach '+this.schritte+' Schritten. Hat jemand anders gerechnet? Weg merken und vergleichen.');
+    else if(this.sel>=0)hinweis('Mit welcher Karte soll <b>'+kText(this.karten[this.sel],this.sel)+'</b> tauschen? (Nochmal antippen = abwählen)');
+    else hinweis('Welche Zahlen passen gut zusammen? Tauscht und fasst zusammen, bis nur noch eine Karte übrig ist.');
+  },
+  merken(){this.hist.push({karten:JSON.parse(JSON.stringify(this.karten)),zeilen:this.zeilen.slice(),schritte:this.schritte});},
+  klick(i){
+    if(this.sel<0){this.sel=i;this.zeige();this.hinweisAktuell();return;}
+    if(this.sel===i){this.sel=-1;this.zeige();this.hinweisAktuell();return;}
+    const j=this.sel;this.sel=-1;this.tauschen(Math.min(i,j),Math.max(i,j));
+  },
+  tauschen(i,j){
+    const k=this.karten.map(c=>({...c})), vorne=k[j];
+    if(i===0&&!(vorne.s==='+'||vorne.s==='*')){
+      const w=vorne.s==='-'?'abzieht':'teilt';
+      this.zeige();
+      hinweis('„'+ZEI[vorne.s]+' '+vorne.v+'“ kann nicht nach vorn: Dann fehlt die Zahl, von der man '+w+'. Die Zahl wandert immer mit ihrem Zeichen.',true);return;
+    }
+    this.merken();
+    [k[i],k[j]]=[k[j],k[i]];
+    const zeichen=[k[i].s,k[j].s].filter(s=>s==='-'||s===':');
+    let tag;
+    if(i===0&&!zeichen.length)tag=['k','Vertauschungsgesetz'];
+    else if(zeichen.includes('-'))tag=['m','Zahl wandert mit ihrem Minuszeichen'];
+    else if(zeichen.includes(':'))tag=['m','Zahl wandert mit ihrem Geteilt-Zeichen'];
+    else tag=['k','Vertauschungsgesetz'];
+    this.karten=k;this.schritte++;this.neu=[i,j];
+    this.zeilen.push({t:termText(k),tag});
+    this.zeige();this.hinweisAktuell();
+    if(this.unterwegsProblem())hinweis(this.lvl==='+'?'Erlaubt – aber wer jetzt von links rechnet, kommt unter 0. Holt lieber die Pluszahlen nach vorn.':'Erlaubt – aber von links gerechnet geht es jetzt nicht ohne Rest auf. Sortiert lieber anders.');
+  },
+  unterwegsProblem(){
+    let w=this.karten[0].v;
+    for(const c of this.karten.slice(1)){
+      if(c.s==='+')w+=c.v;else if(c.s==='-'){w-=c.v;if(w<0)return true;}
+      else if(c.s==='*')w*=c.v;else{if(w%c.v)return true;w/=c.v;}
+    }return false;
+  },
+  verbinden(i){
+    const a=this.karten[i],b=this.karten[i+1];this.sel=-1;
+    let res,kl,tag;
+    if(this.lvl==='+'){
+      const A=(a.s==='-'?-1:1)*a.v,B=(b.s==='-'?-1:1)*b.v,C=A+B;
+      if(i===0){
+        if(C<0){this.zeige();hinweis(a.v+' '+ZEI[b.s]+' '+b.v+' wäre kleiner als 0. Rechnet zuerst etwas anderes.',true);return;}
+        res={s:'+',v:C};
+      }else{
+        res={s:C<0?'-':'+',v:Math.abs(C)};
+        if(a.s==='+'&&b.s==='+'){kl='+ ('+a.v+' + '+b.v+')';tag=['a','Verbindungsgesetz']}
+        else if(a.s==='-'&&b.s==='-'){kl='− ('+a.v+' + '+b.v+')';tag=['m','beide abziehen = Summe abziehen']}
+        else if(a.s==='+'){kl=a.v>=b.v?'+ ('+a.v+' − '+b.v+')':'− ('+b.v+' − '+a.v+')';tag=['m','Zahlen mit Zeichen zusammengefasst']}
+        else{kl=a.v>=b.v?'− ('+a.v+' − '+b.v+')':'+ ('+b.v+' − '+a.v+')';tag=['m','Zahlen mit Zeichen zusammengefasst']}
+      }
+    }else{
+      let z=(a.s===':'?1:a.v)*(b.s===':'?1:b.v), n=(a.s===':'?a.v:1)*(b.s===':'?b.v:1);
+      const g=ggT(z,n);z/=g;n/=g;
+      if(i===0){
+        if(n!==1){this.zeige();hinweis(a.v+' : '+b.v+' geht nicht ohne Rest auf. Rechnet zuerst etwas anderes.',true);return;}
+        res={s:'*',v:z};
+      }else{
+        if(n!==1&&z!==1){this.zeige();hinweis(kText(a,1)+' '+kText(b,1)+' lässt sich nicht zu einer ganzen Zahl zusammenfassen. Sortiert zuerst anders.',true);return;}
+        res=n===1?{s:'*',v:z}:{s:':',v:n};
+        if(a.s==='*'&&b.s==='*'){kl='· ('+a.v+' · '+b.v+')';tag=['a','Verbindungsgesetz']}
+        else if(a.s===':'&&b.s===':'){kl=': ('+a.v+' · '+b.v+')';tag=['m','nacheinander teilen = durch das Produkt teilen']}
+        else if(a.s==='*'){kl=a.v%b.v===0?'· ('+a.v+' : '+b.v+')':': ('+b.v+' : '+a.v+')';tag=['m','Zahlen mit Zeichen zusammengefasst']}
+        else{kl=a.v%b.v===0?': ('+a.v+' : '+b.v+')':'· ('+b.v+' : '+a.v+')';tag=['m','Zahlen mit Zeichen zusammengefasst']}
+      }
+    }
+    this.merken();
+    if(i>0){
+      const vor=this.karten.slice(0,i).map(kText), nach=this.karten.slice(i+2).map((c,x)=>kText(c,1));
+      this.zeilen.push({t:[...vor,'<span class="kl">'+kl+'</span>',...nach].join(' '),tag});
+    }
+    const k=this.karten.slice(0,i).concat([res],this.karten.slice(i+2));
+    this.karten=k;this.schritte++;this.neu=[i];
+    this.zeilen.push({t:termText(k),tag:i===0?['g','gerechnet']:null});
+    this.zeige();this.hinweisAktuell();
+    if(this.karten.length>1&&this.unterwegsProblem())hinweis(this.lvl==='+'?'Erlaubt – aber wer jetzt von links rechnet, kommt unter 0. Holt lieber die Pluszahlen nach vorn.':'Erlaubt – aber von links gerechnet geht es jetzt nicht ohne Rest auf. Sortiert lieber anders.');
+  },
+  zurueck(){const h=this.hist.pop();if(!h)return;Object.assign(this,h);this.sel=-1;this.neu=[];this.zeige();this.hinweisAktuell();},
+  zeige(){
+    $('#rTerm').textContent=termText(this.karten).replace(/ /g,' ');
+    const box=$('#rKarten');box.innerHTML='';
+    this.karten.forEach((c,i)=>{
+      if(i>0){const v=document.createElement('button');v.className='verb';v.textContent='( )';v.title='Diese beiden zuerst rechnen';v.onclick=()=>this.verbinden(i-1);box.append(v);}
+      const d=document.createElement('button');
+      d.className='zk'+(i===this.sel?' sel':'')+(this.neu.includes(i)?' neu':'')+(c.s==='-'||c.s===':'?' minus':'');
+      d.innerHTML=i===0?String(c.v):'<span class="vz">'+ZEI[c.s]+'</span>'+c.v;
+      d.onclick=()=>this.klick(i);
+      box.append(d);
+    });
+    this.neu=[];
+    const w=$('#rWeg');
+    w.innerHTML=this.zeilen.map(z=>'<div class="rw-z"><span class="gl">'+(z.erste?'':'=')+'</span><span>'+z.t+'</span>'+(z.tag?'<span class="tag '+z.tag[0]+'">'+z.tag[1]+'</span>':'')+'</div>').join('');
+    w.scrollTop=w.scrollHeight;
+    $('#rSchritte').textContent=this.schritte+(this.schritte===1?' Schritt':' Schritte');
+    $('#rMerken').disabled=this.karten.length!==1;
+    $('#rZurueck').disabled=!this.hist.length;
+  },
+  wegMerken(){
+    if(this.karten.length!==1)return;
+    const z=this.zeilen.filter(x=>!x.erste&&!/class="kl"/.test(x.t)).map(x=>x.t);
+    this.wege.push({start:this.start,schritte:this.schritte,z,ergebnis:this.karten[0].v});
+    this.zeigeWege();
+  },
+  zeigeWege(){
+    const el=$('#rWege');
+    if(!this.wege.length){el.innerHTML='<p class="k-tipp">Fertige Wege mit „Weg merken“ sammeln und vergleichen: Wer brauchte am wenigsten Schritte?</p>';return;}
+    el.innerHTML=this.wege.map((w,n)=>'<div class="weg"><b>Weg '+(n+1)+'</b> · '+w.schritte+' Schritte<br>'+w.start+' = '+w.z.join(' = ')+'</div>').join('');
+  }
+};
+$('#rPick').innerHTML=AUFGABEN.map((a,i)=>'<button class="chip" data-i="'+i+'">'+a+'</button>').join('');
+$$('#rPick .chip').forEach(b=>b.onclick=()=>{S.aufg=+b.dataset.i;markiereAufgabe();R.laden(AUFGABEN[S.aufg]);});
+function markiereAufgabe(){$$('#rPick .chip').forEach(b=>b.classList.toggle('on',+b.dataset.i===S.aufg));}
+$('#rEigenGo').onclick=()=>{if(R.laden($('#rEigen').value)){S.aufg=-1;markiereAufgabe();}};
+$('#rEigen').onkeydown=e=>{if(e.key==='Enter')$('#rEigenGo').click();};
+$('#rZurueck').onclick=()=>R.zurueck();
+$('#rNeu').onclick=()=>R.laden(R.start);
+$('#rMerken').onclick=()=>R.wegMerken();
+$('#rWegeLeer').onclick=()=>{R.wege=[];R.zeigeWege();};
+
+/* ====================================================================
+   2  WARUM?
+   ==================================================================== */
+const BEREICH={
+  plus:{tauschen:[[1,20,7],[1,20,4]],verbinden:[[1,15,6],[1,15,3],[1,15,4]]},
+  minus:{tauschen:[[1,20,12],[1,20,5]],verbinden:[[1,30,20],[1,20,8],[1,20,3]],zeichen:[[1,30,20],[1,20,8],[1,20,3]]},
+  mal:{tauschen:[[1,10,3],[1,12,5]],verbinden:[[1,6,4],[1,6,3],[1,6,2]]},
+  geteilt:{tauschen:[[1,40,12],[1,12,3]],verbinden:[[1,60,24],[1,12,4],[1,6,2]],zeichen:[[1,60,24],[1,12,4],[1,6,2]]}
+};
+const FARBE={a:'#3D6A99',b:'#F2B04A',c:'#3F8A57',weg:'#D9594F',ink:'#3E3631',muted:'#8E7F72',leise:'#6E6158',soft:'#F1E9DE',linie:'#E7DDD0'};
+const FONT='ui-rounded,"SF Pro Rounded","Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif';
+
+/* natürliche Zahlen: Auswertung mit Klammern, Punkt vor Strich; null + Grund, wenn es in N nicht geht */
+function rechneN(expr){
+  const t=expr.replace(/\s+/g,'').match(/\d+|[-+*:()]/g);let p=0;
+  function F(){if(t[p]==='('){p++;const v=E();p++;return v;}return {v:+t[p++]};}
+  function T(){let l=F();while(t[p]==='*'||t[p]===':'){const o=t[p++],r=F();if(l.f||r.f){l=l.f?l:r;continue;}
+    if(o==='*')l={v:l.v*r.v};else l=(r.v===0||l.v%r.v)?{f:'rest'}:{v:l.v/r.v};}return l;}
+  function E(){let l=T();while(t[p]==='+'||t[p]==='-'){const o=t[p++],r=T();if(l.f||r.f){l=l.f?l:r;continue;}
+    if(o==='+')l={v:l.v+r.v};else l=l.v<r.v?{f:'unter0'}:{v:l.v-r.v};}return l;}
+  return E();
+}
+const schoen=e=>e.replace(/\s+/g,'').replace(/([-+*:])/g,' $1 ').replace(/\(\s/g,'(').replace(/\s\)/g,')').replace(/-/g,'−').replace(/\*/g,'·').replace(/^ /,'');
+const wertText=r=>r.f==='unter0'?'geht nicht (unter 0)':r.f==='rest'?'geht nicht ohne Rest':String(r.v);
+
+const W={
+  dreh:0,ziel:0,anim:null,
+  bereiche(){return BEREICH[S.op][S.ges];},
+  regler(neu){
+    if(!BEREICH[S.op][S.ges])S.ges='tauschen';
+    const B=this.bereiche();
+    ['a','b','c'].forEach((k,n)=>{
+      const el=$('#w'+k.toUpperCase());
+      if(!B[n]){$('#wCz').hidden=true;return;}
+      if(k==='c')$('#wCz').hidden=false;
+      el.min=B[n][0];el.max=B[n][1];el.step=1;
+      if(neu||S[k]==null||S[k]<B[n][0]||S[k]>B[n][1])S[k]=B[n][2];
+      el.value=S[k];$('#w'+k.toUpperCase()+'v').textContent=S[k];
+    });
+    $$('#wOp button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.op));
+    $$('#wGes button').forEach(b=>{b.classList.toggle('on',b.dataset.v===S.ges);b.hidden=b.dataset.v==='zeichen'&&!(S.op==='minus'||S.op==='geteilt');});
+    $('#wAktion').hidden=!(S.op==='mal'&&S.ges==='tauschen');
+  },
+  terme(){
+    const {a,b,c}=S, o={plus:'+',minus:'-',mal:'*',geteilt:':'}[S.op];
+    if(S.ges==='tauschen')return [a+o+b,b+o+a];
+    if(S.ges==='verbinden')return ['('+a+o+b+')'+o+c,a+o+'('+b+o+c+')'];
+    return [a+o+b+o+c,a+o+c+o+b,a+o+'('+b+(o==='-'?'+':'*')+c+')'];
+  },
+  vergleich(){
+    const tm=this.terme(), r=tm.map(rechneN);
+    const gleich=r.every(x=>!x.f)&&r.every(x=>x.v===r[0].v);
+    const sp=x=>'<div class="s">'+schoen(tm[x])+'<small>= '+wertText(r[x])+'</small></div>';
+    let h=sp(0)+'<div class="urteil '+(gleich?'ja':'nein')+'">'+(gleich?'=':'≠')+'</div>'+sp(1);
+    if(tm.length===3){const g3=!r[2].f&&!r[0].f&&r[2].v===r[0].v;h+='<div></div><div class="urteil '+(g3?'ja':'nein')+'" style="font-size:28px">'+(g3?'=':'≠')+'</div>'+sp(2);}
+    $('#wVgl').innerHTML=h;
+  },
+  zeichne(){
+    this.vergleich();
+    const cv=$('#cvW'),box=cv.parentElement,dpr=window.devicePixelRatio||1;
+    const Wd=box.clientWidth,Hd=box.clientHeight;if(!Wd||!Hd)return;
+    cv.width=Wd*dpr;cv.height=Hd*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,Wd,Hd);
+    g.lineJoin='round';g.lineCap='round';
+    const f={plus:this.streifenPlus,minus:this.streifenMinus,mal:S.ges==='tauschen'?this.punktfeld:this.quader,geteilt:this.verteilen}[S.op];
+    f.call(this,g,Wd,Hd);
+  },
+  /* ---- Streifen ---- */
+  achse(g,x0,x1,y,min,max,u){
+    g.strokeStyle=FARBE.muted;g.lineWidth=1.5;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();
+    const st=max-min>40?10:max-min>20?5:1;
+    g.fillStyle=FARBE.muted;g.font='600 13px '+FONT;g.textAlign='center';g.textBaseline='top';
+    for(let v=Math.ceil(min/st)*st;v<=max;v+=st){const x=x0+(v-min)*u;g.beginPath();g.moveTo(x,y-4);g.lineTo(x,y+4);g.stroke();if(v>=0)g.fillText(v,x,y+6);}
+  },
+  balken(g,x,y,w,h,farbe,text,art){
+    if(w<=0)return;
+    g.save();
+    if(art==='weg'){g.fillStyle='rgba(217,89,79,.10)';g.fillRect(x,y,w,h);g.beginPath();g.rect(x,y,w,h);g.clip();
+      g.strokeStyle='rgba(217,89,79,.55)';g.lineWidth=2;for(let k=-h;k<w+h;k+=10){g.beginPath();g.moveTo(x+k,y+h);g.lineTo(x+k+h,y);g.stroke();}
+      g.restore();g.save();g.strokeStyle=FARBE.weg;g.lineWidth=2.5;g.setLineDash([6,4]);g.strokeRect(x,y,w,h);}
+    else if(art==='fehlt'){g.strokeStyle=FARBE.weg;g.lineWidth=2.5;g.setLineDash([3,4]);g.strokeRect(x,y,w,h);g.fillStyle='rgba(217,89,79,.07)';g.fillRect(x,y,w,h);}
+    else{g.fillStyle=farbe;g.globalAlpha=.88;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,6):g.rect(x,y,w,h);g.fill();g.globalAlpha=1;g.strokeStyle='rgba(62,54,49,.5)';g.lineWidth=1.5;g.stroke();}
+    g.restore();
+    if(text){g.fillStyle=art?FARBE.weg:'#fff';g.font='800 '+(w<36?14:18)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';
+      if(art||farbe===FARBE.b){g.fillStyle=art?FARBE.weg:FARBE.ink;}g.fillText(text,x+w/2,y+h/2);}
+  },
+  klammer(g,x0,x1,y,text){
+    g.strokeStyle=FARBE.ink;g.lineWidth=2;g.beginPath();g.moveTo(x0,y+8);g.quadraticCurveTo(x0,y,x0+8,y);g.lineTo((x0+x1)/2-6,y);g.lineTo((x0+x1)/2,y-6);g.lineTo((x0+x1)/2+6,y);g.lineTo(x1-8,y);g.quadraticCurveTo(x1,y,x1,y+8);g.stroke();
+    g.fillStyle=FARBE.ink;g.font='800 16px '+FONT;g.textAlign='center';g.textBaseline='bottom';g.fillText(text,(x0+x1)/2,y-8);
+  },
+  zeileText(g,x,y,text,farbe){g.fillStyle=farbe||FARBE.ink;g.font='800 20px '+FONT;g.textAlign='left';g.textBaseline='middle';g.fillText(text,x,y);},
+  streifenPlus(g,Wd,Hd){
+    const {a,b,c}=S, L=150, R=Wd-30, tausch=S.ges==='tauschen';
+    const max=tausch?a+b:a+b+c, u=(R-L)/max, h=46;
+    const reihen=tausch?[[['a',a],['b',b]],[['b',b],['a',a]]]:[[['a',a],['b',b],['c',c]],[['a',a],['b',b],['c',c]]];
+    const titel=tausch?[a+' + '+b,b+' + '+a]:['('+a+' + '+b+') + '+c,a+' + ('+b+' + '+c+')'];
+    const y0=Hd*.26,dy=Math.min(150,Hd*.36);
+    reihen.forEach((r,n)=>{
+      const y=y0+n*dy;let x=0;
+      this.zeileText(g,16,y+h/2,titel[n]);
+      r.forEach(([k,v])=>{this.balken(g,L+x*u,y,v*u,h,FARBE[k],String(v));x+=v;});
+      if(!tausch){ if(n===0)this.klammer(g,L,L+(a+b)*u,y-10,'zuerst '+(a+b)); else this.klammer(g,L+a*u,L+max*u,y-10,'zuerst '+(b+c)); }
+      this.achse(g,L,R,y+h+8,0,max,u);
+    });
+    g.strokeStyle=FARBE.weg;g.lineWidth=2;g.setLineDash([6,5]);g.beginPath();g.moveTo(L+max*u,y0-30);g.lineTo(L+max*u,y0+dy+h+8);g.stroke();g.setLineDash([]);
+    g.fillStyle=FARBE.weg;g.font='800 18px '+FONT;g.textAlign='right';g.textBaseline='top';g.fillText('beide Male bis '+max,L+max*u-6,y0+dy+h+30);
+  },
+  streifenMinus(g,Wd,Hd){
+    const {a,b,c}=S, L=170, R=Wd-30, h=40;
+    let reihen;
+    // jede Reihe: Startlänge, Liste der Abzüge [[wert,text]]
+    if(S.ges==='tauschen')reihen=[{t:a+' − '+b,start:a,ab:[[b,'− '+b]]},{t:b+' − '+a,start:b,ab:[[a,'− '+a]]}];
+    else if(S.ges==='verbinden')reihen=[{t:'('+a+' − '+b+') − '+c,start:a,ab:[[b,'− '+b],[c,'− '+c]]},{t:a+' − ('+b+' − '+c+')',start:a,ab:b>=c?[[b-c,'− '+(b-c)]]:null}];
+    else reihen=[{t:a+' − '+b+' − '+c,start:a,ab:[[b,'− '+b],[c,'− '+c]]},{t:a+' − '+c+' − '+b,start:a,ab:[[c,'− '+c],[b,'− '+b]]},{t:a+' − ('+b+' + '+c+')',start:a,ab:[[b+c,'− '+(b+c)]]}];
+    let min=0,max=0;reihen.forEach(r=>{max=Math.max(max,r.start);if(r.ab){let s=r.start;r.ab.forEach(x=>s-=x[0]);min=Math.min(min,s);}});
+    const u=(R-L)/(max-min),X=v=>L+(v-min)*u;
+    const dy=Math.min(118,(Hd-60)/reihen.length),y0=Math.max(40,(Hd-dy*reihen.length)/2+10);
+    if(min<0){g.fillStyle='rgba(142,127,114,.12)';g.fillRect(L,20,X(0)-L,Hd-40);g.fillStyle=FARBE.muted;g.font='700 14px '+FONT;g.textAlign='center';g.textBaseline='top';g.fillText('unter 0',(L+X(0))/2,24);}
+    reihen.forEach((r,n)=>{
+      const y=y0+n*dy;
+      this.zeileText(g,16,y+h/2,r.t);
+      if(!r.ab){this.zeileText(g,L,y+h/2,b+' − '+c+' geht nicht (unter 0)',FARBE.weg);return;}
+      let s=r.start;
+      let rest=s;r.ab.forEach(x=>rest-=x[0]);
+      this.balken(g,X(0),y,Math.max(0,rest)*u,h,FARBE.a,rest>0?String(rest):'');
+      r.ab.forEach(([v,t])=>{
+        const von=s-v;
+        if(von>=0)this.balken(g,X(von),y,v*u,h,null,t,'weg');
+        else{ if(s>0)this.balken(g,X(0),y,s*u,h,null,'','weg'); this.balken(g,X(von),y,(Math.min(s,0)-von)*u,h,null,s>0?t:'','fehlt'); if(s>0){g.fillStyle=FARBE.weg;g.font='800 16px '+FONT;g.textAlign='center';g.textBaseline='bottom';g.fillText(t+': nicht genug da!',X((von+s)/2),y-4);} }
+        s=von;
+      });
+      this.achse(g,L,R,y+h+6,min,max,u);
+      g.fillStyle=rest<0?FARBE.weg:FARBE.h;g.font='800 18px '+FONT;g.textAlign='right';g.textBaseline='middle';
+    });
+  },
+  /* ---- Punktfeld (a · b = b · a) ---- */
+  punktfeld(g,Wd,Hd){
+    const {a,b}=S, th=this.dreh*Math.PI/2;
+    const n=Math.max(a,b), d=Math.min(46,(Math.min(Wd,Hd)-110)/n), cx=Wd/2, cy=Hd/2+14;
+    for(let i=0;i<a;i++)for(let j=0;j<b;j++){
+      const x=(j-(b-1)/2)*d, y=(i-(a-1)/2)*d;
+      const xr=x*Math.cos(th)-y*Math.sin(th), yr=x*Math.sin(th)+y*Math.cos(th);
+      g.beginPath();g.arc(cx+xr,cy+yr,d*.36,0,2*Math.PI);g.fillStyle=i%2?FARBE.b:FARBE.a;g.fill();
+    }
+    g.fillStyle=FARBE.ink;g.font='800 21px '+FONT;g.textAlign='center';g.textBaseline='top';
+    const t=this.dreh<.5?a+' · '+b+': '+a+' Reihen mit je '+b+' Punkten':b+' · '+a+': '+b+' Reihen mit je '+a+' Punkten';
+    g.fillText(t,cx,10);
+    g.font='700 15px '+FONT;g.fillStyle=FARBE.leise;g.textBaseline='bottom';
+    g.fillText('Beim Drehen kommt kein Punkt dazu und keiner geht weg: '+(a*b)+' Punkte.',cx,Hd-8);
+  },
+  drehen(){
+    this.ziel=this.ziel?0:1;cancelAnimationFrame(this.anim);
+    const start=this.dreh,t0=performance.now();
+    const schritt=tt=>{const p=Math.min(1,(tt-t0)/900),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;this.dreh=start+(this.ziel-start)*e;this.zeichne();if(p<1)this.anim=requestAnimationFrame(schritt);};
+    this.anim=requestAnimationFrame(schritt);
+  },
+  /* ---- Würfelquader ((a·b)·c = a·(b·c)) ---- */
+  quader(g,Wd,Hd){
+    const {a,b,c}=S;
+    const halb=Wd/2;
+    const s=Math.min((halb-60)/((a+b)*0.866),(Hd-130)/((a+b)*0.5+c));
+    const farbenA=['#3D6A99','#F2B04A'], farbenB=['#3F8A57','#8A5BB8'];
+    const zeichneQ=(ox,oy,farbe)=>{
+      const P=(x,y,z)=>[ox+(x-y)*0.866*s, oy+(x+y)*0.5*s-z*s];
+      const wuerfel=[];for(let x=0;x<a;x++)for(let y=0;y<b;y++)for(let z=0;z<c;z++)wuerfel.push([x,y,z]);
+      wuerfel.sort((p,q)=>(p[0]+p[1]+p[2])-(q[0]+q[1]+q[2])||p[2]-q[2]);
+      for(const [x,y,z] of wuerfel){
+        const col=farbe(x,y,z);
+        const fl=(pts,hell)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fillStyle=mische(col,hell);g.fill();g.strokeStyle='rgba(62,54,49,.75)';g.lineWidth=1.2;g.stroke();};
+        fl([P(x,y,z+1),P(x+1,y,z+1),P(x+1,y+1,z+1),P(x,y+1,z+1)],.35);
+        fl([P(x+1,y,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x+1,y,z+1)],0);
+        fl([P(x,y+1,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x,y+1,z+1)],-.18);
+      }
+    };
+    const oy=Hd-60-(a+b)*0.5*s;
+    zeichneQ(halb/2+(b-a)*0.433*s,oy,(x,y,z)=>farbenA[z%2]);
+    zeichneQ(halb+halb/2+(b-a)*0.433*s,oy,(x,y,z)=>farbenB[x%2]);
+    g.fillStyle=FARBE.ink;g.font='800 20px '+FONT;g.textAlign='center';g.textBaseline='top';
+    g.fillText('('+a+' · '+b+') · '+c,halb/2,10);g.fillText(a+' · ('+b+' · '+c+')',halb*1.5,10);
+    g.font='700 15px '+FONT;g.fillStyle=FARBE.leise;
+    g.fillText(c+' Schichten mit je '+a+' · '+b+' = '+(a*b)+' Würfeln',halb/2,36);
+    g.fillText(a+' Scheiben mit je '+b+' · '+c+' = '+(b*c)+' Würfeln',halb*1.5,36);
+    g.textBaseline='bottom';g.fillText('Derselbe Quader, nur anders gezählt: '+(a*b*c)+' Würfel.',Wd/2,Hd-8);
+    g.strokeStyle=FARBE.linie;g.lineWidth=1.5;g.beginPath();g.moveTo(halb,60);g.lineTo(halb,Hd-40);g.stroke();
+  },
+  /* ---- Verteilen (Division) ---- */
+  verteilen(g,Wd,Hd){
+    const {a,b,c}=S;
+    if(S.ges!=='tauschen'){ // nur Zahlenvergleich, groß
+      const tm=this.terme(),r=tm.map(rechneN);
+      g.textAlign='center';g.textBaseline='middle';
+      const zeilen=tm.length, dy=Math.min(90,(Hd-40)/zeilen);
+      tm.forEach((t,n)=>{
+        const y=Hd/2+(n-(zeilen-1)/2)*dy;
+        g.font='800 34px '+FONT;g.fillStyle=FARBE.ink;g.fillText(schoen(t)+'  =  '+wertText(r[n]),Wd/2,y);
+      });
+      g.font='700 15px '+FONT;g.fillStyle=FARBE.leise;g.textBaseline='bottom';
+      g.fillText(S.ges==='verbinden'?'Ein Gegenbeispiel genügt, um zu zeigen: Das Gesetz gilt nicht immer.':'Erst durch '+b+', dann durch '+c+' teilen = durch '+b+' · '+c+' = '+(b*c)+' teilen.',Wd/2,Hd-10);
+      return;
+    }
+    const feld=(x0,w,n,gr,titel)=>{
+      g.fillStyle=FARBE.ink;g.font='800 20px '+FONT;g.textAlign='center';g.textBaseline='top';g.fillText(titel,x0+w/2,10);
+      const je=Math.floor(n/gr),rest=n-je*gr;
+      const zeilenH=Math.min(40,(Hd-120)/gr), d=Math.min(zeilenH*.8,(w-80)/Math.max(je,1)/1.15,26);
+      for(let k=0;k<gr;k++){
+        const y=50+k*zeilenH;
+        g.fillStyle=FARBE.soft;g.beginPath();g.roundRect?g.roundRect(x0+10,y,w-20,zeilenH-4,8):g.rect(x0+10,y,w-20,zeilenH-4);g.fill();
+        g.fillStyle=FARBE.muted;g.font='700 12px '+FONT;g.textAlign='left';g.textBaseline='middle';if(zeilenH>16)g.fillText(k+1,x0+16,y+zeilenH/2-2);
+        for(let j=0;j<je;j++){g.beginPath();g.arc(x0+44+j*d*1.15,y+zeilenH/2-2,d*.4,0,2*Math.PI);g.fillStyle=FARBE.a;g.fill();}
+      }
+      const yR=58+gr*zeilenH;
+      for(let j=0;j<rest;j++){g.beginPath();g.arc(x0+30+(j%20)*20,yR+10+Math.floor(j/20)*20,7,0,2*Math.PI);g.fillStyle=FARBE.weg;g.fill();}
+      g.fillStyle=rest?FARBE.weg:FARBE.h;g.font='800 17px '+FONT;g.textAlign='center';g.textBaseline='bottom';
+      g.fillText(rest?(je?'je '+je+', Rest '+rest:'Keine Gruppe bekommt einen ganzen Punkt'):'jede Gruppe bekommt '+je,x0+w/2,Hd-10);
+    };
+    feld(0,Wd/2-6,a,b,a+' : '+b+' – '+a+' Punkte auf '+b+' Gruppen');
+    feld(Wd/2+6,Wd/2-6,b,a,b+' : '+a+' – '+b+' Punkte auf '+a+' Gruppen');
+    g.strokeStyle=FARBE.linie;g.lineWidth=1.5;g.beginPath();g.moveTo(Wd/2,50);g.lineTo(Wd/2,Hd-40);g.stroke();
+  }
+};
+function mische(hex,t){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
+  if(t>0){r+=(255-r)*t;g+=(255-g)*t;b+=(255-b)*t;}else{r*=1+t;g*=1+t;b*=1+t;}return 'rgb('+(r|0)+','+(g|0)+','+(b|0)+')';}
+
+const WHINWEIS={
+  plus:{tauschen:'Zwei Streifen aneinanderlegen: Ist es egal, welcher zuerst kommt?',verbinden:'Drei Streifen. Die Klammer sagt nur, welche zwei man zuerst zusammenrechnet.'},
+  minus:{tauschen:'Wegnehmen: Ist es egal, was man wovon wegnimmt?',verbinden:'Unten wird nur der Unterschied b − c weggenommen – also weniger.',zeichen:'Erst b, dann c wegnehmen – oder umgekehrt – oder beides auf einmal?'},
+  mal:{tauschen:'Ein Punktfeld drehen: Ändert sich die Anzahl?',verbinden:'Ein Quader aus Würfeln – in Schichten oder in Scheiben gezählt.'},
+  geteilt:{tauschen:'Punkte gerecht auf Gruppen verteilen: Ist es egal, was man worauf verteilt?',verbinden:'Sucht ein Beispiel, bei dem beide Seiten gleich sind – und eins, bei dem nicht.',zeichen:'Erst durch b, dann durch c teilen – oder umgekehrt – oder durch das Produkt?'}
+};
+function wUpdate(neu){W.regler(neu);W.dreh=W.ziel=0;W.zeichne();hinweis(WHINWEIS[S.op][S.ges]);}
+$$('#wOp button').forEach(b=>b.onclick=()=>{S.op=b.dataset.v;wUpdate(true);});
+$$('#wGes button').forEach(b=>b.onclick=()=>{S.ges=b.dataset.v;wUpdate(true);});
+['a','b','c'].forEach(k=>$('#w'+k.toUpperCase()).oninput=e=>{S[k]=+e.target.value;$('#w'+k.toUpperCase()+'v').textContent=S[k];W.zeichne();});
+$('#wDreh').onclick=()=>W.drehen();
+$('#wMerke').onchange=e=>{S.merke=e.target.checked;$('#wMerkeText').hidden=!S.merke;};
+window.addEventListener('resize',()=>{if(S.tab==='warum')W.zeichne();});
+</script>
+<script>
+'use strict';
+/* ====================================================================
+   3  GLEICH ODER NICHT?
+   ==================================================================== */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let zufall=mulberry(S.seed||Date.now()%1e9);
+const rnd=(lo,hi)=>lo+Math.floor(zufall()*(hi-lo+1));
+const wahl=arr=>arr[Math.floor(zufall()*arr.length)];
+
+const K=['k','Vertauschungsgesetz'],A=['a','Verbindungsgesetz'],M=['m','Zahl wandert mit ihrem Zeichen'],X=['nein','gilt nicht'],P=['g','Punkt vor Strich'];
+/* Jede Vorlage liefert [links, rechts, Gesetz-Marke, Begründung]; ob gleich, wird gerechnet. */
+const VORLAGEN={
+  plus:[
+    ()=>{const a=rnd(120,899),b=rnd(120,899);return[a+'+'+b,b+'+'+a,K,'Bei Plus darf man die Zahlen vertauschen.'];},
+    ()=>{const a=rnd(12,89),b=rnd(12,89),c=rnd(12,89);return['('+a+'+'+b+')+'+c,a+'+('+b+'+'+c+')',A,'Bei Plus ist es egal, welche zwei Zahlen man zuerst zusammenrechnet.'];},
+    ()=>{const a=rnd(12,89),b=rnd(12,89),c=rnd(12,89);return[a+'+'+b+'+'+c,c+'+'+a+'+'+b,K,'Bei reinem Plus darf man beliebig umordnen.'];},
+    ()=>{const a=rnd(21,89),b=rnd(21,89),c=rnd(21,89);return[a+'+'+b+'+'+c,a+'+('+c+'+'+b+')',A,'Vertauschen und Klammer setzen – bei Plus beides erlaubt.'];}
+  ],
+  mal:[
+    ()=>{const a=rnd(13,97),b=rnd(3,9);return[a+'*'+b,b+'*'+a,K,'Bei Mal darf man die Zahlen vertauschen.'];},
+    ()=>{const a=rnd(2,9),b=rnd(11,25),c=rnd(2,9);return['('+a+'*'+b+')*'+c,a+'*('+b+'*'+c+')',A,'Bei Mal ist es egal, welche zwei Zahlen man zuerst malnimmt.'];},
+    ()=>{const a=rnd(2,9),b=rnd(11,49),c=rnd(2,9);return[a+'*'+b+'*'+c,b+'*'+c+'*'+a,K,'Bei reinem Mal darf man beliebig umordnen.'];}
+  ],
+  minus:[
+    ()=>{const b=rnd(120,480),a=b+rnd(30,400);return[a+'-'+b,b+'-'+a,X,'Bei Minus darf man nicht tauschen: '+b+' − '+a+' geht gar nicht (unter 0).'];},
+    ()=>{const c=rnd(4,19),b=c+rnd(5,30),a=b+c+rnd(10,80);return['('+a+'-'+b+')-'+c,a+'-('+b+'-'+c+')',X,'Links wird '+b+' und dann noch '+c+' weggenommen, rechts nur '+(b-c)+'. Rechts bleibt 2 · '+c+' = '+(2*c)+' mehr übrig.'];},
+    ()=>{const b=rnd(12,49),c=rnd(12,49),a=b+c+rnd(20,300);return[a+'-'+b+'-'+c,a+'-'+c+'-'+b,M,'Falle! Das ist erlaubt: Man nimmt '+b+' und '+c+' weg – egal in welcher Reihenfolge. Die Zahl wandert mit ihrem Minuszeichen.'];},
+    ()=>{const b=rnd(12,49),c=rnd(12,49),a=b+c+rnd(20,300);return[a+'-'+b+'-'+c,a+'-('+b+'+'+c+')',M,'Erst '+b+', dann '+c+' wegnehmen ist dasselbe wie '+(b+c)+' auf einmal wegnehmen.'];},
+    ()=>{const b=rnd(20,60),c=rnd(5,19),a=b+c+rnd(20,200);return[a+'-'+b+'+'+c,a+'-('+b+'+'+c+')',X,'Typischer Fehler: Rechts wird '+c+' weggenommen, links kommt '+c+' dazu.'];},
+    ()=>{const b=rnd(12,60),c=rnd(12,60),a=c+rnd(20,200);return[a+'+'+b+'-'+c,a+'-'+c+'+'+b,M,'Erlaubt: Jede Zahl wandert mit ihrem Zeichen, + '+b+' und − '+c+'.'];}
+  ],
+  geteilt:[
+    ()=>{const b=rnd(3,9),a=b*rnd(3,12);return[a+':'+b,b+':'+a,X,'Bei Geteilt darf man nicht tauschen: '+b+' : '+a+' geht nicht ohne Rest.'];},
+    ()=>{const c=wahl([2,3,4,5]),b=c*rnd(2,4),a=b*c*rnd(1,5);return['('+a+':'+b+'):'+c,a+':('+b+':'+c+')',X,'Links wird durch '+b+' und dann noch durch '+c+' geteilt, rechts nur durch '+(b/c)+'.'];},
+    ()=>{const b=wahl([2,3,4,5,6]),c=wahl([2,3,4,5]),a=b*c*rnd(2,15);return[a+':'+b+':'+c,a+':'+c+':'+b,M,'Erlaubt: Erst durch '+b+', dann durch '+c+' – oder umgekehrt. Die Zahl wandert mit ihrem Zeichen.'];},
+    ()=>{const b=wahl([2,3,4,5,6]),c=wahl([2,3,4,5]),a=b*c*rnd(2,15);return[a+':'+b+':'+c,a+':('+b+'*'+c+')',M,'Erst durch '+b+', dann durch '+c+' teilen = durch '+(b*c)+' teilen.'];},
+    ()=>{const b=wahl([2,3,4,5]),c=wahl([2,3,4,5]),a=b*c*rnd(2,12);return[a+':'+b+'*'+c,a+':('+b+'*'+c+')',X,'Links wird mit '+c+' malgenommen, rechts durch '+c+' geteilt.'];}
+  ],
+  gemischt:[
+    ()=>{const a=rnd(12,90),b=rnd(3,9),c=rnd(3,12);return[a+'+'+b+'*'+c,b+'*'+c+'+'+a,K,'Das Produkt '+b+' · '+c+' ist ein Ganzes. Es darf mit '+a+' tauschen.'];},
+    ()=>{const a=rnd(3,20),b=rnd(3,9),c=rnd(3,9);return[a+'+'+b+'*'+c,'('+a+'+'+b+')*'+c,P,'Punkt vor Strich: Links wird nur '+b+' mit '+c+' malgenommen, rechts auch '+a+'.'];},
+    ()=>{let a=rnd(3,9),b=rnd(3,9);while(b===a)b=rnd(3,9);const c=rnd(3,9);return[a+'+'+b+'*'+c,b+'+'+a+'*'+c,P,'Nicht erlaubt: '+a+' wandert aus der Summe in das Produkt. Tauschen geht nur innerhalb derselben Rechenart.'];},
+    ()=>{const a=rnd(3,9),b=rnd(11,30),c=rnd(5,40);return[a+'*'+b+'-'+c,b+'*'+a+'-'+c,K,'Im Produkt '+a+' · '+b+' darf man tauschen; das − '+c+' bleibt, wo es ist.'];},
+    ()=>{const b=rnd(3,9),c=rnd(3,9),a=b*c+rnd(5,40);return[a+'-'+b+'*'+c,'('+a+'-'+b+')*'+c,P,'Punkt vor Strich: Links wird nur '+b+' · '+c+' = '+(b*c)+' abgezogen.'];}
+  ]
+};
+const G={
+  aufgabe:null,stimme:null,aufgedeckt:false,richtig:0,gesamt:0,letzte:'',t0:0,raf:null,
+  neu(){
+    const typen=S.typen.filter(t=>VORLAGEN[t]);if(!typen.length){hinweis('Bitte mindestens eine Aufgabenart wählen.',true);return;}
+    let v,key,n=0;
+    do{const t=wahl(typen),i=Math.floor(zufall()*VORLAGEN[t].length);key=t+i;v=VORLAGEN[t][i]();n++;}while(key===this.letzte&&n<20);
+    this.letzte=key;
+    const [l,r,marke,warum]=v, wl=rechneN(l), wr=rechneN(r);
+    const gleich=!wl.f&&!wr.f&&wl.v===wr.v;
+    this.aufgabe={l,r,marke,warum,wl,wr,gleich};this.stimme=null;this.aufgedeckt=false;
+    this.zeige();this.uhrStart();this.hinweisAktuell();
+  },
+  hinweisAktuell(){
+    if(!this.aufgabe)return;
+    if(this.aufgedeckt)hinweis(this.aufgabe.gleich?'Gleich – das Ausrechnen zeigt es nur. Begründet wird mit dem Gesetz.':'Nicht gleich – ein einziges Gegenbeispiel reicht als Beweis.');
+    else hinweis('Erst überlegen, dann Handzeichen: gleich oder nicht gleich?');
+  },
+  uhrStart(){
+    cancelAnimationFrame(this.raf);const bar=$('#gUhrB');$('#gUhr').style.visibility=S.zeit?'visible':'hidden';
+    if(!S.zeit)return;this.t0=performance.now();
+    const lauf=t=>{const p=Math.min(1,(t-this.t0)/(S.zeit*1000));bar.style.transform='scaleX('+(1-p)+')';
+      if(p<1&&!this.aufgedeckt)this.raf=requestAnimationFrame(lauf);else if(!this.aufgedeckt){bar.style.transform='scaleX(0)';hinweis('Zeit! Handzeichen: Wer meint gleich, wer nicht gleich?');}};
+    this.raf=requestAnimationFrame(lauf);
+  },
+  abstimmen(ja){if(this.aufgedeckt)return;this.stimme=ja;this.aufdecken();},
+  aufdecken(){
+    if(this.aufgedeckt){this.neu();return;}
+    this.aufgedeckt=true;cancelAnimationFrame(this.raf);
+    if(this.stimme!==null){this.gesamt++;if(this.stimme===this.aufgabe.gleich)this.richtig++;}
+    this.zeige();this.hinweisAktuell();
+  },
+  zeige(){
+    const a=this.aufgabe;if(!a)return;
+    const seite=(t,w)=>schoen(t)+'<span class="wert'+(w.f?' weg':'')+'">'+(this.aufgedeckt?'= '+wertText(w):'')+'</span>';
+    $('#gL').innerHTML=seite(a.l,a.wl);$('#gR').innerHTML=seite(a.r,a.wr);
+    const m=$('#gM');m.textContent=this.aufgedeckt?(a.gleich?'=':'≠'):'?';m.className='mitte'+(this.aufgedeckt?(a.gleich?' ja':' nein'):'');
+    $('#gJa').classList.toggle('on',this.stimme===true);$('#gNein').classList.toggle('on',this.stimme===false);
+    $('#gJa').disabled=$('#gNein').disabled=this.aufgedeckt;
+    $('#gAuf').textContent=this.aufgedeckt?'Nächste →':'Auflösen';
+    let w='';
+    if(this.aufgedeckt){
+      const st=this.stimme===null?'':(this.stimme===a.gleich?'<span class="ja">Klasse lag richtig. </span>':'<span class="nein">Klasse lag daneben. </span>');
+      const farbe={k:'background:#E1EAF4;color:#3D6A99',a:'background:#ECE2F5;color:#8A5BB8',m:'background:#FBEFD9;color:#8A5A12',nein:'background:#FBE3E0;color:#9A2E25',g:'background:#F1E9DE;color:#6E6158'}[a.marke[0]];
+      w=st+'<span class="gesetz" style="'+farbe+'">'+a.marke[1]+'</span>'+a.warum;
+    }
+    $('#gWarum').innerHTML=w;
+    $('#gStand').innerHTML=this.richtig+' <small>von '+this.gesamt+'</small>';
+    // Schriftgröße an Termlänge anpassen
+    const len=Math.max(schoen(a.l).length,schoen(a.r).length);
+    $$('.seite').forEach(s=>s.style.fontSize=(len>18?36:len>14?44:52)+'px');
+  }
+};
+$$('#gTyp .chip').forEach(b=>b.onclick=()=>{const v=b.dataset.v;S.typen=S.typen.includes(v)?S.typen.filter(x=>x!==v):[...S.typen,v];syncG();G.neu();});
+$$('#gZeit button').forEach(b=>b.onclick=()=>{S.zeit=+b.dataset.v;syncG();if(!G.aufgedeckt)G.uhrStart();});
+$('#gJa').onclick=()=>G.abstimmen(true);$('#gNein').onclick=()=>G.abstimmen(false);$('#gAuf').onclick=()=>G.aufdecken();
+$('#gReset').onclick=()=>{G.richtig=G.gesamt=0;G.zeige();};
+function syncG(){$$('#gTyp .chip').forEach(b=>b.classList.toggle('on',S.typen.includes(b.dataset.v)));$$('#gZeit button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.zeit));}
+document.addEventListener('keydown',e=>{
+  if(S.tab!=='gleich'||e.target.tagName==='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(k==='g'){G.abstimmen(true);}else if(k==='n'){G.abstimmen(false);}
+  else if(k===' '||k==='enter'){e.preventDefault();G.aufdecken();}
+});
+
+/* ---------- Start ---------- */
+(function start(){
+  markiereAufgabe();R.laden(S.aufg>=0&&AUFGABEN[S.aufg]?AUFGABEN[S.aufg]:AUFGABEN[0]);R.zeigeWege();
+  // Testschritte aus dem Hash: schritte=t0.2,v1 (t=tauschen i.j, v=verbinden i)
+  if(S.schritte)S.schritte.split(',').forEach(s=>{if(s[0]==='t'){const [i,j]=s.slice(1).split('.').map(Number);R.tauschen(i,j);}else if(s[0]==='v')R.verbinden(+s.slice(1));});
+  W.regler(false);$('#wMerke').checked=S.merke;$('#wMerkeText').hidden=!S.merke;
+  syncG();G.neu();
+  if(S.auf){G.stimme=true;G.aufdecken();}
+  zeigeTab(S.tab);
+})();
+</script>
+</body>
+</html>
