@@ -1430,13 +1430,13 @@ function genG1(){const F=gZufallF();if(!F)return null;const {f,fp}=F;const fpp=g
   s.loes=tabLoes(s);
   return {art:'kette',bereich:'graphen',text:'Lesen Sie am Graphen von f ab.',graphen:[g],schritte:[s]}}
 /* ---------- Aussagen zum Graphen von f′ (Stufen 2 und 7) ---------- */
-function aussagenStufe(fp,pool,kern,text){const w=pool.filter(a=>a.wahr),fa=pool.filter(a=>!a.wahr);if(!w.length||!fa.length||pool.length<4)return null;
+function aussagenStufe(fp,pool,kern,text,tipp){const w=pool.filter(a=>a.wahr),fa=pool.filter(a=>!a.wahr);if(!w.length||!fa.length||pool.length<4)return null;
   let wahlA=[wahl(w),wahl(fa)];const rest=mischen(pool.filter(a=>!wahlA.includes(a)));
   for(const a of rest){if(wahlA.length>=4)break;if(!wahlA.some(b=>b.key&&b.key===a.key))wahlA.push(a)}if(wahlA.length<4)return null;wahlA=mischen(wahlA);
   const g=graphVon([kA(fp)],[-4,4],kern,{titel:'Graph von f′'});
   const s={typ:'tabelle',frage:'Der Graph zeigt die <b>Ableitung</b> '+FS+'. Beurteilen Sie jede Aussage über '+FF+': „wahr“ nur, wenn sie aus dem Graphen von '+FS+' sicher folgt.',optionen:['wahr','falsch'],
     zeilen:wahlA.map((a,i)=>({label:'('+(i+1)+') '+a.text,lt:'Aussage ('+(i+1)+')',richtig:a.wahr?0:1,tag:a.tag||null,warum:a.warum})),varianten:[],
-    tipp:'Lesen Sie die <b>Höhe</b> des '+FS+'-Graphen als <b>Steigung</b> von '+FF+': '+FS+' &gt; 0 → '+FF+' steigt; Nullstelle von '+FS+' mit Vorzeichenwechsel → Extremstelle von '+FF+'; Hoch- oder Tiefpunkt von '+FS+' → Wendestelle von '+FF+'. Die Höhe von '+FF+' selbst steht nicht im Graphen von '+FS+'.'};
+    tipp:tipp||'Lesen Sie die <b>Höhe</b> des '+FS+'-Graphen als <b>Steigung</b> von '+FF+': '+FS+' &gt; 0 → '+FF+' steigt; Nullstelle von '+FS+' mit Vorzeichenwechsel → Extremstelle von '+FF+'; Hoch- oder Tiefpunkt von '+FS+' → Wendestelle von '+FF+'. Die Höhe von '+FF+' selbst steht nicht im Graphen von '+FS+'.'};
   s.loes=s.zeilen.map(z=>'<b>'+z.label+'</b>: '+(z.richtig===0?'wahr':'falsch')+' – '+z.warum);
   return {art:'kette',bereich:'graphen',text:text||'Beurteilen Sie die Aussagen.',graphen:[g],schritte:[s]}}
 function genG2(){const art=Math.random()<.6?2:3;let nul,a;
@@ -1515,7 +1515,7 @@ function genG5(){let fp,nul,wend,a;
     varianten:alt.some((v,i)=>v!==zeilen[i].richtig)?[{tag:'ohneVZW',antw:alt}]:[],
     tipp:'Wo '+FF+' steigt, ist '+FS+' &gt; 0; wo '+FF+' fällt, ist '+FS+' &lt; 0. Achtung: Nicht an jeder Nullstelle wechselt das Vorzeichen.'};s2.loes=tabLoes(s2);
   const s3={typ:'stellen',frage:'Wo hat der Graph von '+FS+' einen <b>Hoch- oder Tiefpunkt</b>? Klicken Sie die Stelle(n) an.',was:'Extremstelle von f′',soll:wend,ziele:G_ZIELE,varianten:[{tag:'fStrichWieF',werte:nul.filter(x=>!wend.includes(x))}],
-    tipp:FS+' ist am größten bzw. kleinsten, wo '+FF+' am steilsten bzw. am flachsten ist – an den <b>Wendestellen</b> von '+FF+', wo sich die Krümmung ändert.',
+    tipp:FS+' hat einen Hochpunkt, wo die Steigung von '+FF+' in der Umgebung am größten ist, und einen Tiefpunkt, wo sie am kleinsten ist – an den <b>Wendestellen</b> von '+FF+', wo sich die Krümmung ändert.',
     loes:['Wendestellen von '+FF+': '+XI+' = '+wend.map(zt).join(' und '+XI+' = ')+'. Dort hat '+FS+' einen Hoch- oder Tiefpunkt.']};
   const s4={typ:'tabelle',frage:'Hoch- oder Tiefpunkt des Graphen von '+FS+'?',optionen:['Hochpunkt von '+FS,'Tiefpunkt von '+FS],
     zeilen:wend.map(w=>({label:'bei '+XI+' = '+zt(w),lt:'x = '+zt(w),richtig:gW(fppp,w)<0?0:1,warum:gW(fppp,w)<0?FF+' ist dort am steilsten steigend bzw. am flachsten fallend':FF+' ist dort am steilsten fallend bzw. am flachsten steigend'})),varianten:[],
@@ -1532,7 +1532,7 @@ function monoSchritt(zeilen,fpTxt,mitWerten){
   const s={typ:'tabelle',frage:'<b>Monotonie:</b> Bestimmen Sie das Vorzeichen von '+FS+' in jedem Intervall (Testwert einsetzen).',optionen:[FF+' streng monoton steigend',FF+' streng monoton fallend'],
     zeilen:zeilen.map(z=>({label:z.label,lt:z.lt,richtig:z.richtig,warum:mitWerten===false?(z.richtig?FS+' &lt; 0':FS+' &gt; 0'):'Testwert: '+FS+'('+zt(z.tw)+') = '+zt(z.tv)+(z.tv>0?' &gt; 0':' &lt; 0')})),
     varianten:alt.some((v,i)=>v!==zeilen[i].richtig)?[{tag:'ohneVZW',antw:alt}]:[],
-    tipp:'Zwischen zwei benachbarten Nullstellen behält '+FS+' sein Vorzeichen. Setzen Sie je Intervall eine Zahl in '+FS+'(<i>x</i>) = '+gHoch(fpTxt)+' ein. '+FS+' &gt; 0 → '+FF+' steigt.'};
+    tipp:'Zwischen zwei benachbarten Nullstellen behält '+FS+' sein Vorzeichen. Setzen Sie je Intervall eine Zahl in '+FS+'(<i>x</i>) = '+gHoch(fpTxt)+' ein. '+FS+' &gt; 0 → '+FF+' steigt.'+(/e\^/.test(fpTxt)?' Der e-Faktor ist immer positiv – das Vorzeichen bestimmt der andere Faktor.':'')};
   s.loes=tabLoes(s);return s}
 function lMenge(gl,bereich){const L=loesungsmenge(liesZeile(gl).gl,'x',bereich?{bereich}:{});return {texte:L.texte,werte:L.werte}}
 function genG6(){const r=Math.random();let f,fp,nul;
@@ -1583,7 +1583,8 @@ function genG7(){let fp,nul,ext,dbl=null,a;
     P.push({key:'k'+i,wahr:true,text:'Der Graph von '+FF+' ist im Intervall ['+zt(u)+'; '+zt(o)+'] '+(links?'links':'rechts')+'gekrümmt.',tag:diag?'kruemmungVorzeichen':null,warum:'dort '+(links?'steigt':'fällt')+' der Graph von '+FS+' ('+FF+'″ '+(links?'&gt;':'&lt;')+' 0).'});
     P.push({key:'k'+i,wahr:false,text:'Der Graph von '+FF+' ist im Intervall ['+zt(u)+'; '+zt(o)+'] '+(links?'rechts':'links')+'gekrümmt.',tag:diag?'kruemmungVorzeichen':null,warum:'dort '+(links?'steigt':'fällt')+' der Graph von '+FS+' – entscheidend ist, ob '+FS+' steigt oder fällt, nicht ob '+FS+' positiv oder negativ ist.'})}
   const kern=[Math.max(-4,Math.min(...nul,...ext)-1.5),Math.min(4,Math.max(...nul,...ext)+1.5)];
-  return aussagenStufe(fp,P,kern,'Beurteilen Sie die Aussagen zu Krümmung, Wendestellen und Sattelpunkten.')}
+  return aussagenStufe(fp,P,kern,'Beurteilen Sie die Aussagen zu Krümmung, Wendestellen und Sattelpunkten.',
+    'Die Krümmung von '+FF+' lesen Sie an der <b>Steigung</b> des '+FS+'-Graphen ab: '+FS+' steigt → '+FF+' ist linksgekrümmt, '+FS+' fällt → '+FF+' ist rechtsgekrümmt. Hoch- oder Tiefpunkt von '+FS+' → Wendestelle von '+FF+'. Nullstelle von '+FS+' ohne Vorzeichenwechsel → Sattelstelle (Wendestelle mit waagerechter Tangente).')}
 function gAbl(p){return p.slice(1).map((c,i)=>c*(i+1))}
 var GEN_GR=[genG1,genG2,genG3,genG4,genG5,genG6,genG7,genG8];
 function genGraphen(stufe){return ziehe(GEN_GR[stufe-1],300)}
@@ -1822,7 +1823,7 @@ var FV={
   expoAbgeleitet:{titel:'Der Exponent wird nicht abgeleitet',kurz:'e^(x²) wird nicht zu e^(2x). Die e-Funktion bleibt stehen, die innere Ableitung kommt als Faktor davor: 2x·e^(x²).',
     lang:'<p>Kettenregel: äußere Funktion e^(…) bleibt e^(…), innere Ableitung (x²)′ = 2x als Faktor.</p>'},
   trigVorzeichen:{titel:'Ableitung von cos',kurz:'(sin x)′ = cos x, aber (cos x)′ = <b>−</b>sin x.',
-    lang:'<p>Bei x = π/2 fällt der Kosinus (von 1 nach −1). Dort ist sin(π/2) = 1 – die Steigung muss also −1 sein, nicht +1.</p>'},
+    lang:'<p>Bei x = π/2 fällt der Kosinus (zwischen 0 und π von 1 auf −1). Dort ist sin(π/2) = 1 – die Steigung muss also −1 sein, nicht +1.</p>'},
   wurzel:{titel:'Ableitung der Wurzel',kurz:'√x = x^(1/2), also (√x)′ = ½·x^(−1/2) = 1/(2√x).',
     lang:'<p>Exponent ½ nach vorn, dann ½ − 1 = −½. Der Faktor ½ und die Wurzel im Nenner gehören beide dazu.</p>'},
   faktorWeg:{titel:'Faktorregel: der Faktor bleibt',kurz:'Ein konstanter Faktor bleibt beim Ableiten stehen: (5x³)′ = 5·3x² = 15x².',
@@ -1835,7 +1836,7 @@ var FV={
     lang:'<p>(6h + h²)/h = h(6 + h)/h = 6 + h. Falsch wäre 6 + h², denn dann wurde nur im ersten Summanden gekürzt.</p>'},
   hZuFrueh:{titel:'h = 0 erst nach dem Kürzen',kurz:'Setzen Sie h = 0 erst ein, wenn kein h mehr im Nenner steht – sonst entsteht 0/0.',
     lang:'<p>Der Differenzenquotient ist für h = 0 gar nicht definiert. Erst kürzen, dann den Grenzwert h → 0 bilden.</p>'},
-  sekante:{titel:'Sekante oder Tangente?',kurz:'6 + h ist die Steigung einer Sekante. Die Tangentensteigung ist der Grenzwert für h → 0: f′(x₀) = 6.',
+  sekante:{titel:'Sekante oder Tangente?',kurz:'Solange noch h im Ergebnis steht (z. B. 6 + h), ist es die Steigung einer Sekante. Die Tangentensteigung ist der Grenzwert für h → 0 – hier f′(x₀) = 6.',
     lang:'<p>Für jedes h ≠ 0 verbindet die Sekante zwei Punkte des Graphen. Erst im Grenzwert wird daraus die Tangente.</p>'},
   // Gleichungen
   nurPositiv:{titel:'x² = a hat zwei Lösungen',kurz:'x² = 4 gilt für x = 2 <b>und</b> x = −2, denn (−2)² = 4.',lang:'<p>Die Parabel y = x² schneidet die Gerade y = 4 an zwei Stellen. √4 = 2 ist nur die positive Lösung.</p>'},
@@ -1859,7 +1860,7 @@ var FV={
   normaleFalsch:{titel:'Steigung der Normalen',kurz:'Normale ⊥ Tangente: m_n = −1/m. Weder 1/m noch −m.',lang:'<p>Zwei Geraden sind orthogonal, wenn m₁·m₂ = −1.</p>'},
   yFehlt:{titel:'Punkt mit y-Wert',kurz:'Ein Extrempunkt hat zwei Koordinaten. Berechnen Sie den y-Wert mit f – nicht mit f′ oder f″.',lang:'<p>H(x₀ | f(x₀)).</p>'},
   yMitAbleitung:{titel:'y-Wert aus f',kurz:'Der y-Wert eines Punktes auf dem Graphen ist f(x₀). f′(x₀) ist dort 0, f″(x₀) entscheidet nur über die Art.',lang:'<p></p>'},
-  hochTief:{titel:'Hoch oder tief?',kurz:'f″(x₀) < 0: Rechtskurve → Hochpunkt. f″(x₀) > 0: Linkskurve → Tiefpunkt.',lang:'<p>Denken Sie an x²: f″ = 2 > 0, und der Scheitel ist ein Tiefpunkt.</p>'},
+  hochTief:{titel:'Hoch oder tief?',kurz:'f″(x₀) &lt; 0: Rechtskurve → Hochpunkt. f″(x₀) &gt; 0: Linkskurve → Tiefpunkt.',lang:'<p>Denken Sie an x²: f″ = 2 &gt; 0, und der Scheitel ist ein Tiefpunkt.</p>'},
   fzweiNull:{titel:'f″(x₀) = 0 – keine Entscheidung',kurz:'Wenn f′(x₀) = 0 und f″(x₀) = 0, entscheidet das hinreichende Kriterium nicht. Dann hilft der Vorzeichenwechsel von f′.',
     lang:'<p>x⁴ hat bei 0 einen Tiefpunkt, obwohl f″(0) = 0. x³ hat bei 0 keinen Extrempunkt (Sattelpunkt).</p>'},
   // Graphen
@@ -2207,29 +2208,92 @@ function schrittLoes(s){switch(s.typ){
   case 'abl':return [strichName('f',s.k)+'(<i>x</i>) = '+M(schoen(s.soll))];
   case 'term':return [ '<i>'+s.name+'</i>(<i>x</i>) = '+M(schoen(s.soll))];
   default:return (s.loes||[]).map(zeigeZeile)}}
-function ableitTipp(f){
-  if(/[·)]\s*e\^|x\s*e\^|x\^?\d*·?(sin|cos)|\)\(|x\^?\d*\(/.test(f)&&/x/.test(f.replace(/e\^\([^)]*\)/g,'')))return 'Hier steht ein Produkt aus zwei Funktionen von <i>x</i>: Produktregel (<i>u</i>·<i>v</i>)′ = <i>u</i>′·<i>v</i> + <i>u</i>·<i>v</i>′ – oder vorher ausmultiplizieren.';
-  if(/e\^\(x\^|sin\(x\^|cos\(x\^|\)\^\d|√\(|e\^\((sin|cos)/.test(f))return 'Verkettung: Was steht innen? Leiten Sie außen ab, lassen Sie innen stehen und multiplizieren Sie mit der inneren Ableitung.';
-  if(/e\^\(|sin\(|cos\(/.test(f))return '(e<sup><i>x</i></sup>)′ = e<sup><i>x</i></sup>, (sin <i>x</i>)′ = cos <i>x</i>, (cos <i>x</i>)′ = −sin <i>x</i>. Steht innen <i>kx</i> + <i>c</i>, kommt der Faktor <i>k</i> dazu.';
-  if(/√|\/x|\/\(/.test(f))return 'Schreiben Sie zuerst als Potenz: 1/<i>x</i><sup>n</sup> = <i>x</i><sup>−n</sup>, √<i>x</i> = <i>x</i><sup>1/2</sup>. Dann Potenzregel.';
-  return 'Summand für Summand: (<i>a</i>·<i>x</i><sup>n</sup>)′ = <i>a</i>·<i>n</i>·<i>x</i><sup>n−1</sup>; Konstanten fallen weg.'}
+/* Tipps: aus der Struktur des Terms (Parser), nicht aus Textmustern */
+function tHatX(n){if(!n||typeof n!=='object')return false;if(n.t==='var')return true;
+  return ['e','a','b'].some(k=>tHatX(n[k]))||(n.f||[]).some(tHatX)||(n.terms||[]).some(z=>tHatX(z.e))}
+function tZahl(n){try{return tHatX(n)?null:wert(n,{})}catch(e){return null}}
+function tGrad(n){// Grad eines Polynoms in x, sonst −1
+  if(!tHatX(n))return 0;switch(n.t){case 'var':return 1;case 'neg':return tGrad(n.e);
+  case 'add':{let g=0;for(const z of n.terms){const h=tGrad(z.e);if(h<0)return -1;g=Math.max(g,h)}return g}
+  case 'mul':{let g=0;for(const f of n.f){const h=tGrad(f);if(h<0)return -1;g+=h}return g}
+  case 'div':return tHatX(n.b)?-1:tGrad(n.a);
+  case 'pow':{const k=tZahl(n.e),h=tGrad(n.b);return h>=0&&k!==null&&k>=0&&Number.isInteger(k)?h*k:-1}}return -1}
+function tXPot(n){// x, x^k, √x (auch mit Zahlfaktor)? → Exponent, sonst null
+  if(n.t==='neg')return tXPot(n.e);if(n.t==='var')return 1;
+  if(n.t==='pow'&&n.b.t==='var'){const k=tZahl(n.e);return k===null?null:k}
+  if(n.t==='fn'&&n.n==='sqrt'&&n.a.t==='var')return 0.5;
+  if(n.t==='mul'){let s=0;for(const f of n.f){if(!tHatX(f))continue;const k=tXPot(f);if(k===null)return null;s+=k}return s}return null}
+function tInnen(a,M){if(a.t==='var')return;M.add(tGrad(a)===1?'linear':'kette')}
+function tTeil(n,M,R){// sammelt Regeln (M) und Umschreib-Beispiele (R)
+  if(!tHatX(n)){M.add('konst');return}
+  switch(n.t){
+  case 'neg':return tTeil(n.e,M,R);
+  case 'var':M.add('potenz');return;
+  case 'add':n.terms.forEach(z=>tTeil(z.e,M,R));return;
+  case 'mul':{const xf=n.f.filter(tHatX);if(xf.length===1)return tTeil(xf[0],M,R);
+    const k=tXPot(n);if(k!==null){if(Number.isInteger(k)&&k>=0)M.add('potenz');else{M.add('umschreiben');R.add('<i>x</i>·√<i>x</i> = <i>x</i><sup>3/2</sup>')}return}
+    if(tGrad(n)>=0){M.add('ausmult');return}
+    M.add('produkt');xf.forEach(f=>{if(tGrad(f)<0)tTeil(f,M,R)});return}
+  case 'div':{if(!tHatX(n.b))return tTeil(n.a,M,R);
+    const k=tXPot(n.b);if(!tHatX(n.a)&&k!==null){M.add('umschreiben');
+      if(k===0.5)R.add('1/√<i>x</i> = <i>x</i><sup>−1/2</sup>');
+      else if(n.b.t==='mul')R.add('<i>a</i>/(<i>k</i>·<i>x</i>) = <i>a</i>/<i>k</i> · <i>x</i><sup>−1</sup>');
+      else R.add('1/<i>x</i><sup><i>n</i></sup> = <i>x</i><sup>−<i>n</i></sup>');return}
+    M.add('quotient');return}
+  case 'pow':{if(n.b.t==='konst'&&n.b.n==='e'){M.add('e');tInnen(n.e,M);return}
+    const k=tZahl(n.e);
+    if(n.b.t==='var'){if(k===null){M.add('kette');return}if(Number.isInteger(k)&&k>=0)M.add('potenz');else if(Number.isInteger(k))M.add('negativ');else{M.add('umschreiben');R.add('<i>x</i><sup>p/q</sup>: Potenzregel gilt auch hier')}return}
+    if(k!==null&&tGrad(n.b)===1&&k===2){M.add('binom');return}
+    M.add('kette');return}
+  case 'fn':{if(n.n==='sqrt'){if(n.a.t==='var'){M.add('umschreiben');R.add('√<i>x</i> = <i>x</i><sup>1/2</sup>')}else M.add('kette');return}
+    if(n.n==='sin'||n.n==='cos'||n.n==='exp'){M.add(n.n==='exp'?'e':n.n);tInnen(n.a,M);return}
+    M.add('kette');return}}
+  M.add('?')}
+function ableitTipp(f){let n;try{n=lies(f)}catch(e){return 'Leiten Sie Summand für Summand ab.'}
+  const M=new Set(),R=new Set();tTeil(n,M,R);
+  const summen=n.t==='add'&&n.terms.filter(z=>tHatX(z.e)).length>1;const T=[];
+  if(M.has('binom'))T.push('Multiplizieren Sie zuerst mit der binomischen Formel aus, dann leiten Sie Summand für Summand ab.');
+  if(M.has('ausmult'))T.push('Multiplizieren Sie zuerst aus, dann leiten Sie Summand für Summand ab.');
+  if(M.has('produkt'))T.push('Produktregel: (<i>u</i>·<i>v</i>)′ = <i>u</i>′·<i>v</i> + <i>u</i>·<i>v</i>′.');
+  if(M.has('quotient'))T.push('Schreiben Sie den Bruch als Produkt mit negativem Exponenten und nutzen Sie Produkt- und Kettenregel.');
+  if(M.has('kette'))T.push('Kettenregel: Was steht innen? Leiten Sie die äußere Funktion ab, lassen Sie das Innere stehen und multiplizieren Sie mit der Ableitung des Inneren.');
+  if(summen&&!M.has('binom')&&!M.has('ausmult'))T.push('Leiten Sie Summand für Summand ab.');
+  if(M.has('umschreiben'))T.push('Schreiben Sie zuerst als Potenz von <i>x</i>: '+[...R].join(', ')+'. Dann Potenzregel.');
+  if(M.has('negativ'))T.push('Die Potenzregel gilt auch für negative Exponenten – der Exponent wird um 1 <b>kleiner</b>: (<i>x</i><sup>−1</sup>)′ = −<i>x</i><sup>−2</sup>, (<i>x</i><sup>−3</sup>)′ = −3<i>x</i><sup>−4</sup>.');
+  if(M.has('potenz')&&!M.has('umschreiben')&&!M.has('negativ')&&!M.has('ausmult')&&!M.has('binom'))T.push('Potenzregel: (<i>a</i>·<i>x</i><sup><i>n</i></sup>)′ = <i>a</i>·<i>n</i>·<i>x</i><sup><i>n</i>−1</sup>.');
+  const G=[];if(M.has('e'))G.push('(e<sup><i>x</i></sup>)′ = e<sup><i>x</i></sup>');if(M.has('sin'))G.push('(sin <i>x</i>)′ = cos <i>x</i>');if(M.has('cos'))G.push('(cos <i>x</i>)′ = −sin <i>x</i>');
+  if(G.length)T.push(G.join(', ')+'.');
+  if(M.has('linear'))T.push('Steht im Argument <i>k</i>·<i>x</i> + <i>c</i>, kommt der Faktor <i>k</i> dazu, z. B. '+(M.has('e')?'(e<sup>2<i>x</i></sup>)′ = 2e<sup>2<i>x</i></sup>':M.has('sin')?'(sin(3<i>x</i>))′ = 3cos(3<i>x</i>)':'(cos(3<i>x</i>))′ = −3sin(3<i>x</i>)')+'.');
+  if(M.has('produkt')&&M.has('e'))T.push('Am Ende können Sie den e-Faktor ausklammern.');
+  if(M.has('konst')&&tHatX(n)&&(n.t==='add'))T.push('Konstante Summanden fallen weg.');
+  return T.join(' ')||'Leiten Sie Summand für Summand ab.'}
+function dqTipp(s,a,n){const L=s.loes||[];const k=Math.min(n+1,L.length-1);const z=L[k]||'',f=a.f||'';
+  if(/^f'/.test(z))return 'Lassen Sie <i>h</i> gegen 0 gehen: Setzen Sie <i>h</i> = 0 ein – das geht erst, wenn <i>h</i> nicht mehr im Nenner steht.';
+  if(k===1){const m=(L[0]||'').match(/f\(([^)]*\+ h)\)/);const arg=m?m[1]:'x₀ + h';
+    return 'Setzen Sie ein: In <i>f</i>('+M(arg)+') ersetzen Sie jedes <i>x</i> durch ('+M(arg)+') – mit Klammer. <i>f</i>('+M(arg.replace(/\s*\+ h$/,''))+') ziehen Sie als Ganzes ab.'}
+  if(/\/x|\/\(/.test(f))return 'Bringen Sie die Brüche im Zähler auf den Hauptnenner und vereinfachen Sie; danach können Sie <i>h</i> kürzen.';
+  if(/\/h\)?\s*$/.test(z)||/\)\/h/.test(z))return 'Multiplizieren Sie im Zähler aus '+(/x\^3/.test(f)?'((<i>a</i> + <i>h</i>)³ = <i>a</i>³ + 3<i>a</i>²<i>h</i> + 3<i>a</i><i>h</i>² + <i>h</i>³)':'(binomische Formel: (<i>a</i> + <i>h</i>)² = <i>a</i>² + 2<i>ah</i> + <i>h</i>²)')+' und fassen Sie zusammen: Alle Summanden ohne <i>h</i> heben sich weg.';
+  return 'Klammern Sie im Zähler <i>h</i> aus und kürzen Sie durch <i>h</i>.'}
 function schrittTipp(s,a,n){switch(s.typ){
   case 'abl':return ableitTipp(s.von);
   case 'menge':return mengeTipp(s,n);
-  case 'wert':return 'Setzen Sie <i>x</i> = '+M(s.stelle)+' in '+strichName(s.name,s.strich)+'(<i>x</i>) ein.'+(a.bereich==='extrema'?' Das Vorzeichen entscheidet über die Art.':'');
-  case 'punkt':return 'Der y-Wert ist <i>f</i>('+M(s.x)+'). Die Art: <i>f</i>″ &lt; 0 → Hochpunkt, <i>f</i>″ &gt; 0 → Tiefpunkt.';
+  case 'wert':return 'Setzen Sie <i>x</i> = '+M(s.stelle)+' in '+strichName(s.name,s.strich)+'(<i>x</i>) ein.'+(a.bereich==='extrema'?(s.strich===2?' <i>f</i>″ &lt; 0 → Hochpunkt, <i>f</i>″ &gt; 0 → Tiefpunkt; bei <i>f</i>″ = 0 entscheidet erst der Vorzeichenwechsel von <i>f</i>′.':s.strich===3?' Ist <i>f</i>‴ ≠ 0, liegt dort sicher eine Wendestelle vor.':''):'');
+  case 'punkt':return s.buchstabe==='W'?'Der y-Wert ist <i>f</i>('+M(s.x)+') – setzen Sie in <i>f</i> ein, nicht in eine Ableitung. Schreiben Sie W(<i>x</i> | <i>y</i>).':'Der y-Wert ist <i>f</i>('+M(s.x)+') – setzen Sie in <i>f</i> ein, nicht in eine Ableitung. Die Art: <i>f</i>″ &lt; 0 → Hochpunkt H, <i>f</i>″ &gt; 0 → Tiefpunkt T.';
   case 'term':return s.normal?'<i>n</i>(<i>x</i>) = −1/<i>m</i>·(<i>x</i> − <i>a</i>) + <i>f</i>(<i>a</i>) mit <i>m</i> = <i>f</i>′(<i>a</i>).':'<i>t</i>(<i>x</i>) = <i>m</i>·(<i>x</i> − <i>a</i>) + <i>f</i>(<i>a</i>) mit <i>m</i> = <i>f</i>′(<i>a</i>).';
-  case 'dq':return '<b>Nächste Zeile:</b> '+zeigeZeile(s.loes[Math.min(n+1,s.loes.length-1)]);
+  case 'dq':return dqTipp(s,a,n);
   default:return s.tipp||''}}
 function mengeTipp(s,n){const g=s.gl||'';let art='';
   try{const z=liesZeile(g);const G=Array.isArray(z.gl)?z.gl[0]:z.gl;const h=G?{t:'add',terms:[{s:1,e:G.l},{s:-1,e:G.r}]}:null;
+    const p=x=>wert(h,{x});const grad=h?tGrad(h):-1;
     if(/e\^/.test(g))art=/x.*e\^|e\^.*·\s*\(|\)\s*·?\s*e\^/.test(g)?'Ein e-Faktor ist nie 0. Satz vom Nullprodukt: Nur der andere Faktor kann 0 werden.':'Isolieren Sie zuerst den e-Term, dann logarithmieren Sie mit ln.';
-    else if(/sin|cos/.test(g))art='Isolieren Sie sin bzw. cos. Am Einheitskreis gibt es meist zwei Lösungen in einer Periode – denken Sie auch an die Periode.';
+    else if(/sin|cos/.test(g)){const k=(g.match(/(?:sin|cos)\((\d+)x\)/)||[])[1];
+      art='Isolieren Sie sin bzw. cos und suchen Sie am Einheitskreis alle Lösungen im angegebenen Intervall – in einer Periode sind es meist zwei.'+(k?' Lösen Sie zuerst für <i>z</i> = '+k+'<i>x</i>: Für <i>x</i> ∈ [0; 2π] liegt <i>z</i> in [0; '+k+'·2π]. Danach durch '+k+' teilen.':'')}
     else if(/\^x|\^\(x/.test(g))art='Isolieren Sie die Potenz b<sup>x</sup> und logarithmieren Sie: x = log<sub>b</sub>(…).';
     else if(/^\s*x\^2\s*=\s*[^x]+$/.test(g))art='Welche Zahlen ergeben quadriert die rechte Seite? Es sind meist zwei.';
-    else if(h&&nahGleich(wert(h,{x:0}),0))art='Kein Summand ohne x: Klammern Sie x (oder eine Potenz von x) aus und nutzen Sie den Satz vom Nullprodukt. Nicht durch x teilen!';
-    else if(/x\^4/.test(g)&&!/x\^3|x\^1\b/.test(g)&&!/[^^]\bx\b(?!\^)/.test(g.replace(/x\^\d/g,'')))art='Substituieren Sie z = x². Lösen Sie für z und dann x² = z.';
-    else if(/x\^2/.test(g))art='Bringen Sie alles auf eine Seite (= 0) und nutzen Sie die pq- oder abc-Formel.';
+    else if(h&&nahGleich(p(0),0))art='Kein Summand ohne x: Klammern Sie x (oder eine Potenz von x) aus und nutzen Sie den Satz vom Nullprodukt. Nicht durch x teilen!';
+    else if(grad===4&&/x\^4/.test(g)&&!/x\^3|x\^1\b/.test(g)&&!/[^^]\bx\b(?!\^)/.test(g.replace(/x\^\d/g,'')))art='Substituieren Sie z = x². Lösen Sie für z und dann x² = z – ein negatives z liefert keine Lösung.';
+    else if(grad===2&&nahGleich(p(1),p(-1)))art='Isolieren Sie x² und ziehen Sie die Wurzel: meist zwei Lösungen (±).';
+    else if(grad===2)art='Bringen Sie alles auf eine Seite (= 0) und nutzen Sie die pq- oder abc-Formel.';
     else art='Bringen Sie alles auf eine Seite und isolieren Sie x.'}catch(e){art='Bringen Sie alles auf eine Seite.'}
   const z=(s.loes||[]).slice(0,-1);
   return art+(n>=1&&z.length?'<br><b>Zwischenzeile:</b> '+zeigeZeile(z[Math.min(n-1,z.length-1)]):'')}
